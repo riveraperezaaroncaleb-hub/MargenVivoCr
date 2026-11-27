@@ -1,0 +1,92 @@
+'use strict';
+
+require('dotenv').config();
+const express = require('express');
+const cookieParser = require('cookie-parser');
+const sequelize = require('./config/database');
+const {
+  helmetMiddleware,
+  corsMiddleware,
+  hppMiddleware,
+  globalRateLimiter,
+} = require('./middlewares/securityMiddleware');
+const { verifyCsrfToken } = require('./middlewares/csrfMiddleware');
+const { getJwtSecret } = require('./middlewares/authMiddleware');
+
+getJwtSecret();
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
+
+app.use(helmetMiddleware);
+app.use(corsMiddleware);
+app.use(globalRateLimiter);
+app.use(cookieParser());
+app.use(express.json({ limit: '100kb' }));
+app.use(express.urlencoded({ extended: true, limit: '100kb' }));
+app.use(hppMiddleware);
+app.use(verifyCsrfToken);
+
+// Lote 1: Auth, RBAC, Gobernanza Ley N.º 8968 y BCCR
+app.use('/api/auth', require('./routes/auth.routes'));
+app.use('/api/gobernanza', require('./routes/gobernanza.routes'));
+app.use('/api/indicadores', require('./routes/indicador.routes'));
+app.use('/api/integraciones', require('./routes/integracion.routes'));
+
+// Lote 2: Catálogo, Terceros, Compras, Ventas, Gastos y Alertas
+app.use('/api/catalogo', require('./routes/catalogo.routes'));
+app.use('/api/terceros', require('./routes/tercero.routes'));
+app.use('/api/compras', require('./routes/compra.routes'));
+app.use('/api/ventas', require('./routes/venta.routes'));
+app.use('/api/gastos', require('./routes/gasto.routes'));
+app.use('/api/alertas', require('./routes/alerta.routes'));
+
+// Lote 3 Empresarial: Sucursales, Turnos, Composición, Overrides, RAG y n8n
+app.use('/api/sucursales', require('./routes/sucursal.routes'));
+app.use('/api/turnos-caja', require('./routes/turnoCaja.routes'));
+app.use('/api/composicion-items', require('./routes/composicionItem.routes'));
+app.use('/api/overrides-cambiarios', require('./routes/overrideCambiario.routes'));
+app.use('/api/documentos-rag', require('./routes/documentoRag.routes'));
+app.use('/api/ejecuciones-n8n', require('./routes/ejecucionN8n.routes'));
+
+app.get('/', (_req, res) => {
+  res.status(200).json({ message: 'MargenVivo API segura funcionando correctamente' });
+});
+
+app.use((_req, res) => {
+  res.status(404).json({ error: 'Recurso no encontrado' });
+});
+
+app.use((err, _req, res, _next) => {
+  if (err && err.message && err.message.includes('CORS')) {
+    return res.status(403).json({ error: err.message });
+  }
+  if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
+    return res.status(400).json({ error: 'JSON malformado' });
+  }
+  const isProd = process.env.NODE_ENV === 'production';
+  return res.status(500).json({
+    error: 'Error interno del servidor',
+    ...(isProd ? {} : { detalle: err.message }),
+  });
+});
+
+if (require.main === module) {
+  sequelize
+    .authenticate()
+    .then(() => {
+      console.log('Conexión a MySQL establecida correctamente.');
+      app.listen(PORT, () => {
+        console.log(`Servidor seguro corriendo en http://localhost:${PORT}`);
+      });
+    })
+    .catch((err) => {
+      console.error('No se pudo conectar a la base de datos:', err.message);
+      process.exit(1);
+    });
+}
+
+module.exports = app;

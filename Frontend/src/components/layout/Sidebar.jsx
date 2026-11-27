@@ -1,0 +1,81 @@
+import { NavLink, useNavigate } from 'react-router-dom';
+import {
+  LayoutDashboard,
+  Package,
+  ShoppingCart,
+  TrendingUp,
+  Receipt,
+  Users,
+  LogOut,
+  ShieldCheck,
+} from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
+
+const LINKS = [
+  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/inventario', label: 'Inventario CPP', icon: Package },
+  { to: '/compras', label: 'Compras', icon: ShoppingCart },
+  { to: '/ventas', label: 'Ventas', icon: TrendingUp },
+  { to: '/gastos', label: 'Gastos', icon: Receipt },
+  { to: '/contactos', label: 'Contactos', icon: Users },
+];
+
+export default function Sidebar() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login');
+  };
+
+  return (
+    <aside className="w-64 bg-gradient-to-b from-[#081529] to-[#0F294A] text-slate-100 flex flex-col justify-between min-h-screen p-4 shrink-0 border-r border-blue-950">
+      <div>
+        <div className="flex items-center gap-2.5 px-2 py-3 mb-6 border-b border-blue-800/60">
+          <div className="p-2 rounded-lg bg-blue-600 text-white shadow-sm">
+            <ShieldCheck className="w-5 h-5" />
+          </div>
+          <div>
+            <span className="font-bold text-lg tracking-tight block leading-none">MargenVivo</span>
+            <span className="text-[11px] text-blue-300">Enterprise CR</span>
+          </div>
+        </div>
+
+        <nav className="space-y-1">
+          {LINKS.map(({ to, label, icon: Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              className={({ isActive }) =>
+                `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                  isActive
+                    ? 'bg-blue-600 text-white shadow-sm'
+                    : 'text-blue-100/80 hover:bg-blue-800/50 hover:text-white'
+                }`
+              }
+            >
+              <Icon className="w-4 h-4" />
+              {label}
+            </NavLink>
+          ))}
+        </nav>
+      </div>
+
+      <div className="pt-4 border-t border-blue-800/60 space-y-3">
+        <div className="px-2 py-2 rounded-lg bg-blue-950/60 border border-blue-800/40">
+          <p className="text-xs font-semibold text-white truncate">{user?.nombre || 'Usuario'}</p>
+          <p className="text-[11px] text-blue-300 truncate">{user?.email}</p>
+        </div>
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-blue-100 hover:bg-rose-600/20 hover:text-rose-200 transition-colors cursor-pointer"
+        >
+          <LogOut className="w-4 h-4" />
+          Cerrar sesión
+        </button>
+      </div>
+    </aside>
+  );
+}
