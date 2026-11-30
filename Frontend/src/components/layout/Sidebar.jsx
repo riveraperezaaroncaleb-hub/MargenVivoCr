@@ -7,6 +7,7 @@ import {
   Receipt,
   Users,
   User,
+  Bot,
   LogOut,
 } from 'lucide-react';
 import { useAuth } from '../../context/useAuth';
@@ -19,6 +20,7 @@ const LINKS = [
   { to: '/ventas', label: 'Ventas', icon: TrendingUp },
   { to: '/gastos', label: 'Gastos', icon: Receipt },
   { to: '/contactos', label: 'Contactos', icon: Users },
+  { to: '/agentes-ia', label: 'Agentes IA', icon: Bot },
   { to: '/perfil', label: 'Perfil y datos', icon: User },
 ];
 
