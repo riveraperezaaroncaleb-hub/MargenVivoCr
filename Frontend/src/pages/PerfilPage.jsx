@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
-import api from '../services/api';
+import { useAuth } from '../context/useAuth';
+import { solicitarBajaRequest } from '../api/authService';
 
 export default function PerfilPage() {
-  const { usuario, logout } = useAuth();
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [password, setPassword] = useState('');
   const [motivo, setMotivo] = useState('');
@@ -16,8 +16,8 @@ export default function PerfilPage() {
     setMsg('');
     setError('');
     try {
-      const { data } = await api.post('/gobernanza/solicitud-baja', { password, motivo });
-      setMsg(data.message);
+      const data = await solicitarBajaRequest({ password, motivo });
+      setMsg(data.message || 'Solicitud de baja registrada correctamente');
       setTimeout(() => {
         logout();
         navigate('/login');
@@ -32,9 +32,9 @@ export default function PerfilPage() {
       <h1 style={{ fontSize: 24 }}>Perfil y Gobernanza de Datos (Ley N.º 8968)</h1>
 
       <div className="card">
-        <p><strong>Nombre:</strong> {usuario?.nombre_completo}</p>
-        <p><strong>Correo:</strong> {usuario?.correo}</p>
-        <p><strong>Rol:</strong> {usuario?.rol}</p>
+        <p><strong>Nombre:</strong> {user?.nombre}</p>
+        <p><strong>Correo:</strong> {user?.email}</p>
+        <p><strong>Rol:</strong> {user?.rol}</p>
       </div>
 
       <form onSubmit={handleBaja} className="card" style={{ borderColor: '#FECACA' }}>

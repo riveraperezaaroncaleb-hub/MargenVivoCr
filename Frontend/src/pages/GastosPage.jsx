@@ -44,8 +44,8 @@ export default function GastosPage() {
       }
       setForm({ ...form, descripcion: '', monto: '' });
       cargar();
-    } catch (err) {
-      toast.error(err.response?.data?.error || 'Error registrando gasto');
+    } catch {
+      toast.error('No se pudo registrar el gasto');
     } finally {
       setSubmitting(false);
     }
@@ -53,31 +53,36 @@ export default function GastosPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-slate-900">Gastos Operativos y Control de Fugas</h1>
+      <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Gastos Operativos y Control de Fugas</h1>
 
-      <form onSubmit={handleSubmit} className="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
-          <select
-            required
-            value={form.id_categoria_operativa}
-            onChange={(e) => setForm({ ...form, id_categoria_operativa: e.target.value })}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
-          >
-            <option value="">Categoría operativa...</option>
-            {categorias.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.nombre} (Ppto: {formatCurrency(c.presupuesto_mensual, 'CRC')})
-              </option>
-            ))}
-          </select>
+      <form onSubmit={handleSubmit} className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 p-5 space-y-4">
+        <div className="grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
+          <div>
+            <label htmlFor="categoriaOperativa" className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Categoría operativa</label>
+            <select
+              id="categoriaOperativa"
+              required
+              value={form.id_categoria_operativa}
+              onChange={(e) => setForm({ ...form, id_categoria_operativa: e.target.value })}
+              className="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-3 py-2 text-sm"
+            >
+              <option value="">Categoría operativa...</option>
+              {categorias.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.nombre} (Ppto: {formatCurrency(c.presupuesto_mensual, 'CRC')})
+                </option>
+              ))}
+            </select>
+          </div>
 
           <input
             type="text"
             required
+            aria-label="Descripción del gasto"
             placeholder="Descripción del gasto"
             value={form.descripcion}
             onChange={(e) => setForm({ ...form, descripcion: e.target.value })}
-            className="md:col-span-2 rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            className="md:col-span-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 px-3 py-2 text-sm"
           />
 
           <input
@@ -85,34 +90,43 @@ export default function GastosPage() {
             min="0.01"
             step="0.01"
             required
+            aria-label="Monto del gasto"
             placeholder="Monto"
             value={form.monto}
             onChange={(e) => setForm({ ...form, monto: e.target.value })}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm tabular-nums"
+            className="rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 px-3 py-2 text-sm tabular-nums"
           />
 
-          <select
-            value={form.moneda}
-            onChange={(e) => setForm({ ...form, moneda: e.target.value })}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
-          >
-            <option value="CRC">CRC (₡)</option>
-            <option value="USD">USD ($)</option>
-          </select>
+          <div>
+            <label htmlFor="monedaGasto" className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Moneda</label>
+            <select
+              id="monedaGasto"
+              value={form.moneda}
+              onChange={(e) => setForm({ ...form, moneda: e.target.value })}
+              className="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-3 py-2 text-sm"
+            >
+              <option value="CRC">CRC (₡)</option>
+              <option value="USD">USD ($)</option>
+            </select>
+          </div>
         </div>
 
         <div className="flex items-center justify-between gap-4">
-          <input
-            type="date"
-            required
-            value={form.fecha}
-            onChange={(e) => setForm({ ...form, fecha: e.target.value })}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
-          />
+          <div>
+            <label htmlFor="fechaGasto" className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Fecha</label>
+            <input
+              id="fechaGasto"
+              type="date"
+              required
+              value={form.fecha}
+              onChange={(e) => setForm({ ...form, fecha: e.target.value })}
+              className="rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-3 py-2 text-sm"
+            />
+          </div>
           <button
             type="submit"
             disabled={submitting}
-            className="px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold cursor-pointer disabled:opacity-50"
+            className="px-4 py-2 rounded-lg bg-blue-700 dark:bg-blue-600 hover:bg-blue-800 dark:hover:bg-blue-500 text-white text-sm font-semibold cursor-pointer disabled:opacity-50"
           >
             {submitting ? 'Guardando...' : 'Registrar Gasto'}
           </button>
@@ -120,44 +134,44 @@ export default function GastosPage() {
       </form>
 
       {alertaGenerada && (
-        <div className="bg-rose-50 border border-rose-300 rounded-xl p-4 flex items-start gap-3">
-          <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+        <div role="alert" className="bg-rose-50 dark:bg-rose-950 border border-rose-300 dark:border-rose-800 rounded-xl p-4 flex items-start gap-3">
+          <AlertTriangle aria-label="Alerta de desviación presupuestaria" className="w-5 h-5 text-rose-600 dark:text-rose-300 shrink-0 mt-0.5" />
           <div>
-            <p className="text-sm font-bold text-rose-900">
+            <p className="text-sm font-bold text-rose-900 dark:text-rose-200">
               Desviación Presupuestaria Detectada ({alertaGenerada.tipo_alerta} — {alertaGenerada.severidad})
             </p>
-            <p className="text-sm text-rose-800 mt-0.5">{alertaGenerada.diagnostico_detalle}</p>
+            <p className="text-sm text-rose-800 dark:text-rose-200 mt-0.5">{alertaGenerada.diagnostico_detalle}</p>
           </div>
         </div>
       )}
 
-      <div className="bg-white rounded-xl border border-blue-100 overflow-hidden shadow-2xs">
-        <div className="bg-[#0F294A] text-white px-5 py-3">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-blue-100 dark:border-slate-700 overflow-hidden shadow-2xs dark:shadow-none">
+        <div className="bg-[#0F294A] dark:bg-slate-800 text-white px-5 py-3">
           <h2 className="text-sm font-bold uppercase tracking-wide">Gastos Registrados ({gastos.length})</h2>
         </div>
-        <div className="p-5 overflow-x-auto">
-        <table className="w-full text-sm text-left">
-          <thead>
-            <tr className="border-b border-slate-200 text-xs text-slate-500 uppercase">
-              <th className="py-2 pr-4">Fecha</th>
-              <th className="py-2 pr-4">Descripción</th>
-              <th className="py-2 pr-4">Categoría</th>
-              <th className="py-2 text-right">Monto</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {gastos.map((g) => (
-              <tr key={g.id_gasto || g.id}>
-                <td className="py-2 pr-4 tabular-nums">{g.fecha_gasto || g.fecha}</td>
-                <td className="py-2 pr-4">{g.descripcion}</td>
-                <td className="py-2 pr-4">{g.categoria?.nombre || '-'}</td>
-                <td className="py-2 text-right tabular-nums font-semibold">
-                  {formatCurrency(g.monto, g.moneda)}
-                </td>
+        <div className="p-5 overflow-x-auto dark:bg-slate-950">
+          <table className="w-full text-sm text-left text-slate-700 dark:text-slate-200">
+            <thead>
+              <tr className="border-b border-slate-200 dark:border-slate-700 text-xs text-slate-500 dark:text-slate-400 uppercase">
+                <th scope="col" className="py-2 pr-4">Fecha</th>
+                <th scope="col" className="py-2 pr-4">Descripción</th>
+                <th scope="col" className="py-2 pr-4">Categoría</th>
+                <th scope="col" className="py-2 text-right">Monto</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              {gastos.map((g) => (
+                <tr key={g.id_gasto || g.id}>
+                  <td className="py-2 pr-4 tabular-nums">{g.fecha_gasto || g.fecha}</td>
+                  <td className="py-2 pr-4">{g.descripcion}</td>
+                  <td className="py-2 pr-4">{g.categoria?.nombre || '-'}</td>
+                  <td className="py-2 text-right tabular-nums font-semibold">
+                    {formatCurrency(g.monto, g.moneda)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
     </div>

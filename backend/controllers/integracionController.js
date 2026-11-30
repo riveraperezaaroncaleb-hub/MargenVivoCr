@@ -1,7 +1,9 @@
 'use strict';
 
+const crypto = require('crypto');
 const { obtenerTipoCambioHoy } = require('../services/bccrService');
 const { consultarContribuyente } = require('../services/haciendaService');
+const { logAccess } = require('../utils/auditLogger');
 
 exports.bccrHoy = async (req, res) => {
   try {
@@ -14,6 +16,17 @@ exports.bccrHoy = async (req, res) => {
 
 exports.haciendaContribuyente = async (req, res) => {
   try {
+    const identificacionHash = crypto
+      .createHash('sha256')
+      .update(String(req.params.identificacion))
+      .digest('hex');
+    await logAccess({
+      id_empresa: req.user.id_empresa,
+      id_usuario: req.user.id_usuario,
+      tipo_evento: 'CONSULTA_HACIENDA',
+      req,
+      detalle_cambio: { identificacion_hash: identificacionHash },
+    });
     const resultado = await consultarContribuyente(req.params.identificacion);
     return res.status(200).json(resultado);
   } catch {

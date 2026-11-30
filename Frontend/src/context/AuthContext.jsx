@@ -1,62 +1,44 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { getMeRequest, loginRequest, logoutRequest } from '../api/authService';
-import { getStoredToken } from '../api/axiosClient';
-
-const AuthContext = createContext(null);
+import { useEffect, useState } from 'react';
+import { getMeRequest, loginRequest, logoutRequest, registerRequest } from '../api/authService';
+import { AuthContext } from './authContextDefinition';
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => {
-    try {
-      const saved = sessionStorage.getItem('mv_user');
-      return saved ? JSON.parse(saved) : null;
-    } catch {
-      return null;
-    }
-  });
-  const [loading, setLoading] = useState(Boolean(getStoredToken()));
-
-  const refreshMe = useCallback(async () => {
-    const token = getStoredToken();
-    if (!token) {
-      setLoading(false);
-      return;
-    }
-    try {
-      const me = await getMeRequest();
-      setUser(me);
-      sessionStorage.setItem('mv_user', JSON.stringify(me));
-    } catch {
-      logoutRequest();
-      setUser(null);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    refreshMe();
-  }, [refreshMe]);
+    let activo = true;
+    getMeRequest()
+      .then((me) => {
+        if (activo) setUser(me);
+      })
+      .catch(() => {
+        if (activo) setUser(null);
+      })
+      .finally(() => {
+        if (activo) setLoading(false);
+      });
+    return () => {
+      activo = false;
+    };
+  }, []);
 
-  const login = async ({ email, password }) => {
-    const { user: loggedUser } = await loginRequest({ email, password });
-    setUser(loggedUser);
-    return loggedUser;
+  const login = async (credenciales) => {
+    const { user: usuario } = await loginRequest(credenciales);
+    setUser(usuario);
+    return usuario;
   };
 
-  const logout = () => {
-    logoutRequest();
+  const register = async (datos) => registerRequest(datos);
+
+  const logout = async () => {
+    await logoutRequest();
     setUser(null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout, isAuthenticated: Boolean(user) }}>
+    <AuthContext.Provider value={{ user, loading, login, register, logout, isAuthenticated: Boolean(user) }}>
       {children}
     </AuthContext.Provider>
   );
-}
-
-export function useAuth() {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth debe usarse dentro de AuthProvider');
-  return ctx;
 }

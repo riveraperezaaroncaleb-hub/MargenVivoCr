@@ -5,7 +5,7 @@ const bcrypt = require('bcrypt');
 const seeder = require('../seeders/20261127000001-seed-inicial');
 const { sequelize, Usuario, Rol } = require('../models');
 
-const PASSWORD_PLANO = 'MargenVivo#2026!';
+const PASSWORD_PLANO = process.env.SEED_PASSWORD_PLANO;
 
 async function main() {
   try {

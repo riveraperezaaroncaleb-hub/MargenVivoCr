@@ -63,8 +63,8 @@ export default function ContactosPage() {
         validado_hacienda: false,
       });
       cargar();
-    } catch (err) {
-      toast.error(err.response?.data?.error || 'Error guardando contacto');
+    } catch {
+      toast.error('No se pudo guardar el contacto');
     } finally {
       setSubmitting(false);
     }
@@ -75,22 +75,24 @@ export default function ContactosPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-slate-900">Contactos y Validación Hacienda CR</h1>
-        <div className="inline-flex rounded-lg border border-slate-300 bg-white p-1">
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Contactos y Validación Hacienda CR</h1>
+        <div className="inline-flex rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-1">
           <button
             type="button"
+            aria-pressed={tipo === 'PROVEEDOR'}
             onClick={() => setTipo('PROVEEDOR')}
             className={`px-3 py-1 rounded-md text-xs font-semibold cursor-pointer ${
-              tipo === 'PROVEEDOR' ? 'bg-slate-900 text-white' : 'text-slate-600'
+              tipo === 'PROVEEDOR' ? 'bg-slate-900 text-white dark:bg-blue-600' : 'text-slate-600 dark:text-slate-300'
             }`}
           >
             Proveedores ({proveedores.length})
           </button>
           <button
             type="button"
+            aria-pressed={tipo === 'CLIENTE'}
             onClick={() => setTipo('CLIENTE')}
             className={`px-3 py-1 rounded-md text-xs font-semibold cursor-pointer ${
-              tipo === 'CLIENTE' ? 'bg-slate-900 text-white' : 'text-slate-600'
+              tipo === 'CLIENTE' ? 'bg-slate-900 text-white dark:bg-blue-600' : 'text-slate-600 dark:text-slate-300'
             }`}
           >
             Clientes ({clientes.length})
@@ -98,7 +100,7 @@ export default function ContactosPage() {
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
+      <form onSubmit={handleSubmit} className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 p-5 space-y-4">
         <HaciendaLookupInput
           value={form.identificacion}
           onChange={(val) => setForm({ ...form, identificacion: val })}
@@ -109,78 +111,84 @@ export default function ContactosPage() {
           <input
             type="text"
             required
+            aria-label="Nombre legal o razón social"
             placeholder="Nombre legal o razón social"
             value={form.nombre_legal}
             onChange={(e) => setForm({ ...form, nombre_legal: e.target.value })}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            className="rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 px-3 py-2 text-sm"
           />
           <input
             type="text"
+            aria-label="Actividad económica"
             placeholder="Actividad económica (Hacienda CR)"
             value={form.actividad_hacienda}
             onChange={(e) => setForm({ ...form, actividad_hacienda: e.target.value })}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            className="rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 px-3 py-2 text-sm"
           />
           <input
             type="email"
+            aria-label="Correo electrónico"
             placeholder="Correo electrónico"
             value={form.correo}
             onChange={(e) => setForm({ ...form, correo: e.target.value })}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            className="rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 px-3 py-2 text-sm"
           />
           <input
             type="text"
+            aria-label="Teléfono"
             placeholder="Teléfono"
             value={form.telefono}
             onChange={(e) => setForm({ ...form, telefono: e.target.value })}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            className="rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 px-3 py-2 text-sm"
           />
         </div>
 
         <button
           type="submit"
           disabled={submitting}
-          className="px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold cursor-pointer disabled:opacity-50"
+          className="px-4 py-2 rounded-lg bg-blue-700 dark:bg-blue-600 hover:bg-blue-800 dark:hover:bg-blue-500 text-white text-sm font-semibold cursor-pointer disabled:opacity-50"
         >
           {submitting ? 'Guardando...' : `Guardar ${tipo === 'PROVEEDOR' ? 'Proveedor' : 'Cliente'}`}
         </button>
       </form>
 
-      <div className="bg-white rounded-xl border border-blue-100 overflow-hidden shadow-2xs">
-        <div className="bg-[#0F294A] text-white px-5 py-3">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-blue-100 dark:border-slate-700 overflow-hidden shadow-2xs dark:shadow-none">
+        <div className="bg-[#0F294A] dark:bg-slate-800 text-white px-5 py-3">
           <h2 className="text-sm font-bold uppercase tracking-wide">
             Directorio de {tipo === 'PROVEEDOR' ? 'Proveedores' : 'Clientes'} ({listaActual.length})
           </h2>
         </div>
-        <div className="p-5 overflow-x-auto">
-        <table className="w-full text-sm text-left">
-          <thead>
-            <tr className="border-b border-slate-200 text-xs text-slate-500 uppercase">
-              <th className="py-2 pr-4">Identificación</th>
-              <th className="py-2 pr-4">Nombre Legal</th>
-              <th className="py-2 pr-4">Estado Tributario</th>
-              <th className="py-2">Validación</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {listaActual.map((t) => (
-              <tr key={t.id}>
-                <td className="py-2 pr-4 font-mono text-xs">{t.identificacion}</td>
-                <td className="py-2 pr-4 font-medium">{t.nombre_legal}</td>
-                <td className="py-2 pr-4">{t.estado_tributario || 'Manual'}</td>
-                <td className="py-2">
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
-                      t.validado_hacienda ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
-                    }`}
-                  >
-                    {t.validado_hacienda ? 'Hacienda OK' : 'Manual'}
-                  </span>
-                </td>
+        <div className="p-5 overflow-x-auto dark:bg-slate-950">
+          <table className="w-full text-sm text-left text-slate-700 dark:text-slate-200">
+            <thead>
+              <tr className="border-b border-slate-200 dark:border-slate-700 text-xs text-slate-500 dark:text-slate-400 uppercase">
+                <th scope="col" className="py-2 pr-4">Identificación</th>
+                <th scope="col" className="py-2 pr-4">Nombre Legal</th>
+                <th scope="col" className="py-2 pr-4">Estado Tributario</th>
+                <th scope="col" className="py-2">Validación</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              {listaActual.map((t) => (
+                <tr key={t.id}>
+                  <td className="py-2 pr-4 font-mono text-xs">{t.identificacion}</td>
+                  <td className="py-2 pr-4 font-medium">{t.nombre_legal}</td>
+                  <td className="py-2 pr-4">{t.estado_tributario || 'Manual'}</td>
+                  <td className="py-2">
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+                        t.validado_hacienda
+                          ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'
+                          : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                      }`}
+                    >
+                      {t.validado_hacienda ? 'Hacienda OK' : 'Manual'}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
     </div>

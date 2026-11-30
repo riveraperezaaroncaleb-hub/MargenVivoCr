@@ -13,6 +13,7 @@ module.exports = (sequelize, DataTypes) => {
         as: 'roles',
       });
       Usuario.hasMany(models.ConsentimientoLegal, { foreignKey: 'id_usuario', as: 'consentimientos' });
+      Usuario.hasMany(models.PasswordResetToken, { foreignKey: 'id_usuario', as: 'passwordResetTokens' });
       Usuario.hasMany(models.SolicitudEliminacionDatos, { foreignKey: 'id_usuario', as: 'solicitudesEliminacion' });
       Usuario.hasMany(models.BitacoraAuditoriaAcceso, { foreignKey: 'id_usuario', as: 'accesosAuditados' });
       Usuario.hasMany(models.IndicadorEconomico, { foreignKey: 'id_usuario_override', as: 'indicadoresManuales' });

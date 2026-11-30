@@ -16,6 +16,7 @@ exports.listarPorPadre = async (req, res) => {
         {
           model: ItemCatalogo,
           as: 'itemInsumo',
+          where: { id_empresa: req.user.id_empresa },
           attributes: ['id_item', 'sku', 'nombre', 'costo_promedio_ponderado', 'stock_actual'],
         },
       ],

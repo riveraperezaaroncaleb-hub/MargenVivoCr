@@ -15,7 +15,7 @@ export default function PrivacidadPage() {
           la sección de Perfil. Los registros contables y fiscales se conservan anonimizados por 5 años conforme a la
           normativa de la Dirección General de Tributación (DGT).
         </p>
-        <Link to="/register" className="btn btn-secondary">Volver</Link>
+        <Link to="/" className="btn btn-secondary">Volver al inicio</Link>
       </div>
     </div>
   );

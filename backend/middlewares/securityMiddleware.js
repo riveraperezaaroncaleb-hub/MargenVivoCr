@@ -68,10 +68,19 @@ const authRateLimiter = rateLimit({
   message: { error: 'Demasiados intentos de autenticación fallidos. Espere 15 minutos.' },
 });
 
+const haciendaRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Demasiadas consultas fiscales. Intente nuevamente más tarde.' },
+});
+
 module.exports = {
   helmetMiddleware,
   corsMiddleware,
   hppMiddleware,
   globalRateLimiter,
   authRateLimiter,
+  haciendaRateLimiter,
 };

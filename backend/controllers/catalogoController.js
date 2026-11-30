@@ -40,7 +40,14 @@ exports.listarItems = async (req, res) => {
     if (req.query.activo !== undefined) where.activo = req.query.activo === 'true';
     const items = await ItemCatalogo.findAll({
       where,
-      include: [{ model: CategoriaOperativa, as: 'categoria', attributes: ['id_categoria', 'nombre', 'tipo'] }],
+      include: [
+        {
+          model: CategoriaOperativa,
+          as: 'categoria',
+          where: { id_empresa: req.user.id_empresa },
+          attributes: ['id_categoria', 'nombre', 'tipo'],
+        },
+      ],
       order: [['nombre', 'ASC']],
     });
     return res.status(200).json(items);
@@ -66,6 +73,11 @@ exports.crearItem = async (req, res) => {
     if (!id_categoria || !sku || !codigo_cabys || !nombre) {
       return res.status(400).json({ error: 'id_categoria, sku, codigo_cabys y nombre son obligatorios' });
     }
+    const categoria = await CategoriaOperativa.findOne({
+      where: { id_categoria, id_empresa: req.user.id_empresa },
+    });
+    if (!categoria) return res.status(404).json({ error: 'Categoría no encontrada' });
+
     const item = await ItemCatalogo.create({
       id_empresa: req.user.id_empresa,
       id_categoria,

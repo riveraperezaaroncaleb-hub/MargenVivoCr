@@ -16,7 +16,7 @@ module.exports = (sequelize, DataTypes) => {
       id_indicador: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
       id_empresa: { type: DataTypes.INTEGER, allowNull: true },
       fuente: { type: DataTypes.STRING(60), allowNull: false, defaultValue: 'BCCR' },
-      fecha_referencia: { type: DataTypes.DATEONLY, allowNull: false, unique: true },
+      fecha_referencia: { type: DataTypes.DATEONLY, allowNull: false },
       tipo_cambio_compra: { type: DataTypes.DECIMAL(10, 4), allowNull: false },
       tipo_cambio_venta: { type: DataTypes.DECIMAL(10, 4), allowNull: false },
       es_override_manual: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
@@ -35,6 +35,13 @@ module.exports = (sequelize, DataTypes) => {
       tableName: 'indicadores_economicos',
       timestamps: false,
       underscored: true,
+      indexes: [
+        {
+          name: 'uq_indicadores_empresa_fecha',
+          unique: true,
+          fields: ['id_empresa', 'fecha_referencia'],
+        },
+      ],
     }
   );
 

@@ -1,4 +1,14 @@
-import axiosClient, { setStoredToken } from './axiosClient';
+import axiosClient, { resetCsrfToken } from './axiosClient';
+
+function normalizarUsuario(rawUser = {}, rolActivo) {
+  return {
+    id: rawUser.id ?? rawUser.id_usuario,
+    nombre: rawUser.nombre ?? rawUser.nombre_completo,
+    email: rawUser.email ?? rawUser.correo,
+    id_empresa: rawUser.id_empresa,
+    rol: rolActivo ?? rawUser.rol ?? rawUser.roles?.[0]?.nombre_rol ?? 'Colaborador',
+  };
+}
 
 export async function loginRequest({ email, password }) {
   const { data } = await axiosClient.post('/auth/login', {
@@ -6,37 +16,35 @@ export async function loginRequest({ email, password }) {
     correo: email,
     password,
   });
-
-  const token = data.token;
-  const rawUser = data.user || data.usuario || {};
-  const user = {
-    id: rawUser.id ?? rawUser.id_usuario,
-    nombre: rawUser.nombre ?? rawUser.nombre_completo,
-    email: rawUser.email ?? rawUser.correo,
-    id_empresa: rawUser.id_empresa,
-    rol: rawUser.rol ?? rawUser.roles?.[0]?.nombre_rol ?? 'Colaborador',
-  };
-
-  if (token) {
-    setStoredToken(token);
-  }
-  sessionStorage.setItem('mv_user', JSON.stringify(user));
-  return { token, user };
+  return { user: normalizarUsuario(data.user || data.usuario || {}) };
 }
 
-export function logoutRequest() {
-  setStoredToken(null);
-  sessionStorage.removeItem('mv_user');
+export async function logoutRequest() {
+  await axiosClient.post('/auth/logout').catch(() => null);
+  resetCsrfToken();
 }
 
 export async function getMeRequest() {
   const { data } = await axiosClient.get('/auth/me');
-  const rawUser = data.user || data.usuario || {};
-  return {
-    id: rawUser.id ?? rawUser.id_usuario,
-    nombre: rawUser.nombre ?? rawUser.nombre_completo,
-    email: rawUser.email ?? rawUser.correo,
-    id_empresa: rawUser.id_empresa,
-    rol: data.rol_activo ?? rawUser.rol ?? rawUser.roles?.[0]?.nombre_rol ?? 'Colaborador',
-  };
+  return normalizarUsuario(data.user || data.usuario || {}, data.rol_activo);
+}
+
+export async function registerRequest(payload) {
+  const { data } = await axiosClient.post('/auth/register', payload);
+  return data.usuario || data.user;
+}
+
+export async function solicitarBajaRequest(payload) {
+  const { data } = await axiosClient.post('/gobernanza/solicitud-baja', payload);
+  return data;
+}
+
+export async function forgotPasswordRequest({ correo }) {
+  const { data } = await axiosClient.post('/auth/recuperar-password', { correo });
+  return data;
+}
+
+export async function resetPasswordRequest({ token, password }) {
+  const { data } = await axiosClient.post('/auth/restablecer-password', { token, password });
+  return data;
 }

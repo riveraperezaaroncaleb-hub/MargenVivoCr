@@ -10,17 +10,22 @@ const JERARQUIA_ROLES = {
   Administrador: 100,
 };
 
+function nivelUsuario(req) {
+  const roles = (Array.isArray(req.user.roles) ? req.user.roles : [req.user.rol])
+    .map((rol) => (typeof rol === 'string' ? rol : rol && rol.nombre_rol))
+    .filter(Boolean);
+  return roles.reduce((nivel, rol) => Math.max(nivel, JERARQUIA_ROLES[rol] || 0), 0);
+}
+
 exports.listar = async (req, res) => {
   try {
-    const nivelUsuario = JERARQUIA_ROLES[req.user.rol] || 0;
+    const nivel = nivelUsuario(req);
     const docs = await DocumentoRag.findAll({
       where: { id_empresa: req.user.id_empresa, activo: true },
       order: [['creado_en', 'DESC']],
     });
 
-    const permitidos = docs.filter(
-      (d) => nivelUsuario >= (JERARQUIA_ROLES[d.rol_minimo_acceso] || 100)
-    );
+    const permitidos = docs.filter((d) => nivel >= (JERARQUIA_ROLES[d.rol_minimo_acceso] || 100));
     return res.status(200).json(permitidos);
   } catch (err) {
     return handleSequelizeError(res, err);
@@ -34,9 +39,9 @@ exports.obtenerPorId = async (req, res) => {
     });
     if (!doc) return res.status(404).json({ error: 'Documento RAG no encontrado' });
 
-    const nivelUsuario = JERARQUIA_ROLES[req.user.rol] || 0;
+    const nivel = nivelUsuario(req);
     const nivelMinimo = JERARQUIA_ROLES[doc.rol_minimo_acceso] || 100;
-    if (nivelUsuario < nivelMinimo) {
+    if (nivel < nivelMinimo) {
       return res.status(403).json({ error: 'Nivel de rol insuficiente para este documento' });
     }
 
@@ -58,6 +63,12 @@ exports.crear = async (req, res) => {
 
     if (!titulo || !categoria_doc || !contenido_texto) {
       return res.status(400).json({ error: 'titulo, categoria_doc y contenido_texto son obligatorios' });
+    }
+    if (!(rol_minimo_acceso in JERARQUIA_ROLES)) {
+      return res.status(400).json({ error: 'rol_minimo_acceso inválido' });
+    }
+    if (JERARQUIA_ROLES[rol_minimo_acceso] > nivelUsuario(req)) {
+      return res.status(403).json({ error: 'No puede asignar un nivel de acceso superior al suyo' });
     }
 
     const nuevo = await DocumentoRag.create({

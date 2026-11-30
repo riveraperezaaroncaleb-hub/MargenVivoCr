@@ -6,10 +6,11 @@ import {
   TrendingUp,
   Receipt,
   Users,
+  User,
   LogOut,
-  ShieldCheck,
 } from 'lucide-react';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '../../context/useAuth';
+import MargenVivoLogo from '../shared/MargenVivoLogo';
 
 const LINKS = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -18,31 +19,27 @@ const LINKS = [
   { to: '/ventas', label: 'Ventas', icon: TrendingUp },
   { to: '/gastos', label: 'Gastos', icon: Receipt },
   { to: '/contactos', label: 'Contactos', icon: Users },
+  { to: '/perfil', label: 'Perfil y datos', icon: User },
 ];
 
 export default function Sidebar() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
-  const handleLogout = () => {
-    logout();
-    navigate('/login');
+  const handleLogout = async () => {
+    await logout();
+    navigate('/');
   };
 
   return (
     <aside className="w-64 bg-gradient-to-b from-[#081529] to-[#0F294A] text-slate-100 flex flex-col justify-between min-h-screen p-4 shrink-0 border-r border-blue-950">
       <div>
-        <div className="flex items-center gap-2.5 px-2 py-3 mb-6 border-b border-blue-800/60">
-          <div className="p-2 rounded-lg bg-blue-600 text-white shadow-sm">
-            <ShieldCheck className="w-5 h-5" />
-          </div>
-          <div>
-            <span className="font-bold text-lg tracking-tight block leading-none">MargenVivo</span>
-            <span className="text-[11px] text-blue-300">Enterprise CR</span>
-          </div>
+        <div className="px-2 py-3 mb-6 border-b border-blue-800/60">
+          <MargenVivoLogo size={34} showWordmark />
+          <span className="text-[11px] text-blue-300 block mt-1.5">Enterprise CR</span>
         </div>
 
-        <nav className="space-y-1">
+        <nav aria-label="Navegación principal" className="space-y-1">
           {LINKS.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
