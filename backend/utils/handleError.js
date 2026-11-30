@@ -10,15 +10,10 @@ function handleSequelizeError(res, err) {
     err.name === 'SequelizeUniqueConstraintError' ||
     err.name === 'SequelizeForeignKeyConstraintError'
   ) {
-    const detalles = err.errors ? err.errors.map((e) => e.message) : ['Solicitud inválida'];
-    return res.status(400).json({ error: 'Datos inválidos', detalles });
+    return res.status(400).json({ error: 'Datos inválidos' });
   }
 
-  const isProd = process.env.NODE_ENV === 'production';
-  return res.status(500).json({
-    error: 'Error interno del servidor',
-    ...(isProd ? {} : { detalle: err.message }),
-  });
+  return res.status(500).json({ error: 'Error interno del servidor' });
 }
 
 module.exports = { handleSequelizeError };

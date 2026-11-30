@@ -13,7 +13,7 @@ export default function TerminosPage() {
           El usuario es responsable de la veracidad de los comprobantes registrados y del resguardo de sus credenciales.
           Toda acción crítica queda registrada en la bitácora de auditoría.
         </p>
-        <Link to="/register" className="btn btn-secondary">Volver</Link>
+        <Link to="/" className="btn btn-secondary">Volver al inicio</Link>
       </div>
     </div>
   );

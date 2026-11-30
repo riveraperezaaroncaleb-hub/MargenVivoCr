@@ -8,8 +8,8 @@ const { validateIdParam } = require('../middlewares/validateMiddleware');
 
 router.use(requireAuth);
 
-router.get('/', requireRoles('ADMIN', 'AUDITOR'), ctrl.getAll);
-router.get('/:id', validateIdParam, requireRoles('ADMIN', 'AUDITOR'), ctrl.getById);
-router.post('/', requireRoles('ADMIN'), ctrl.create);
+router.get('/', requireRoles('Administrador', 'Auditor'), ctrl.getAll);
+router.get('/:id', validateIdParam, requireRoles('Administrador', 'Auditor'), ctrl.getById);
+router.post('/', requireRoles('Administrador'), ctrl.create);
 
 module.exports = router;

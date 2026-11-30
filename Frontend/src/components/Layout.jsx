@@ -9,7 +9,7 @@ import {
   LogOut,
   TrendingUp,
 } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 import api from '../services/api';
 
 const NAV_ITEMS = [

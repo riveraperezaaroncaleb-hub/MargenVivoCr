@@ -31,7 +31,12 @@ exports.abrir = async (req, res) => {
     if (!sucursal) return res.status(404).json({ error: 'Sucursal activa no encontrada' });
 
     const turnoAbierto = await TurnoCaja.findOne({
-      where: { id_sucursal, id_usuario: req.user.id_usuario, estado: 'ABIERTA' },
+      where: {
+        id_sucursal,
+        id_usuario: req.user.id_usuario,
+        id_empresa: req.user.id_empresa,
+        estado: 'ABIERTA',
+      },
     });
     if (turnoAbierto) {
       return res.status(400).json({ error: 'Ya existe un turno abierto para este usuario en la sucursal' });
@@ -63,7 +68,7 @@ exports.cerrar = async (req, res) => {
 
     if (
       turno.id_usuario !== req.user.id_usuario &&
-      req.user.rol !== 'Administrador'
+      !(req.user.roles || []).includes('Administrador')
     ) {
       return res.status(403).json({ error: 'Solo el titular del turno o un Administrador puede cerrarlo' });
     }

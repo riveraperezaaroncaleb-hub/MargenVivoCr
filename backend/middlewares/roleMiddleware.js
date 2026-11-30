@@ -12,8 +12,10 @@ function authorizeRoles(...rolesPermitidos) {
       return res.status(401).json({ error: 'Autenticación requerida' });
     }
 
-    const userRoles = Array.isArray(req.user.roles) ? req.user.roles : [req.user.rol];
-    const autorizado = userRoles.some((r) => rolesPermitidos.includes(r));
+    const userRoles = (Array.isArray(req.user.roles) ? req.user.roles : [req.user.rol])
+      .map((rol) => (typeof rol === 'string' ? rol : rol && rol.nombre_rol))
+      .filter(Boolean);
+    const autorizado = userRoles.some((rol) => rolesPermitidos.includes(rol));
 
     if (!autorizado) {
       await logAccess({

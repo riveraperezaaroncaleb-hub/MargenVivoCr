@@ -19,7 +19,7 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.disable('x-powered-by');
-app.set('trust proxy', 1);
+app.set('trust proxy', process.env.TRUST_PROXY || false);
 
 app.use(helmetMiddleware);
 app.use(corsMiddleware);
@@ -51,6 +51,17 @@ app.use('/api/composicion-items', require('./routes/composicionItem.routes'));
 app.use('/api/overrides-cambiarios', require('./routes/overrideCambiario.routes'));
 app.use('/api/documentos-rag', require('./routes/documentoRag.routes'));
 app.use('/api/ejecuciones-n8n', require('./routes/ejecucionN8n.routes'));
+app.use('/api/agentes-ia', require('./routes/agenteIa.routes'));
+
+app.use('/api/usuarios', require('./routes/usuarioRoutes'));
+app.use('/api/roles', require('./routes/rolRoutes'));
+app.use('/api/usuarios-roles', require('./routes/usuarioRolRoutes'));
+app.use('/api/empresas', require('./routes/empresaRoutes'));
+app.use('/api/consentimientos', require('./routes/consentimientoLegalRoutes'));
+app.use('/api/solicitudes-eliminacion', require('./routes/solicitudEliminacionDatosRoutes'));
+app.use('/api/bitacora-accesos', require('./routes/bitacoraAuditoriaAccesoRoutes'));
+app.use('/api/indicadores-economicos', require('./routes/indicadorEconomicoRoutes'));
+app.use('/api/politicas-margen', require('./routes/politicaMargenCabysRoutes'));
 
 app.get('/', (_req, res) => {
   res.status(200).json({ message: 'MargenVivo API segura funcionando correctamente' });
@@ -62,16 +73,12 @@ app.use((_req, res) => {
 
 app.use((err, _req, res, _next) => {
   if (err && err.message && err.message.includes('CORS')) {
-    return res.status(403).json({ error: err.message });
+    return res.status(403).json({ error: 'Origen no permitido' });
   }
   if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
     return res.status(400).json({ error: 'JSON malformado' });
   }
-  const isProd = process.env.NODE_ENV === 'production';
-  return res.status(500).json({
-    error: 'Error interno del servidor',
-    ...(isProd ? {} : { detalle: err.message }),
-  });
+  return res.status(500).json({ error: 'Error interno del servidor' });
 });
 
 if (require.main === module) {

@@ -50,7 +50,7 @@ async function obtenerTipoCambioHoy(idEmpresa = null) {
   const token = process.env.BCCR_TOKEN;
   const url = process.env.BCCR_URL || DEFAULT_BCCR_URL;
 
-  if (email && token) {
+  if (email && token && idEmpresa) {
     try {
       const [compra, venta] = await Promise.all([
         consultarIndicadorBccr(317, fechaBccr, email, token, url),
@@ -58,10 +58,11 @@ async function obtenerTipoCambioHoy(idEmpresa = null) {
       ]);
 
       if (compra && venta) {
-        const existente = await IndicadorEconomico.findOne({ where: { fecha_referencia: hoyIso } });
+        const existente = await IndicadorEconomico.findOne({
+          where: { fecha_referencia: hoyIso, id_empresa: idEmpresa },
+        });
         if (existente) {
           return await existente.update({
-            id_empresa: idEmpresa ?? existente.id_empresa,
             fuente: 'BCCR',
             tipo_cambio_compra: compra,
             tipo_cambio_venta: venta,
@@ -85,9 +86,12 @@ async function obtenerTipoCambioHoy(idEmpresa = null) {
     }
   }
 
-  const ultimo = await IndicadorEconomico.findOne({
-    order: [['fecha_referencia', 'DESC']],
-  });
+  const ultimo = idEmpresa
+    ? await IndicadorEconomico.findOne({
+        where: { id_empresa: idEmpresa },
+        order: [['fecha_referencia', 'DESC']],
+      })
+    : null;
   if (ultimo) {
     const plain = ultimo.toJSON();
     return {

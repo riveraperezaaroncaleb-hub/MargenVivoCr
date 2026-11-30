@@ -3,8 +3,12 @@
 const bcrypt = require('bcrypt');
 const { Empresa, Sucursal, Rol, Usuario, UsuarioRol } = require('../models');
 
-const PASSWORD_PLANO = 'MargenVivo#2026!';
+const PASSWORD_PLANO = process.env.SEED_PASSWORD_PLANO;
 const SALT_ROUNDS = 10;
+
+if (!PASSWORD_PLANO || PASSWORD_PLANO.length < 12) {
+  throw new Error('Defina SEED_PASSWORD_PLANO con al menos 12 caracteres antes de ejecutar seeders');
+}
 
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {

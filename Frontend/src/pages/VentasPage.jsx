@@ -74,8 +74,8 @@ export default function VentasPage() {
       toast.success('Venta registrada correctamente');
       setLineas([{ id_item: '', cantidad: '1', precio_unitario: '' }]);
       cargar();
-    } catch (err) {
-      toast.error(err.response?.data?.error || 'Error registrando venta');
+    } catch {
+      toast.error('No se pudo registrar la venta');
     } finally {
       setSubmitting(false);
     }
@@ -83,16 +83,17 @@ export default function VentasPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-slate-900">Ventas Bimoneda y Margen Neto</h1>
+      <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Ventas Bimoneda y Margen Neto</h1>
 
-      <form onSubmit={handleSubmit} className="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
+      <form onSubmit={handleSubmit} className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 p-5 space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Cliente (opcional)</label>
+            <label htmlFor="idCliente" className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Cliente (opcional)</label>
             <select
+              id="idCliente"
               value={idCliente}
               onChange={(e) => setIdCliente(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-3 py-2 text-sm"
             >
               <option value="">Cliente contado</option>
               {clientes.map((c) => (
@@ -102,11 +103,12 @@ export default function VentasPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Moneda</label>
+            <label htmlFor="moneda" className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Moneda</label>
             <select
+              id="moneda"
               value={moneda}
               onChange={(e) => setMoneda(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-3 py-2 text-sm"
             >
               <option value="CRC">CRC (₡)</option>
               <option value="USD">USD ($ — T/C Compra: {formatCurrency(bccr?.compra || 510, 'CRC')})</option>
@@ -114,28 +116,30 @@ export default function VentasPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Descuento (%)</label>
+            <label htmlFor="descuentoPct" className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Descuento (%)</label>
             <input
+              id="descuentoPct"
               type="number"
               min="0"
               max="100"
               step="0.1"
               value={descuentoPct}
               onChange={(e) => setDescuentoPct(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm tabular-nums"
+              className="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-3 py-2 text-sm tabular-nums"
             />
           </div>
         </div>
 
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-600 uppercase">Líneas de venta</span>
+            <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase">Líneas de venta</span>
             <button
               type="button"
+              aria-label="Agregar línea"
               onClick={addLinea}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-sky-600 hover:text-sky-700 cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-sky-600 dark:text-sky-300 hover:text-sky-700 dark:hover:text-sky-200 cursor-pointer"
             >
-              <Plus className="w-3.5 h-3.5" /> Agregar línea
+              <Plus aria-hidden="true" className="w-3.5 h-3.5" /> Agregar línea
             </button>
           </div>
 
@@ -149,9 +153,10 @@ export default function VentasPage() {
               <div key={idx} className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
                 <select
                   required
+                  aria-label={`Ítem línea ${idx + 1}`}
                   value={l.id_item}
                   onChange={(e) => updateLinea(idx, 'id_item', e.target.value)}
-                  className="md:col-span-5 rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  className="md:col-span-5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-3 py-2 text-sm"
                 >
                   <option value="">Seleccionar ítem...</option>
                   {items.map((it) => (
@@ -165,27 +170,29 @@ export default function VentasPage() {
                   min="0.01"
                   step="0.01"
                   required
+                  aria-label={`Cantidad línea ${idx + 1}`}
                   placeholder="Cantidad"
                   value={l.cantidad}
                   onChange={(e) => updateLinea(idx, 'cantidad', e.target.value)}
-                  className="md:col-span-2 rounded-lg border border-slate-300 px-3 py-2 text-sm tabular-nums"
+                  className="md:col-span-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 px-3 py-2 text-sm tabular-nums"
                 />
                 <input
                   type="number"
                   min="0.01"
                   step="0.01"
                   required
+                  aria-label={`Precio unitario línea ${idx + 1}`}
                   placeholder={`Precio (${moneda})`}
                   value={l.precio_unitario}
                   onChange={(e) => updateLinea(idx, 'precio_unitario', e.target.value)}
-                  className="md:col-span-2 rounded-lg border border-slate-300 px-3 py-2 text-sm tabular-nums"
+                  className="md:col-span-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 px-3 py-2 text-sm tabular-nums"
                 />
-                <div className="md:col-span-2 text-xs tabular-nums text-slate-600">
+                <div className="md:col-span-2 text-xs tabular-nums text-slate-600 dark:text-slate-300">
                   {item ? (
                     <span>
                       CPP: {formatCurrency(cpp, 'CRC')} <br />
                       Margen est:{' '}
-                      <strong className={margenEstPct >= 15 ? 'text-emerald-600' : 'text-rose-600'}>
+                      <strong className={margenEstPct >= 15 ? 'text-emerald-600 dark:text-emerald-300' : 'text-rose-600 dark:text-rose-300'}>
                         {formatNumber(margenEstPct, 1)}%
                       </strong>
                     </span>
@@ -195,11 +202,12 @@ export default function VentasPage() {
                 </div>
                 <button
                   type="button"
+                  aria-label={`Eliminar línea ${idx + 1}`}
                   disabled={lineas.length === 1}
                   onClick={() => removeLinea(idx)}
-                  className="md:col-span-1 p-2 text-slate-400 hover:text-rose-600 disabled:opacity-30 cursor-pointer"
+                  className="md:col-span-1 p-2 text-slate-400 dark:text-slate-500 hover:text-rose-600 dark:hover:text-rose-300 disabled:opacity-30 cursor-pointer"
                 >
-                  <Trash2 className="w-4 h-4" />
+                  <Trash2 aria-hidden="true" className="w-4 h-4" />
                 </button>
               </div>
             );
@@ -209,64 +217,66 @@ export default function VentasPage() {
         <button
           type="submit"
           disabled={submitting}
-          className="px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold cursor-pointer disabled:opacity-50"
+          className="px-4 py-2 rounded-lg bg-blue-700 dark:bg-blue-600 hover:bg-blue-800 dark:hover:bg-blue-500 text-white text-sm font-semibold cursor-pointer disabled:opacity-50"
         >
           {submitting ? 'Registrando...' : 'Registrar Venta'}
         </button>
       </form>
 
       {ultimoResultado && (
-        <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex flex-wrap gap-6 text-sm">
+        <div role="status" aria-live="polite" className="bg-emerald-50 dark:bg-emerald-950 border border-emerald-200 dark:border-emerald-800 rounded-xl p-4 flex flex-wrap gap-6 text-sm text-slate-800 dark:text-slate-100">
           <div>
-            <span className="text-emerald-700">Total Venta:</span>{' '}
+            <span className="text-emerald-700 dark:text-emerald-300">Total Venta:</span>{' '}
             <strong className="tabular-nums">{formatCurrency(ultimoResultado.total_venta ?? ultimoResultado.total, 'CRC')}</strong>
           </div>
           <div>
-            <span className="text-emerald-700">Margen Neto Calculado:</span>{' '}
+            <span className="text-emerald-700 dark:text-emerald-300">Margen Neto Calculado:</span>{' '}
             <strong className="tabular-nums">{formatCurrency(ultimoResultado.margen_neto_calculado, 'CRC')}</strong>
           </div>
           <div>
-            <span className="text-emerald-700">% Margen:</span>{' '}
+            <span className="text-emerald-700 dark:text-emerald-300">% Margen:</span>{' '}
             <strong className="tabular-nums">{formatNumber(ultimoResultado.porcentaje_margen, 2)}%</strong>
           </div>
         </div>
       )}
 
-      <div className="bg-white rounded-xl border border-blue-100 overflow-hidden shadow-2xs">
-        <div className="bg-[#0F294A] text-white px-5 py-3">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-blue-100 dark:border-slate-700 overflow-hidden shadow-2xs dark:shadow-none">
+        <div className="bg-[#0F294A] dark:bg-slate-800 text-white px-5 py-3">
           <h2 className="text-sm font-bold uppercase tracking-wide">Ventas Recientes ({ventas.length})</h2>
         </div>
         <div className="p-5 overflow-x-auto">
-        <table className="w-full text-sm text-left">
-          <thead>
-            <tr className="border-b border-slate-200 text-xs text-slate-500 uppercase">
-              <th className="py-2 pr-4">Comprobante</th>
-              <th className="py-2 pr-4">Moneda</th>
-              <th className="py-2 pr-4 text-right">Total CRC</th>
-              <th className="py-2 pr-4 text-right">Margen Neto</th>
-              <th className="py-2 text-right">% Margen</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {ventas.map((v) => (
-              <tr key={v.id_venta || v.id}>
-                <td className="py-2 pr-4 font-medium">{v.numero_comprobante}</td>
-                <td className="py-2 pr-4">{v.moneda}</td>
-                <td className="py-2 pr-4 text-right tabular-nums">{formatCurrency(v.total_venta ?? v.total, 'CRC')}</td>
-                <td className="py-2 pr-4 text-right tabular-nums">{formatCurrency(v.margen_neto_calculado, 'CRC')}</td>
-                <td className="py-2 text-right tabular-nums">
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
-                      Number(v.porcentaje_margen) >= 15 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
-                    }`}
-                  >
-                    {formatNumber(v.porcentaje_margen, 2)}%
-                  </span>
-                </td>
+          <table className="w-full text-sm text-left text-slate-700 dark:text-slate-200">
+            <thead>
+              <tr className="border-b border-slate-200 dark:border-slate-700 text-xs text-slate-500 dark:text-slate-400 uppercase">
+                <th scope="col" className="py-2 pr-4">Comprobante</th>
+                <th scope="col" className="py-2 pr-4">Moneda</th>
+                <th scope="col" className="py-2 pr-4 text-right">Total CRC</th>
+                <th scope="col" className="py-2 pr-4 text-right">Margen Neto</th>
+                <th scope="col" className="py-2 text-right">% Margen</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              {ventas.map((v) => (
+                <tr key={v.id_venta || v.id}>
+                  <td className="py-2 pr-4 font-medium">{v.numero_comprobante}</td>
+                  <td className="py-2 pr-4">{v.moneda}</td>
+                  <td className="py-2 pr-4 text-right tabular-nums">{formatCurrency(v.total_venta ?? v.total, 'CRC')}</td>
+                  <td className="py-2 pr-4 text-right tabular-nums">{formatCurrency(v.margen_neto_calculado, 'CRC')}</td>
+                  <td className="py-2 text-right tabular-nums">
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+                        Number(v.porcentaje_margen) >= 15
+                          ? 'bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200'
+                          : 'bg-rose-100 dark:bg-rose-900/60 text-rose-800 dark:text-rose-200'
+                      }`}
+                    >
+                      {formatNumber(v.porcentaje_margen, 2)}%
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
     </div>

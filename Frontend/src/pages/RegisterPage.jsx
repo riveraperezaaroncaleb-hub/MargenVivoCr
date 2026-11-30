@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 
 export default function RegisterPage() {
   const { register } = useAuth();
@@ -10,6 +10,7 @@ export default function RegisterPage() {
     nombre_completo: '',
     correo: '',
     identificacion: '',
+    codigo_invitacion: '',
     password: '',
     acepto_terminos: false,
     acepto_privacidad: false,
@@ -86,10 +87,19 @@ export default function RegisterPage() {
             value={form.id_empresa}
             onChange={(e) => setForm({ ...form, id_empresa: e.target.value })}
           />
+          <input
+            className="input"
+            type="password"
+            placeholder="Código de invitación"
+            required
+            value={form.codigo_invitacion}
+            onChange={(e) => setForm({ ...form, codigo_invitacion: e.target.value })}
+          />
 
           <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13 }}>
             <input
               type="checkbox"
+              required
               checked={form.acepto_terminos}
               onChange={(e) => setForm({ ...form, acepto_terminos: e.target.checked })}
             />
@@ -99,6 +109,7 @@ export default function RegisterPage() {
           <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13 }}>
             <input
               type="checkbox"
+              required
               checked={form.acepto_privacidad}
               onChange={(e) => setForm({ ...form, acepto_privacidad: e.target.checked })}
             />

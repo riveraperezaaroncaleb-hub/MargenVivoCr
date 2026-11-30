@@ -14,6 +14,8 @@ const {
   CategoriaOperativa,
   GastoOperativo,
   AlertaAnomalia,
+  Tercero,
+  TurnoCaja,
 } = require('../models');
 
 /**
@@ -37,6 +39,12 @@ async function procesarCompra({
   return sequelize.transaction(async (t) => {
     const empresa = await Empresa.findByPk(id_empresa, { transaction: t });
     if (!empresa) throw new Error('Empresa no encontrada');
+
+    const proveedor = await Tercero.findOne({
+      where: { id_tercero: id_proveedor, id_empresa },
+      transaction: t,
+    });
+    if (!proveedor) throw new Error('Proveedor no encontrado');
 
     let tc = 1;
     if (moneda === 'USD') {
@@ -171,6 +179,21 @@ async function procesarVenta({
   return sequelize.transaction(async (t) => {
     const empresa = await Empresa.findByPk(id_empresa, { transaction: t });
     if (!empresa) throw new Error('Empresa no encontrada');
+
+    if (id_cliente) {
+      const cliente = await Tercero.findOne({
+        where: { id_tercero: id_cliente, id_empresa },
+        transaction: t,
+      });
+      if (!cliente) throw new Error('Cliente no encontrado');
+    }
+    if (turno_caja) {
+      const turno = await TurnoCaja.findOne({
+        where: { id_turno: turno_caja, id_empresa },
+        transaction: t,
+      });
+      if (!turno) throw new Error('Turno de caja no encontrado');
+    }
 
     let tc = 1;
     if (moneda === 'USD') {
@@ -330,18 +353,24 @@ async function procesarVenta({
  * y crea automáticamente una AlertaAnomalia tipo FUGA.
  */
 async function evaluarAlertaGasto(gasto) {
-  const categoria = await CategoriaOperativa.findByPk(gasto.id_categoria);
+  const categoria = await CategoriaOperativa.findOne({
+    where: { id_categoria: gasto.id_categoria, id_empresa: gasto.id_empresa },
+  });
   if (!categoria || Number(categoria.presupuesto_mensual) <= 0) return null;
 
-  const inicioMes = new Date(gasto.fecha_gasto);
-  inicioMes.setDate(1);
-  const inicioStr = inicioMes.toISOString().slice(0, 10);
+  const fechaGasto = new Date(gasto.fecha_gasto);
+  const inicioStr = new Date(Date.UTC(fechaGasto.getUTCFullYear(), fechaGasto.getUTCMonth(), 1))
+    .toISOString()
+    .slice(0, 10);
+  const finStr = new Date(Date.UTC(fechaGasto.getUTCFullYear(), fechaGasto.getUTCMonth() + 1, 0))
+    .toISOString()
+    .slice(0, 10);
 
   const acumulado = await GastoOperativo.sum('monto', {
     where: {
       id_empresa: gasto.id_empresa,
       id_categoria: gasto.id_categoria,
-      fecha_gasto: { [Op.gte]: inicioStr },
+      fecha_gasto: { [Op.between]: [inicioStr, finStr] },
     },
   });
 

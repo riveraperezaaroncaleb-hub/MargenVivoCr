@@ -6,7 +6,7 @@ const ctrl = require('../controllers/rolController');
 const { requireAuth, requireRoles } = require('../middlewares/authMiddleware');
 const { validateIdParam } = require('../middlewares/validateMiddleware');
 
-router.use(requireAuth, requireRoles('ADMIN'));
+router.use(requireAuth, requireRoles('Administrador'));
 
 router.get('/', ctrl.getAll);
 router.get('/:id', validateIdParam, ctrl.getById);
