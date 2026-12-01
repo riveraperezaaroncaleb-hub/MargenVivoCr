@@ -11,6 +11,7 @@ import RegisterPage from './pages/RegisterPage';
 import PerfilPage from './pages/PerfilPage';
 import PrivacidadPage from './pages/PrivacidadPage';
 import TerminosPage from './pages/TerminosPage';
+import EmpresaPage from './pages/EmpresaPage';
 import LandingPage from './pages/LandingPage';
 import DashboardPage from './pages/DashboardPage';
 import InventarioPage from './pages/InventarioPage';
@@ -83,6 +84,7 @@ export default function App() {
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/privacidad" element={<PrivacidadPage />} />
           <Route path="/terminos" element={<TerminosPage />} />
+          <Route path="/nosotros" element={<EmpresaPage />} />
 
           <Route element={<ProtectedRoute><MainLayout /></ProtectedRoute>}>
             <Route path="/perfil" element={<PerfilPage />} />
