@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import HeaderBccrWidget from './HeaderBccrWidget';
+import Footer from './Footer';
 import AnimatedOrbsBackground from '../shared/AnimatedOrbsBackground';
 import ThemeToggle from '../shared/ThemeToggle';
 import { getBccrHoy } from '../../api/integracionesService';
@@ -56,6 +57,7 @@ export default function MainLayout() {
           <main id="contenido-principal" tabIndex={-1} className="w-full max-w-[1600px] mx-auto p-6 flex-1 overflow-y-auto">
             <Outlet context={{ bccr, refreshBccr: fetchTc }} />
           </main>
+          <Footer />
         </div>
       </div>
     </div>

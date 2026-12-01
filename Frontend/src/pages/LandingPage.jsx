@@ -18,6 +18,7 @@ import {
 import AnimatedOrbsBackground from '../components/shared/AnimatedOrbsBackground';
 import MargenVivoLogo from '../components/shared/MargenVivoLogo';
 import ThemeToggle from '../components/shared/ThemeToggle';
+import Footer from '../components/layout/Footer';
 import { useTheme } from '../context/ThemeContext';
 
 const CAPACIDADES = [
@@ -327,14 +328,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <footer className="border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-[#07111F]">
-        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-5 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-          <MargenVivoLogo size={30} showWordmark darkText={!isDark} />
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            © {new Date().getFullYear()} MargenVivo · Costa Rica
-          </p>
-        </div>
-      </footer>
+      <Footer />
     </main>
   );
 }
