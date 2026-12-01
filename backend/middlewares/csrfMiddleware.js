@@ -22,6 +22,7 @@ function issueCsrfToken(req, res) {
 
 function verifyCsrfToken(req, res, next) {
   if (SAFE_METHODS.has(req.method)) return next();
+  if (req.path.startsWith('/api/webhooks/n8n/')) return next();
 
   const cookieToken = req.cookies && req.cookies[CSRF_COOKIE_NAME];
   const headerToken = req.get('X-CSRF-Token');

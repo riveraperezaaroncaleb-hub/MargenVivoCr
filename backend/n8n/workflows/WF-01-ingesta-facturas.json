@@ -1,0 +1,156 @@
+{
+  "workflow_codigo": "WF-01",
+  "name": "WF-01 - Ingesta automática de facturas",
+  "active": false,
+  "documentacion": {
+    "disparador": "Correo electrónico (IMAP) o Webhook POST /wf01-facturas",
+    "problema_negocio": "Elimina la digitación manual de facturas recibidas por correo y acelera el registro de compras y gastos mediante un borrador revisable.",
+    "pasos": [
+      "Leer correo con adjuntos o recibir el comprobante por webhook",
+      "Extraer el texto del PDF o usar el XML/texto plano del adjunto",
+      "Enviar el contenido a /api/webhooks/n8n/facturas con firma HMAC-SHA256",
+      "El backend ejecuta AG-01, crea el borrador en borradores_factura, registra logs_agentes_ia, bitacora_auditoria y ejecuciones_n8n",
+      "El backend notifica al colaborador por correo para que confirme el registro"
+    ],
+    "agentes": ["AG-01"],
+    "seguridad": "X-N8N-Signature = HMAC-SHA256 del cuerpo JSON con N8N_WEBHOOK_SECRET; sin tokens versionados"
+  },
+  "settings": { "executionOrder": "v1" },
+  "pinData": {},
+  "meta": {},
+  "tags": [],
+  "nodes": [
+    {
+      "parameters": {
+        "mailbox": "INBOX",
+        "options": { "markAsRead": true }
+      },
+      "id": "wf01-imap",
+      "name": "Correo facturas (IMAP)",
+      "type": "n8n-nodes-base.emailReadImap",
+      "typeVersion": 2,
+      "position": [-600, 0],
+      "credentials": { "imap": { "id": "CONFIGURAR_EN_N8N", "name": "IMAP facturas" } }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "wf01-facturas",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "wf01-webhook",
+      "name": "Webhook factura",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [-600, 220],
+      "webhookId": "wf01-facturas"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": false, "typeValidation": "loose", "version": 2 },
+          "conditions": [
+            {
+              "id": "wf01-if-pdf",
+              "leftValue": "={{ $json.mimeType }}",
+              "rightValue": "application/pdf",
+              "operator": { "type": "string", "operation": "equals" }
+            }
+          ],
+          "combineOperation": "all"
+        },
+        "options": {}
+      },
+      "id": "wf01-if-pdf",
+      "name": "¿Adjunto PDF?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [-360, 80]
+    },
+    {
+      "parameters": { "operation": "pdf", "options": {} },
+      "id": "wf01-extract-pdf",
+      "name": "Extraer texto PDF",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [-140, 0]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first();\nconst bin = item.binary || {};\nconst nombre = Object.keys(bin)[0];\nconst archivo = nombre ? bin[nombre] : null;\nconst texto = $json && $json.data ? String($json.data) : (archivo && archivo.data ? Buffer.from(archivo.data, 'base64').toString('utf8') : '');\nreturn [{ json: { id_empresa: Number($json.id_empresa || $env.N8N_ID_EMPRESA), texto_factura: texto, nombre_archivo: archivo ? archivo.fileName : ($json.fileName || null), tipo_mime: archivo ? archivo.mimeType : ($json.mimeType || 'text/plain'), emisor: $json.emisor || null, correo_colaborador: $env.N8N_COLABORADOR_EMAIL || null, disparador: archivo ? 'imap' : 'webhook' } }];"
+      },
+      "id": "wf01-preparar",
+      "name": "Preparar payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [80, 80]
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst payload = $input.first().json;\nconst rawBody = JSON.stringify(payload);\nconst firma = 'sha256=' + crypto.createHmac('sha256', $env.N8N_WEBHOOK_SECRET).update(rawBody).digest('hex');\nreturn [{ json: { payload, rawBody, firma } }];"
+      },
+      "id": "wf01-firmar",
+      "name": "Firmar payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [300, 80]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.API_BASE_URL }}/api/webhooks/n8n/facturas",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Content-Type", "value": "application/json" },
+            { "name": "X-N8N-Signature", "value": "={{ $json.firma }}" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.rawBody }}",
+        "options": {}
+      },
+      "id": "wf01-http-ag01",
+      "name": "AG-01 vía webhook",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [520, 80]
+    },
+    {
+      "parameters": {},
+      "id": "wf01-notificar",
+      "name": "Notificación colaborador (backend)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [740, 80]
+    }
+  ],
+  "connections": {
+    "Correo facturas (IMAP)": {
+      "main": [[{ "node": "¿Adjunto PDF?", "type": "main", "index": 0 }]]
+    },
+    "Webhook factura": {
+      "main": [[{ "node": "¿Adjunto PDF?", "type": "main", "index": 0 }]]
+    },
+    "¿Adjunto PDF?": {
+      "main": [
+        [{ "node": "Extraer texto PDF", "type": "main", "index": 0 }],
+        [{ "node": "Preparar payload", "type": "main", "index": 0 }]
+      ]
+    },
+    "Extraer texto PDF": {
+      "main": [[{ "node": "Preparar payload", "type": "main", "index": 0 }]]
+    },
+    "Preparar payload": {
+      "main": [[{ "node": "Firmar payload", "type": "main", "index": 0 }]]
+    },
+    "Firmar payload": {
+      "main": [[{ "node": "AG-01 vía webhook", "type": "main", "index": 0 }]]
+    },
+    "AG-01 vía webhook": {
+      "main": [[{ "node": "Notificación colaborador (backend)", "type": "main", "index": 0 }]]
+    }
+  }
+}

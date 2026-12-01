@@ -37,7 +37,7 @@ export default function MainLayout() {
       <div className="relative z-10 flex w-full min-h-screen">
         <Sidebar />
         <div className="flex-1 flex flex-col min-w-0">
-          <header className="bg-white/95 backdrop-blur-xs border-b border-blue-100 px-6 py-3 flex items-center justify-between gap-4 shadow-2xs dark:bg-slate-900/95 dark:border-slate-700">
+          <header className="w-full max-w-[1600px] mx-auto bg-white/95 backdrop-blur-xs border-b border-blue-100 px-6 py-3 flex items-center justify-between gap-4 shadow-2xs dark:bg-slate-900/95 dark:border-slate-700">
             <div className="text-sm text-slate-600 flex items-center gap-2 dark:text-slate-300">
               <span>Empresa</span>
               <span className="font-semibold text-blue-950 dark:text-blue-200">#{user?.id_empresa ?? 1}</span>
@@ -53,7 +53,7 @@ export default function MainLayout() {
             </div>
           </header>
 
-          <main id="contenido-principal" tabIndex={-1} className="p-6 flex-1 overflow-y-auto">
+          <main id="contenido-principal" tabIndex={-1} className="w-full max-w-[1600px] mx-auto p-6 flex-1 overflow-y-auto">
             <Outlet context={{ bccr, refreshBccr: fetchTc }} />
           </main>
         </div>

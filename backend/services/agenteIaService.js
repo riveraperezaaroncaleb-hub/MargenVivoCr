@@ -3,18 +3,18 @@
 const axios = require('axios');
 const { Op } = require('sequelize');
 const {
-  Empresa,
   ItemCatalogo,
   GastoOperativo,
   CategoriaOperativa,
   DocumentoRag,
-  AlertaAnomalia,
   ConsentimientoLegal,
   SolicitudEliminacionDatos,
   BitacoraAuditoriaAcceso,
   BitacoraAgenteIA,
 } = require('../models');
-const { enmascararIban, eliminarContactoPii, seudonimizarTexto } = require('../utils/piiSanitizer');
+const { eliminarContactoPii, seudonimizarTexto } = require('../utils/piiSanitizer');
+const { analizarFactura } = require('./agents/ag01FacturaService');
+const { analizarMargenes } = require('./agents/ag07MargenesService');
 
 const AGENTES = Object.freeze([
   {
@@ -143,34 +143,12 @@ async function consultarModelo({ sistema, usuario, fallback }) {
 }
 
 async function ejecutarAg01Factura({ contexto }) {
-  const textoSeguro = enmascararIban(contexto.texto_factura || '');
-  const totalMatch = textoSeguro.match(/(?:total|monto)\s*[:\-]?\s*[₡$]?\s*([\d,.]+)/i);
-  const fechaMatch = textoSeguro.match(/\b(\d{2}[\/\-]\d{2}[\/\-]\d{4}|\d{4}-\d{2}-\d{2})\b/);
-  const cedulaMatch = textoSeguro.match(/\b(\d-\d{3}-\d{6}|\d-\d{4}-\d{4}|\d{9,12})\b/);
-
-  const datos = {
-    texto_sanitizado_preview: textoSeguro.slice(0, 600),
-    extraccion_preliminar: {
-      identificacion_emisor: cedulaMatch ? cedulaMatch[1] : null,
-      fecha_detectada: fechaMatch ? fechaMatch[1] : null,
-      total_detectado: totalMatch ? totalMatch[1] : null,
-    },
-  };
-
-  return {
-    datos,
-    fallback: JSON.stringify(
-      {
-        emisor: contexto.emisor || 'Por confirmar',
-        identificacion: datos.extraccion_preliminar.identificacion_emisor,
-        fecha: datos.extraccion_preliminar.fecha_detectada,
-        total: datos.extraccion_preliminar.total_detectado,
-        nota: 'Cuentas IBAN enmascaradas antes del análisis.',
-      },
-      null,
-      2
-    ),
-  };
+  return analizarFactura({
+    texto_factura: contexto.texto_factura || '',
+    nombre_archivo: contexto.nombre_archivo || null,
+    tipo_mime: contexto.tipo_mime || null,
+    emisor: contexto.emisor || null,
+  });
 }
 
 function extraerFragmento(texto, termino) {
@@ -309,38 +287,7 @@ async function ejecutarAg06Soporte({ contexto }) {
 }
 
 async function ejecutarAg07Margenes({ id_empresa }) {
-  const empresa = await Empresa.findByPk(id_empresa, { attributes: ['umbral_alerta_margen'] });
-  const umbral = Number(empresa?.umbral_alerta_margen) || 15;
-
-  const [items, alertasAbiertas] = await Promise.all([
-    ItemCatalogo.findAll({
-      where: { id_empresa },
-      attributes: ['id_item', 'sku', 'nombre', 'tipo_item', 'precio_venta_actual', 'costo_promedio_ponderado', 'stock_actual', 'dias_cobertura_estimados'],
-      limit: 200,
-    }),
-    AlertaAnomalia.count({ where: { id_empresa, estado: 'ABIERTA' } }),
-  ]);
-
-  const bajoMargen = items
-    .map((i) => {
-      const p = Number(i.precio_venta_actual);
-      const c = Number(i.costo_promedio_ponderado);
-      const m = p > 0 ? ((p - c) / p) * 100 : 0;
-      return { sku: i.sku, nombre: i.nombre, margen_pct: Number(m.toFixed(2)) };
-    })
-    .filter((i) => i.margen_pct < umbral)
-    .slice(0, 5);
-
-  const runwayCritico = items
-    .filter((i) => i.tipo_item !== 'SERVICIO' && Number(i.dias_cobertura_estimados) < 7)
-    .map((i) => ({ sku: i.sku, nombre: i.nombre, dias_cobertura: Number(i.dias_cobertura_estimados) }))
-    .slice(0, 5);
-
-  const datos = { umbral_pct: umbral, alertas_abiertas: alertasAbiertas, bajo_margen: bajoMargen, runway_critico: runwayCritico };
-  return {
-    datos,
-    fallback: `Diagnóstico ejecutivo: ${bajoMargen.length} ítems bajo margen (${umbral}%), ${runwayCritico.length} con runway < 7 días y ${alertasAbiertas} alertas abiertas.`,
-  };
+  return analizarMargenes({ id_empresa });
 }
 
 async function ejecutarAg08Gobernanza({ id_empresa }) {

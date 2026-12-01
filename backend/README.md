@@ -93,18 +93,54 @@ Los roles canónicos son `Administrador`, `Colaborador`, `Auditor` y `Cliente`. 
 
 ### Agentes IA y workflows n8n
 
-| Método | Ruta | Descripción |
-|--------|------|-------------|
-| `GET` | `/api/agentes-ia` | Catálogo de los 4 agentes disponibles |
-| `POST` | `/api/agentes-ia/:numero/ejecutar` | Ejecuta un agente con `{ "contexto": {} }` y registra bitácora |
-| `GET` | `/api/agentes-ia/bitacora` | Consulta ejecuciones (Administrador o Auditor) |
-| `GET` | `/api/ejecuciones-n8n/workflows` | Lista los 3 workflows exportados en `n8n/workflows/` |
-| `GET` | `/api/ejecuciones-n8n/workflows/:codigo` | Devuelve un workflow (`WF-01`, `WF-02`, `WF-03`) |
+| Método | Ruta | Permisos | Descripción |
+|--------|------|----------|-------------|
+| `GET` | `/api/agentes-ia` | Autenticados | Catálogo de los 8 agentes (`AG-01` a `AG-08`) |
+| `POST` | `/api/agentes-ia/:numero/ejecutar` | Según agente | Ejecución genérica con `{ "contexto": {} }` |
+| `POST` | `/api/agentes-ia/ag01/extraer` | Administrador, Colaborador | Extrae factura OCR/XML/PDF y registra la ejecución |
+| `POST` | `/api/agentes-ia/ag07/diagnostico` | Administrador, Colaborador, Auditor | Diagnóstico ejecutivo de márgenes, ventas, CPP y alertas |
+| `GET` | `/api/agentes-ia/bitacora` | Administrador, Auditor | Consulta ejecuciones en `logs_agentes_ia` |
+| `POST` | `/api/webhooks/n8n/facturas` | Firma HMAC | Ingesta WF-01: extrae, crea borrador, registra y notifica |
+| `POST` | `/api/webhooks/n8n/resumen-ejecutivo` | Firma HMAC | WF-02: BCCR + AG-07 + correo al Administrador |
+| `POST` | `/api/webhooks/n8n/gobernanza/onboarding` | Firma HMAC | WF-03: registra consentimiento y envía constancia |
+| `POST` | `/api/webhooks/n8n/gobernanza/baja` | Firma HMAC | WF-03: anonimización verificada y constancia |
+| `GET` | `/api/ejecuciones-n8n/workflows` | Autenticados | Lista los workflows exportados en `n8n/workflows/` |
+| `GET` | `/api/ejecuciones-n8n/workflows/:codigo` | Autenticados | Devuelve un workflow (`WF-01`, `WF-02`, `WF-03`) |
 
-Los agentes usan un proveedor LLM compatible con OpenAI si `OPENAI_API_KEY` está configurado; si no, ejecutan
-heurísticas locales deterministas y registran `proveedor_modelo=heuristica-local`. Toda ejecución queda en
-`bitacora_agentes_ia` con tokens, estado y latencia. Los workflows n8n usan `$env.API_BASE_URL` y
-`$env.BACKEND_BEARER_TOKEN` como variables de entorno; el token nunca se guarda en el repositorio.
+AG-01 vive en `services/agents/ag01FacturaService.js`; enmascara IBAN con `utils/piiSanitizer.js` antes de enviar
+texto al modelo, soporta OCR y XML, y guarda el resultado en `borradores_factura` con estado `PENDIENTE` hasta que
+un colaborador confirme la compra/gasto. AG-07 vive en `services/agents/ag07MargenesService.js` y agrega ventas del
+mes, variación de CPP, ítems bajo margen, runway crítico y alertas abiertas. Toda ejecución queda en
+`logs_agentes_ia` y `bitacora_auditoria` con tokens, estado y latencia; los workflows se registran en
+`ejecuciones_n8n`.
+
+Los agentes usan DeepSeek cuando `IA_PROVIDER=deepseek` (clave en `DEEPSEEK_API_KEY` o `OPENAI_API_KEY`,
+modelo `deepseek-flash`, base `https://api.deepseek.com`) u OpenAI cuando `IA_PROVIDER=openai`. Sin clave,
+ejecutan heurísticas locales deterministas (`heuristica-local`).
+
+**WF-01 — Ingesta automática de facturas** (`n8n/workflows/WF-01-ingesta-facturas.json`):
+
+- Disparador: correo IMAP o `POST /wf01-facturas`.
+- Pasos: leer adjunto → extraer texto (PDF) o usar XML/texto plano → firmar el cuerpo con HMAC-SHA256 →
+  `POST /api/webhooks/n8n/facturas` → AG-01 → borrador → notificación al colaborador → bitácoras.
+- Problema: elimina la digitación manual de facturas recibidas por correo.
+- Seguridad: cabecera `X-N8N-Signature` calculada con `N8N_WEBHOOK_SECRET`; la ruta está exenta de CSRF solo
+  porque exige esa firma. El secreto no se versiona.
+
+**WF-02 — Resumen ejecutivo diario de márgenes** (`n8n/workflows/WF-02-resumen-ejecutivo.json`):
+
+- Disparador: cron `30 7 * * *` en `America/Costa_Rica`.
+- Pasos: firmar payload → `POST /api/webhooks/n8n/resumen-ejecutivo` → BCCR compra/venta → AG-07 → correo a `N8N_ADMIN_EMAIL` → bitácoras.
+- Problema: entrega cada mañana un diagnóstico accionable de márgenes con el tipo de cambio oficial.
+
+**WF-03 — Gobernanza de datos Ley N.º 8968** (`n8n/workflows/WF-03-gobernanza-datos.json`):
+
+- Disparador: `POST /wf03-gobernanza` con `tipo_evento=ONBOARDING` o `BAJA`.
+- Pasos: IF → firmar payload → `/api/webhooks/n8n/gobernanza/onboarding` o `/baja` → consentimiento hash SHA-256 o anonimización verificada → constancia al titular → bitácoras.
+- Problema: evidencia el consentimiento y cumple el derecho de supresión con Retención legal contable de 5 años.
+- La baja exige HMAC + correo del titular + `confirmacion=ANONIMIZAR`; nunca expone el correo en logs.
+
+Los 3 workflows usan `X-N8N-Signature`; `BACKEND_BEARER_TOKEN` ya no es necesario.
 
 ## Variables de entorno (.env)
 
@@ -128,10 +164,20 @@ RESEND_API_KEY=
 MAIL_FROM=no-reply@example.com
 
 # Agentes IA (opcional)
-IA_PROVIDER=openai
+IA_PROVIDER=deepseek
+DEEPSEEK_API_KEY=
+DEEPSEEK_BASE_URL=https://api.deepseek.com
+DEEPSEEK_MODEL=deepseek-flash
 OPENAI_API_KEY=
 OPENAI_MODEL=gpt-4o-mini
 OPENAI_BASE_URL=https://api.openai.com/v1
 IA_MAX_TOKENS=600
 IA_TIMEOUT_MS=15000
+
+# n8n (firma HMAC de webhooks)
+API_BASE_URL=http://localhost:3000
+N8N_WEBHOOK_SECRET=REEMPLAZAR_CON_SECRETO_ALEATORIO_COMPARTIDO_N8N
+N8N_ID_EMPRESA=1
+N8N_COLABORADOR_EMAIL=colaborador@ejemplo.cr
+N8N_ADMIN_EMAIL=administrador@ejemplo.cr
 ```

@@ -32,7 +32,7 @@ module.exports = (sequelize, DataTypes) => {
     {
       sequelize,
       modelName: 'BitacoraAgenteIA',
-      tableName: 'bitacora_agentes_ia',
+      tableName: 'logs_agentes_ia',
       timestamps: false,
       underscored: true,
     }

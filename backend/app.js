@@ -25,7 +25,14 @@ app.use(helmetMiddleware);
 app.use(corsMiddleware);
 app.use(globalRateLimiter);
 app.use(cookieParser());
-app.use(express.json({ limit: '100kb' }));
+app.use(
+  express.json({
+    limit: '100kb',
+    verify: (req, _res, buf) => {
+      req.rawBody = buf.toString('utf8');
+    },
+  })
+);
 app.use(express.urlencoded({ extended: true, limit: '100kb' }));
 app.use(hppMiddleware);
 app.use(verifyCsrfToken);
@@ -51,6 +58,9 @@ app.use('/api/composicion-items', require('./routes/composicionItem.routes'));
 app.use('/api/overrides-cambiarios', require('./routes/overrideCambiario.routes'));
 app.use('/api/documentos-rag', require('./routes/documentoRag.routes'));
 app.use('/api/ejecuciones-n8n', require('./routes/ejecucionN8n.routes'));
+app.use('/api/webhooks/n8n', require('./routes/n8nWebhook.routes'));
+app.use('/api/agentes-ia/ag01', require('./routes/ag01Factura.routes'));
+app.use('/api/agentes-ia/ag07', require('./routes/ag07Margenes.routes'));
 app.use('/api/agentes-ia', require('./routes/agenteIa.routes'));
 
 app.use('/api/usuarios', require('./routes/usuarioRoutes'));
