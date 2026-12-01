@@ -96,6 +96,7 @@ exports.create = async (req, res) => {
       estado,
       departamento_area,
       id_rol,
+      nombre_rol,
     } = req.body;
 
     const empresaDestino = id_empresa ? Number(id_empresa) : Number(req.user.id_empresa);
@@ -124,6 +125,13 @@ exports.create = async (req, res) => {
     let rolAsignado = null;
     if (id_rol) {
       const rol = await Rol.findByPk(id_rol, { transaction: t });
+      if (!rol) {
+        await t.rollback();
+        return res.status(404).json({ error: 'Rol no encontrado' });
+      }
+      rolAsignado = rol;
+    } else if (nombre_rol) {
+      const rol = await Rol.findOne({ where: { nombre_rol }, transaction: t });
       if (!rol) {
         await t.rollback();
         return res.status(404).json({ error: 'Rol no encontrado' });

@@ -7,6 +7,7 @@ import {
   Receipt,
   Users,
   User,
+  UserPlus,
   Bot,
   LogOut,
 } from 'lucide-react';
@@ -14,14 +15,15 @@ import { useAuth } from '../../context/useAuth';
 import MargenVivoLogo from '../shared/MargenVivoLogo';
 
 const LINKS = [
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/inventario', label: 'Inventario CPP', icon: Package },
-  { to: '/compras', label: 'Compras', icon: ShoppingCart },
-  { to: '/ventas', label: 'Ventas', icon: TrendingUp },
-  { to: '/gastos', label: 'Gastos', icon: Receipt },
-  { to: '/contactos', label: 'Contactos', icon: Users },
-  { to: '/agentes-ia', label: 'Agentes IA', icon: Bot },
-  { to: '/perfil', label: 'Perfil y datos', icon: User },
+  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['Administrador', 'Colaborador', 'Auditor', 'Cliente'] },
+  { to: '/inventario', label: 'Inventario CPP', icon: Package, roles: ['Administrador', 'Colaborador', 'Auditor'] },
+  { to: '/compras', label: 'Compras', icon: ShoppingCart, roles: ['Administrador', 'Colaborador', 'Auditor'] },
+  { to: '/ventas', label: 'Ventas', icon: TrendingUp, roles: ['Administrador', 'Colaborador', 'Auditor'] },
+  { to: '/gastos', label: 'Gastos', icon: Receipt, roles: ['Administrador', 'Colaborador', 'Auditor'] },
+  { to: '/contactos', label: 'Contactos', icon: Users, roles: ['Administrador', 'Colaborador', 'Auditor'] },
+  { to: '/agentes-ia', label: 'Agentes IA', icon: Bot, roles: ['Administrador', 'Colaborador', 'Auditor', 'Cliente'] },
+  { to: '/usuarios', label: 'Usuarios', icon: UserPlus, roles: ['Administrador'] },
+  { to: '/perfil', label: 'Perfil y datos', icon: User, roles: ['Administrador', 'Colaborador', 'Auditor', 'Cliente'] },
 ];
 
 export default function Sidebar() {
@@ -33,6 +35,9 @@ export default function Sidebar() {
     navigate('/');
   };
 
+  const rolActual = user?.rol || 'Cliente';
+  const visibleLinks = LINKS.filter((l) => l.roles.includes(rolActual));
+
   return (
     <aside className="w-64 bg-gradient-to-b from-[#081529] to-[#0F294A] text-slate-100 flex flex-col justify-between min-h-screen p-4 shrink-0 border-r border-blue-950">
       <div>
@@ -42,7 +47,7 @@ export default function Sidebar() {
         </div>
 
         <nav aria-label="Navegación principal" className="space-y-1">
-          {LINKS.map(({ to, label, icon: Icon }) => (
+          {visibleLinks.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}

@@ -81,6 +81,10 @@ const validateCreateUsuario = [
     .withMessage('La contraseña debe tener mínimo 8 caracteres, mayúscula, minúscula, número y símbolo'),
   body('id_empresa').optional().isInt({ min: 1 }).withMessage('id_empresa inválido'),
   body('id_rol').optional().isInt({ min: 1 }).withMessage('id_rol inválido'),
+  body('nombre_rol')
+    .optional()
+    .isIn(['Administrador', 'Colaborador', 'Auditor', 'Cliente'])
+    .withMessage('Rol inválido'),
   body('estado').optional().isIn(['ACTIVO', 'INACTIVO', 'BLOQUEADO']).withMessage('Estado inválido'),
   handleValidationErrors,
 ];
