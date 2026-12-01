@@ -1,73 +1,28 @@
 'use strict';
 
 const bcrypt = require('bcrypt');
-const sequelize = require('../config/database');
-const { Usuario, SolicitudEliminacionDatos, BitacoraAuditoriaAcceso } = require('../models');
+const { Usuario, SolicitudEliminacionDatos } = require('../models');
+const { anonimizarUsuario } = require('../services/gobernanzaService');
 const { handleSequelizeError } = require('../utils/handleError');
 
 exports.solicitudBaja = async (req, res) => {
-  const t = await sequelize.transaction();
   try {
     const { password, motivo } = req.body;
     const idUsuario = req.user.id_usuario;
 
-    const usuario = await Usuario.scope('withPassword').findByPk(idUsuario, { transaction: t });
-    if (!usuario) {
-      await t.rollback();
-      return res.status(404).json({ error: 'Usuario no encontrado' });
-    }
+    const usuario = await Usuario.scope('withPassword').findByPk(idUsuario);
+    if (!usuario) return res.status(404).json({ error: 'Usuario no encontrado' });
 
     const passwordValido = await bcrypt.compare(password, usuario.password_hash);
-    if (!passwordValido) {
-      await t.rollback();
-      return res.status(401).json({ error: 'Contraseña actual incorrecta' });
-    }
+    if (!passwordValido) return res.status(401).json({ error: 'Contraseña actual incorrecta' });
 
-    const ahora = new Date();
-    const marcaTiempo = Date.now();
-    const correoAnonimo = `anon_${idUsuario}_${marcaTiempo}@anonimizado.local`;
+    const { solicitud } = await anonimizarUsuario({
+      id_usuario: idUsuario,
+      motivo,
+      ip_origen: req.ip || null,
+      verificado_por: 'PASSWORD',
+    });
 
-    await usuario.update(
-      {
-        nombre_completo: `Usuario Anonimizado #${idUsuario}`,
-        correo: correoAnonimo,
-        identificacion: `ANON-${idUsuario}`,
-        estado: 'ANONIMIZADO',
-      },
-      { transaction: t }
-    );
-
-    const solicitud = await SolicitudEliminacionDatos.create(
-      {
-        id_usuario: idUsuario,
-        motivo,
-        estado: 'COMPLETADA',
-        datos_anonimizados: true,
-        retencion_legal_contable:
-          'Retención fiscal y contable obligatoria por 5 años según normativa tributaria (DGT Costa Rica) y Ley N.º 8968',
-        fecha_solicitud: ahora,
-        fecha_resolucion: ahora,
-      },
-      { transaction: t }
-    );
-
-    await BitacoraAuditoriaAcceso.create(
-      {
-        id_empresa: usuario.id_empresa,
-        id_usuario: idUsuario,
-        tipo_evento: 'LEY_8968_SOLICITUD_BAJA_ANONIMIZACION',
-        ip_origen: req.ip || null,
-        detalle_cambio: {
-          id_solicitud: solicitud.id_solicitud,
-          estado_usuario: 'ANONIMIZADO',
-          retencion_anos: 5,
-        },
-        ocurrido_en: ahora,
-      },
-      { transaction: t }
-    );
-
-    await t.commit();
     res.clearCookie('access_token', { path: '/' });
 
     return res.status(200).json({
@@ -81,7 +36,9 @@ exports.solicitudBaja = async (req, res) => {
       },
     });
   } catch (err) {
-    await t.rollback();
+    if (err.code === 'YA_ANONIMIZADO') {
+      return res.status(409).json({ error: err.message });
+    }
     return handleSequelizeError(res, err);
   }
 };

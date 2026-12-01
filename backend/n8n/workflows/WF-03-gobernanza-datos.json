@@ -1,0 +1,156 @@
+{
+  "workflow_codigo": "WF-03",
+  "name": "WF-03 - Gobernanza de datos Ley N.º 8968",
+  "active": false,
+  "documentacion": {
+    "disparador": "Webhook POST /wf03-gobernanza con tipo_evento=ONBOARDING o BAJA",
+    "problema_negocio": "Evidencia el consentimiento al alta y ejecuta la anonimización verificada al solicitarse la baja, emitiendo una constancia al titular conforme a la Ley N.º 8968.",
+    "pasos": [
+      "Recibir el evento de registro o de solicitud de baja desde el frontend o backend",
+      "Enrutar según tipo_evento mediante un nodo IF",
+      "Firmar cada payload con HMAC-SHA256 usando N8N_WEBHOOK_SECRET",
+      "ONBOARDING: POST /api/webhooks/n8n/gobernanza/onboarding registra hash probatorio y envía constancia",
+      "BAJA: POST /api/webhooks/n8n/gobernanza/baja valida correo del titular + confirmación, anonimiza y envía constancia",
+      "El backend registra bitacora_auditoria y ejecuciones_n8n (WF-03)"
+    ],
+    "agentes": [],
+    "seguridad": "Doble verificación: HMAC del webhook n8n más correo del titular y confirmación explícita ANONIMIZAR; sin tokens versionados"
+  },
+  "settings": { "executionOrder": "v1" },
+  "pinData": {},
+  "meta": {},
+  "tags": [],
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "wf03-gobernanza",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "wf03-webhook",
+      "name": "Evento gobernanza",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [-720, 0],
+      "webhookId": "wf03-gobernanza"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": false, "typeValidation": "loose", "version": 2 },
+          "conditions": [
+            {
+              "id": "wf03-if-baja",
+              "leftValue": "={{ $json.tipo_evento }}",
+              "rightValue": "BAJA",
+              "operator": { "type": "string", "operation": "equals" }
+            }
+          ],
+          "combineOperation": "all"
+        },
+        "options": {}
+      },
+      "id": "wf03-if-baja",
+      "name": "¿Solicitud de baja?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [-480, 0]
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst payload = { id_usuario: Number($json.id_usuario), id_empresa: $json.id_empresa ? Number($json.id_empresa) : undefined, acepto_terminos: $json.acepto_terminos === true, acepto_privacidad: $json.acepto_privacidad === true, version_terminos: $json.version_terminos || 'v1.0', version_privacidad: $json.version_privacidad || 'v1.0-Ley8968', ip_registro: $json.ip_registro || null, fecha_aceptacion: $json.fecha_aceptacion || new Date().toISOString(), disparador: 'onboarding' };\nconst rawBody = JSON.stringify(payload);\nconst firma = 'sha256=' + crypto.createHmac('sha256', $env.N8N_WEBHOOK_SECRET).update(rawBody).digest('hex');\nreturn [{ json: { payload, rawBody, firma } }];"
+      },
+      "id": "wf03-firmar-onboarding",
+      "name": "Firmar onboarding",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-240, 180]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.API_BASE_URL }}/api/webhooks/n8n/gobernanza/onboarding",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Content-Type", "value": "application/json" },
+            { "name": "X-N8N-Signature", "value": "={{ $json.firma }}" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.rawBody }}",
+        "options": {}
+      },
+      "id": "wf03-http-onboarding",
+      "name": "Registrar consentimiento",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [0, 180]
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst payload = { id_usuario: Number($json.id_usuario), correo: $json.correo, confirmacion: 'ANONIMIZAR', motivo: $json.motivo || 'Solicitud de baja del titular', ip_registro: $json.ip_registro || null, disparador: 'baja' };\nconst rawBody = JSON.stringify(payload);\nconst firma = 'sha256=' + crypto.createHmac('sha256', $env.N8N_WEBHOOK_SECRET).update(rawBody).digest('hex');\nreturn [{ json: { payload, rawBody, firma } }];"
+      },
+      "id": "wf03-firmar-baja",
+      "name": "Firmar baja",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-240, -180]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.API_BASE_URL }}/api/webhooks/n8n/gobernanza/baja",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Content-Type", "value": "application/json" },
+            { "name": "X-N8N-Signature", "value": "={{ $json.firma }}" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.rawBody }}",
+        "options": {}
+      },
+      "id": "wf03-http-baja",
+      "name": "Anonimizar y constancia",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [0, -180]
+    },
+    {
+      "parameters": {},
+      "id": "wf03-fin",
+      "name": "Constancia enviada",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [240, 0]
+    }
+  ],
+  "connections": {
+    "Evento gobernanza": {
+      "main": [[{ "node": "¿Solicitud de baja?", "type": "main", "index": 0 }]]
+    },
+    "¿Solicitud de baja?": {
+      "main": [
+        [{ "node": "Firmar baja", "type": "main", "index": 0 }],
+        [{ "node": "Firmar onboarding", "type": "main", "index": 0 }]
+      ]
+    },
+    "Firmar baja": {
+      "main": [[{ "node": "Anonimizar y constancia", "type": "main", "index": 0 }]]
+    },
+    "Firmar onboarding": {
+      "main": [[{ "node": "Registrar consentimiento", "type": "main", "index": 0 }]]
+    },
+    "Anonimizar y constancia": {
+      "main": [[{ "node": "Constancia enviada", "type": "main", "index": 0 }]]
+    },
+    "Registrar consentimiento": {
+      "main": [[{ "node": "Constancia enviada", "type": "main", "index": 0 }]]
+    }
+  }
+}

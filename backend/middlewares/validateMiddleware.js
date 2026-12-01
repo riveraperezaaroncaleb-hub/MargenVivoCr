@@ -111,8 +111,17 @@ const validateCreatePoliticaCabys = [
   handleValidationErrors,
 ];
 
+const validateExtraccionFactura = [
+  body('texto_factura').isString().isLength({ min: 10, max: 50000 }).withMessage('texto_factura requerido (10 a 50000 caracteres)'),
+  body('nombre_archivo').optional().isString().isLength({ max: 255 }).withMessage('nombre_archivo inválido'),
+  body('tipo_mime').optional().isString().isLength({ max: 100 }).withMessage('tipo_mime inválido'),
+  body('emisor').optional().isString().isLength({ max: 180 }).withMessage('emisor inválido'),
+  handleValidationErrors,
+];
+
 module.exports = {
   handleValidationErrors,
+  validateExtraccionFactura,
   validateIdParam,
   validateRegister,
   validateLogin,

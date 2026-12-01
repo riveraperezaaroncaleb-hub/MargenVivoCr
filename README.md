@@ -239,8 +239,14 @@ El archivo de referencia es [`backend/.env.example`](backend/.env.example). Las 
 | `PASSWORD_RESET_EXPIRES_MIN` | No | Vigencia del enlace de recuperación. Por defecto `30`. |
 | `RESEND_API_KEY`, `MAIL_FROM` | No | Envío de correos. Sin clave, el enlace se imprime en consola en desarrollo. |
 | `BCCR_EMAIL`, `BCCR_TOKEN`, `BCCR_URL` | Para BCCR | Credenciales y endpoint del servicio del BCCR. |
-| `IA_PROVIDER`, `OPENAI_API_KEY`, `OPENAI_MODEL`, `OPENAI_BASE_URL` | No | Agentes IA. Sin clave se usa modo heurístico local. |
+| `IA_PROVIDER` | No | `deepseek` u `openai`. Sin clave se usa modo heurístico local. |
+| `DEEPSEEK_API_KEY`, `DEEPSEEK_BASE_URL`, `DEEPSEEK_MODEL` | Para DeepSeek | Clave y modelo (`deepseek-flash`); la clave también puede ir en `OPENAI_API_KEY`. |
+| `OPENAI_API_KEY`, `OPENAI_MODEL`, `OPENAI_BASE_URL` | Para OpenAI | Configuración alternativa del proveedor compatible. |
 | `IA_MAX_TOKENS`, `IA_TIMEOUT_MS` | No | Límites de ejecución de los agentes. |
+| `API_BASE_URL` | Para n8n | URL base de la API usada por los workflows. |
+| `N8N_WEBHOOK_SECRET` | Para los 3 workflows | Secreto compartido para verificar `X-N8N-Signature` (HMAC-SHA256). |
+| `N8N_ID_EMPRESA` | Para los 3 workflows | Empresa destino de los webhooks firmados. |
+| `N8N_COLABORADOR_EMAIL`, `N8N_ADMIN_EMAIL` | Para WF-01/WF-02 | Correo del colaborador notificado y del administrador que recibe el resumen ejecutivo. |
 
 Nunca se deben versionar archivos `.env` reales ni secretos.
 
@@ -326,8 +332,9 @@ Base URL: `/api`.
 | Administración | `/api/usuarios`, `/api/roles`, `/api/empresas` | RBAC y multiempresa |
 | Gobernanza legal | `/api/consentimientos`, `/api/solicitudes-eliminacion`, `/api/bitacora-accesos` | Ley N.º 8968 y auditoría |
 | Indicadores | `/api/indicadores`, `/api/indicadores-economicos`, `/api/politicas-margen` | BCCR y márgenes CABYS |
-| Agentes IA | `/api/agentes-ia` | Catálogo, ejecución y bitácora |
+| Agentes IA | `/api/agentes-ia` | Catálogo, ejecución, AG-01 y bitácora |
 | n8n | `/api/ejecuciones-n8n` | Workflows exportados |
+| Webhooks n8n | `/api/webhooks/n8n` | Ingesta de facturas firmada con HMAC |
 
 El detalle de rutas, permisos y cuerpos de solicitud está en [`backend/README.md`](backend/README.md).
 
@@ -335,22 +342,22 @@ Las peticiones autenticadas usan la cookie `access_token`. Las peticiones `POST`
 
 ## Agentes IA y n8n
 
-El catálogo actual incluye:
+El catálogo incluye los 8 agentes del anteproyecto: AG-01 extractor de facturas, AG-02 RAG conversacional,
+AG-03 campañas, AG-04 analista contable, AG-05 talento, AG-06 triaje de soporte, AG-07 márgenes y AG-08
+gobernanza. AG-01 ya reside en `backend/services/agents/ag01FacturaService.js` y AG-07 en
+`backend/services/agents/ag07MargenesService.js`, ambos con controlador, ruta y RBAC propios; los demás
+agentes siguen en `backend/services/agenteIaService.js` y serán migrados al mismo patrón.
 
-1. Agente de márgenes.
-2. Agente de inventario y runway.
-3. Agente de fugas presupuestarias.
-4. Agente RAG de conocimiento interno.
-
-Los agentes usan un proveedor compatible con OpenAI si `OPENAI_API_KEY` está configurado. Si no, ejecutan heurísticas locales deterministas y registran `proveedor_modelo=heuristica-local`. Todas las ejecuciones quedan en `bitacora_agentes_ia`.
+Los agentes usan un proveedor compatible con OpenAI si `OPENAI_API_KEY` está configurado. Si no, ejecutan heurísticas locales deterministas y registran `proveedor_modelo=heuristica-local`. Todas las ejecuciones quedan en `logs_agentes_ia` y `bitacora_auditoria`.
 
 Workflows exportados en `backend/n8n/workflows/`:
 
-- `WF-01-sincronizacion-bccr.json`
-- `WF-02-vigilancia-runway.json`
-- `WF-03-resumen-agentes-ia.json`
+- `WF-01-ingesta-facturas.json`: IMAP/webhook → AG-01 → borrador de compra/gasto → notificación al colaborador.
+- `WF-02-resumen-ejecutivo.json`: cron 07:30 → BCCR compra/venta + AG-07 → correo ejecutivo al Administrador.
+- `WF-03-gobernanza-datos.json`: webhook de registro/baja → consentimiento hash SHA-256 o anonimización verificada → constancia.
 
-Los workflows usan `$env.API_BASE_URL` y `$env.BACKEND_BEARER_TOKEN`; el token no se versiona.
+Los 3 workflows usan `$env.API_BASE_URL` y `$env.N8N_WEBHOOK_SECRET` con la cabecera `X-N8N-Signature`;
+el secreto no se versiona y `BACKEND_BEARER_TOKEN` ya no es necesario.
 
 ## Seguridad y privacidad
 

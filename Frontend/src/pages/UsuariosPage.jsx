@@ -30,7 +30,7 @@ export default function UsuariosPage() {
 
   useEffect(() => {
     if (user?.rol === 'Administrador' || user?.rol === 'Auditor') {
-      cargar();
+      Promise.resolve().then(cargar);
     }
   }, [cargar, user]);
 
