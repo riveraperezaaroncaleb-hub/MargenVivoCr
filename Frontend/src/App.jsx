@@ -19,6 +19,7 @@ import VentasPage from './pages/VentasPage';
 import GastosPage from './pages/GastosPage';
 import ContactosPage from './pages/ContactosPage';
 import AgentesIaPage from './pages/AgentesIaPage';
+import UsuariosPage from './pages/UsuariosPage';
 
 function LoadingScreen() {
   return (
@@ -92,6 +93,7 @@ export default function App() {
             <Route path="/gastos" element={<GastosPage />} />
             <Route path="/contactos" element={<ContactosPage />} />
             <Route path="/agentes-ia" element={<AgentesIaPage />} />
+            <Route path="/usuarios" element={<UsuariosPage />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />
