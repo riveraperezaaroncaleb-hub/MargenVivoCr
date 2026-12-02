@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Bot, Play, ShieldAlert } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { BookOpen, Bot, Play, Plus, ShieldAlert } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosClient from '../api/axiosClient';
 import { useAuth } from '../context/useAuth';
@@ -11,6 +11,21 @@ export default function AgentesIaPage() {
   const [contextoTexto, setContextoTexto] = useState('');
   const [resultado, setResultado] = useState(null);
   const [ejecutando, setEjecutando] = useState(false);
+  const [docsRag, setDocsRag] = useState([]);
+  const [docForm, setDocForm] = useState({
+    titulo: '',
+    categoria_doc: 'Políticas',
+    rol_minimo_acceso: 'Cliente',
+    fuente_referencia: '',
+    contenido_texto: '',
+  });
+
+  const cargarDocsRag = useCallback(() => {
+    axiosClient
+      .get('/documentos-rag')
+      .then((res) => setDocsRag(Array.isArray(res.data) ? res.data : []))
+      .catch(() => setDocsRag([]));
+  }, []);
 
   useEffect(() => {
     axiosClient
@@ -21,9 +36,29 @@ export default function AgentesIaPage() {
         if (lista.length > 0) setSeleccionado(lista[0]);
       })
       .catch(() => toast.error('No se pudo cargar el catálogo de agentes IA'));
-  }, []);
+    cargarDocsRag();
+  }, [cargarDocsRag]);
 
   const rolActual = user?.rol || 'Cliente';
+  const puedeCrearDoc = rolActual === 'Administrador' || rolActual === 'Auditor';
+
+  const handleCrearDoc = async (e) => {
+    e.preventDefault();
+    try {
+      await axiosClient.post('/documentos-rag', docForm);
+      toast.success('Documento agregado a la base RAG');
+      setDocForm({
+        titulo: '',
+        categoria_doc: 'Políticas',
+        rol_minimo_acceso: 'Cliente',
+        fuente_referencia: '',
+        contenido_texto: '',
+      });
+      cargarDocsRag();
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'No se pudo guardar el documento');
+    }
+  };
 
   const buildContexto = (agente) => {
     const texto = contextoTexto.trim();
@@ -185,10 +220,97 @@ export default function AgentesIaPage() {
                   <pre className="whitespace-pre-wrap text-sm text-slate-800 bg-white border border-slate-200 rounded-lg p-3.5 font-sans">
                     {resultado.diagnostico}
                   </pre>
+                  {resultado.datos?.coincidencias?.length > 0 && (
+                    <div className="space-y-1.5">
+                      <p className="text-xs font-semibold text-blue-900">Fuentes RAG citadas:</p>
+                      {resultado.datos.coincidencias.map((c) => (
+                        <div key={c.id_documento} className="text-xs bg-blue-50 border border-blue-100 rounded p-2">
+                          <strong>{c.titulo}</strong> ({c.categoria_doc})
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
           )}
+
+          {/* Base de conocimiento RAG */}
+          <div className="mt-5 bg-white rounded-xl border border-blue-100 overflow-hidden shadow-2xs">
+            <div className="bg-[#0F294A] text-white px-5 py-3 flex items-center justify-between">
+              <span className="text-sm font-bold flex items-center gap-2">
+                <BookOpen className="w-4 h-4 text-emerald-400" />
+                Base Documental RAG ({docsRag.length} documentos autorizados)
+              </span>
+            </div>
+            <div className="p-5 space-y-4">
+              {docsRag.length > 0 && (
+                <div className="grid gap-2">
+                  {docsRag.map((d) => (
+                    <div key={d.id_documento} className="text-xs border border-blue-100 bg-blue-50/30 rounded-lg p-2.5 flex justify-between gap-2">
+                      <div>
+                        <p className="font-bold text-slate-900">{d.titulo}</p>
+                        <p className="text-slate-600">{d.categoria_doc} · Ref: {d.fuente_referencia || 'N/A'}</p>
+                      </div>
+                      <span className="px-2 py-0.5 h-fit rounded-full bg-blue-100 text-blue-800 font-semibold">
+                        {d.rol_minimo_acceso}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {puedeCrearDoc && (
+                <form onSubmit={handleCrearDoc} className="border-t border-slate-200 pt-4 space-y-2.5">
+                  <p className="text-xs font-bold text-slate-700 flex items-center gap-1">
+                    <Plus className="w-3.5 h-3.5" /> Cargar nuevo documento para RAG (AG-02)
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <input
+                      type="text"
+                      required
+                      placeholder="Título del documento"
+                      value={docForm.titulo}
+                      onChange={(e) => setDocForm({ ...docForm, titulo: e.target.value })}
+                      className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs"
+                    />
+                    <input
+                      type="text"
+                      required
+                      placeholder="Categoría"
+                      value={docForm.categoria_doc}
+                      onChange={(e) => setDocForm({ ...docForm, categoria_doc: e.target.value })}
+                      className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs"
+                    />
+                    <select
+                      value={docForm.rol_minimo_acceso}
+                      onChange={(e) => setDocForm({ ...docForm, rol_minimo_acceso: e.target.value })}
+                      className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs"
+                    >
+                      <option value="Cliente">Acceso: Cliente+</option>
+                      <option value="Colaborador">Acceso: Colaborador+</option>
+                      <option value="Auditor">Acceso: Auditor+</option>
+                      <option value="Administrador">Acceso: Solo Admin</option>
+                    </select>
+                  </div>
+                  <textarea
+                    rows={3}
+                    required
+                    placeholder="Contenido del manual, política o ficha técnica..."
+                    value={docForm.contenido_texto}
+                    onChange={(e) => setDocForm({ ...docForm, contenido_texto: e.target.value })}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                  />
+                  <button
+                    type="submit"
+                    className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
+                  >
+                    Guardar Documento RAG
+                  </button>
+                </form>
+              )}
+            </div>
+          </div>
         </div>
       </div>
     </div>
