@@ -24,8 +24,10 @@ export default function LoginPage() {
     } catch (err) {
       if (!err.response || err.response.status >= 500) {
         toast.error('Backend no disponible (verifica conexión a MySQL y puerto 3000)');
+      } else if (err.response.status === 429) {
+        toast.error(err.response.data?.error || 'Demasiados intentos fallidos. Espera unos minutos.');
       } else {
-        toast.error('Correo o contraseña incorrectos, o cuenta sin acceso');
+        toast.error(err.response.data?.error || 'Correo o contraseña incorrectos, o cuenta sin acceso');
       }
     } finally {
       setSubmitting(false);

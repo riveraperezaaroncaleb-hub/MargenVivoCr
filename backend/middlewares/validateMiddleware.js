@@ -39,6 +39,27 @@ const validateRegister = [
   handleValidationErrors,
 ];
 
+const validateSolicitudRegistro = [
+  body('id_empresa').optional().isInt({ min: 1 }).withMessage('id_empresa inválido'),
+  body('nombre_completo').trim().escape().isLength({ min: 3, max: 150 }).withMessage('nombre_completo inválido'),
+  body('correo').trim().isEmail().normalizeEmail().withMessage('Correo electrónico inválido'),
+  body('identificacion')
+    .trim()
+    .matches(CEDULA_CR_REGEX)
+    .withMessage('Identificación inválida (use cédula física o jurídica de Costa Rica)'),
+  body('rol_solicitado')
+    .optional()
+    .isIn(['Colaborador', 'Auditor', 'Cliente'])
+    .withMessage('Rol solicitado inválido'),
+  body('password')
+    .isString()
+    .isStrongPassword({ minLength: 8, minLowercase: 1, minUppercase: 1, minNumbers: 1, minSymbols: 1 })
+    .withMessage('La contraseña debe tener mínimo 8 caracteres, mayúscula, minúscula, número y símbolo'),
+  body('acepto_terminos').custom((v) => v === true).withMessage('Debe aceptar los términos de uso'),
+  body('acepto_privacidad').custom((v) => v === true).withMessage('Debe aceptar la política de privacidad (Ley 8968)'),
+  handleValidationErrors,
+];
+
 const validateLogin = [
   body('correo').trim().isEmail().normalizeEmail().withMessage('Correo electrónico inválido'),
   body('password').isString().notEmpty().withMessage('Contraseña requerida'),
@@ -124,6 +145,7 @@ module.exports = {
   validateExtraccionFactura,
   validateIdParam,
   validateRegister,
+  validateSolicitudRegistro,
   validateLogin,
   validateSolicitudBaja,
   validateForgotPassword,

@@ -1,32 +1,64 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link, useOutletContext } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { CheckCircle2 } from 'lucide-react';
-import { getAlertas, getItems, getVentas, resolverAlerta } from '../api/finanzasService';
+import { Bot, CheckCircle2, FileCheck2, Package, ShieldCheck, ShoppingCart, TrendingUp, User } from 'lucide-react';
+import { getAlertas, getCompras, getGastos, getItems, getVentas, resolverAlerta } from '../api/finanzasService';
+import axiosClient from '../api/axiosClient';
+import { useAuth } from '../context/useAuth';
 import { formatCurrency, formatNumber } from '../utils/formatters';
 import AlertaBadge from '../components/shared/AlertaBadge';
+import DashboardCharts from '../components/shared/DashboardCharts';
+import ImpactSimulatorCard from '../components/shared/ImpactSimulatorCard';
+
+const ROLES_VISTA = ['Administrador', 'Colaborador', 'Auditor', 'Cliente'];
 
 export default function DashboardPage() {
+  const { user } = useAuth();
+  const { bccr } = useOutletContext() || {};
+  const rolReal = user?.rol || 'Cliente';
+  const [vistaRol, setVistaRol] = useState(rolReal);
   const [items, setItems] = useState([]);
   const [ventas, setVentas] = useState([]);
+  const [compras, setCompras] = useState([]);
+  const [gastos, setGastos] = useState([]);
   const [alertas, setAlertas] = useState([]);
+  const [auditoriaEventos, setAuditoriaEventos] = useState([]);
+  const [iaBitacora, setIaBitacora] = useState([]);
   const [justificaciones, setJustificaciones] = useState({});
+  const [ragConsulta, setRagConsulta] = useState('');
+  const [ragRespuesta, setRagRespuesta] = useState('');
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    setVistaRol(rolReal);
+  }, [rolReal]);
 
   const cargar = useCallback(async () => {
     setLoading(true);
     try {
-      const [itemsData, ventasData, alertasData] = await Promise.all([
-        getItems().catch(() => []),
-        getVentas().catch(() => []),
-        getAlertas('ABIERTA').catch(() => []),
+      const esInterno = ['Administrador', 'Colaborador', 'Auditor'].includes(rolReal);
+      const esAuditorOAdmin = ['Administrador', 'Auditor'].includes(rolReal);
+
+      const [itemsData, ventasData, comprasData, gastosData, alertasData, bitacoraRes, iaRes] = await Promise.all([
+        esInterno ? getItems().catch(() => []) : Promise.resolve([]),
+        esInterno ? getVentas().catch(() => []) : Promise.resolve([]),
+        esInterno ? getCompras().catch(() => []) : Promise.resolve([]),
+        esInterno ? getGastos().catch(() => []) : Promise.resolve([]),
+        esInterno ? getAlertas('ABIERTA').catch(() => []) : Promise.resolve([]),
+        esAuditorOAdmin ? axiosClient.get('/bitacora-accesos').then((r) => r.data || []).catch(() => []) : Promise.resolve([]),
+        esAuditorOAdmin ? axiosClient.get('/agentes-ia/bitacora?limite=10').then((r) => r.data || []).catch(() => []) : Promise.resolve([]),
       ]);
       setItems(itemsData);
       setVentas(ventasData);
+      setCompras(comprasData);
+      setGastos(gastosData);
       setAlertas(alertasData);
+      setAuditoriaEventos(Array.isArray(bitacoraRes) ? bitacoraRes.slice(0, 8) : []);
+      setIaBitacora(Array.isArray(iaRes) ? iaRes.slice(0, 8) : []);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [rolReal]);
 
   useEffect(() => {
     const id = window.setTimeout(cargar, 0);
@@ -44,6 +76,19 @@ export default function DashboardPage() {
     }
   };
 
+  const handleRagConsulta = async (e) => {
+    e.preventDefault();
+    if (!ragConsulta.trim()) return;
+    try {
+      const { data } = await axiosClient.post('/agentes-ia/2/ejecutar', {
+        contexto: { consulta: ragConsulta.trim() },
+      });
+      setRagRespuesta(data.diagnostico || 'Sin respuesta.');
+    } catch {
+      toast.error('No fue posible consultar el asistente RAG');
+    }
+  };
+
   const totalVentas = ventas.reduce((acc, v) => acc + Number(v.total_venta ?? v.total ?? 0), 0);
   const margenPromedio =
     ventas.length > 0
@@ -53,17 +98,194 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-blue-950 dark:text-blue-200">Dashboard Ejecutivo</h1>
-        {loading && (
-          <span role="status" aria-live="polite" className="text-xs text-blue-600 font-medium dark:text-blue-300">
-            Sincronizando datos...
-          </span>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-blue-950 dark:text-blue-200">
+            {vistaRol === 'Administrador' && 'Dashboard Ejecutivo (Administrador)'}
+            {vistaRol === 'Colaborador' && 'Panel Operativo (Colaborador)'}
+            {vistaRol === 'Auditor' && 'Panel de Cumplimiento y Auditoría (Auditor)'}
+            {vistaRol === 'Cliente' && 'Portal de Cliente (MK-06)'}
+          </h1>
+          {loading && (
+            <span role="status" aria-live="polite" className="text-xs text-blue-600 font-medium dark:text-blue-300">
+              Sincronizando datos...
+            </span>
+          )}
+        </div>
+
+        {rolReal === 'Administrador' && (
+          <div className="inline-flex flex-wrap rounded-xl border border-blue-200 bg-white p-1 shadow-2xs dark:bg-slate-900 dark:border-slate-700">
+            {ROLES_VISTA.map((r) => (
+              <button
+                key={r}
+                type="button"
+                onClick={() => setVistaRol(r)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                  vistaRol === r
+                    ? 'bg-blue-700 text-white'
+                    : 'text-slate-600 hover:bg-blue-50 dark:text-slate-300 dark:hover:bg-slate-800'
+                }`}
+              >
+                {r}
+              </button>
+            ))}
+          </div>
         )}
       </div>
 
-      {/* Paneles KPI Azules */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* PANEL CLIENTE (MK-06) */}
+      {vistaRol === 'Cliente' && (
+        <div className="space-y-5">
+          <ImpactSimulatorCard
+            rol="Cliente"
+            ventas={ventas}
+            compras={compras}
+            gastos={gastos}
+            items={items}
+            tcVenta={Number(bccr?.venta || 518)}
+          />
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div className="lg:col-span-7 bg-white rounded-xl border border-blue-100 overflow-hidden shadow-2xs dark:bg-slate-900 dark:border-slate-800">
+            <div className="bg-[#0F294A] text-white px-5 py-3 flex items-center gap-2">
+              <Bot className="w-4 h-4 text-emerald-400" />
+              <h2 className="text-sm font-bold uppercase tracking-wide">Asistente RAG del Negocio (AG-02)</h2>
+            </div>
+            <form onSubmit={handleRagConsulta} className="p-5 space-y-3">
+              <p className="text-xs text-slate-600 dark:text-slate-300">
+                Consulta sobre políticas, garantías, horarios o catálogo autorizado para clientes.
+              </p>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={ragConsulta}
+                  onChange={(e) => setRagConsulta(e.target.value)}
+                  placeholder="Escribe tu consulta..."
+                  className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm dark:bg-slate-950 dark:border-slate-700"
+                />
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold cursor-pointer"
+                >
+                  Consultar
+                </button>
+              </div>
+              {ragRespuesta && (
+                <div className="rounded-lg bg-blue-50 border border-blue-100 p-3.5 text-sm text-slate-800 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100">
+                  {ragRespuesta}
+                </div>
+              )}
+            </form>
+          </div>
+
+          <div className="lg:col-span-5 space-y-4">
+            <div className="bg-white rounded-xl border border-blue-100 p-5 shadow-2xs space-y-3 dark:bg-slate-900 dark:border-slate-800">
+              <h2 className="text-sm font-bold text-blue-950 uppercase dark:text-blue-200">Accesos del Portal</h2>
+              <div className="grid gap-2.5">
+                <Link to="/agentes-ia" className="flex items-center gap-2.5 p-3 rounded-lg border border-blue-100 hover:bg-blue-50 text-sm font-medium dark:border-slate-700 dark:hover:bg-slate-800">
+                  <Bot className="w-4 h-4 text-blue-700" /> Atención y Soporte IA (AG-02 / AG-06)
+                </Link>
+                <Link to="/perfil" className="flex items-center gap-2.5 p-3 rounded-lg border border-blue-100 hover:bg-blue-50 text-sm font-medium dark:border-slate-700 dark:hover:bg-slate-800">
+                  <User className="w-4 h-4 text-blue-700" /> Mi Perfil y Privacidad (Ley N.º 8968)
+                </Link>
+              </div>
+            </div>
+          </div>
+          </div>
+        </div>
+      )}
+
+      {/* PANEL COLABORADOR: Accesos rápidos operativos */}
+      {vistaRol === 'Colaborador' && (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <Link to="/ventas" className="bg-white rounded-xl border border-blue-100 p-4 flex items-center gap-3 hover:bg-blue-50/50 dark:bg-slate-900 dark:border-slate-800">
+            <TrendingUp className="w-5 h-5 text-blue-700" />
+            <div>
+              <p className="text-sm font-bold text-slate-900 dark:text-slate-100">Registrar Venta</p>
+              <p className="text-xs text-slate-500">Facturación CRC/USD con margen</p>
+            </div>
+          </Link>
+          <Link to="/compras" className="bg-white rounded-xl border border-blue-100 p-4 flex items-center gap-3 hover:bg-blue-50/50 dark:bg-slate-900 dark:border-slate-800">
+            <ShoppingCart className="w-5 h-5 text-emerald-600" />
+            <div>
+              <p className="text-sm font-bold text-slate-900 dark:text-slate-100">Registrar Compra</p>
+              <p className="text-xs text-slate-500">Actualiza stock y recalcula CPP</p>
+            </div>
+          </Link>
+          <Link to="/inventario" className="bg-white rounded-xl border border-blue-100 p-4 flex items-center gap-3 hover:bg-blue-50/50 dark:bg-slate-900 dark:border-slate-800">
+            <Package className="w-5 h-5 text-amber-600" />
+            <div>
+              <p className="text-sm font-bold text-slate-900 dark:text-slate-100">Ver Inventario</p>
+              <p className="text-xs text-slate-500">{itemsBajoRunway} ítems con cobertura &lt; 7d</p>
+            </div>
+          </Link>
+        </div>
+      )}
+
+      {/* PANEL AUDITOR: Bitácoras de acceso y agentes IA */}
+      {vistaRol === 'Auditor' && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div className="bg-white rounded-xl border border-blue-100 overflow-hidden shadow-2xs dark:bg-slate-900 dark:border-slate-800">
+            <div className="bg-[#0F294A] text-white px-5 py-3 flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-emerald-400" />
+              <h2 className="text-sm font-bold uppercase tracking-wide">Últimos Eventos de Auditoría</h2>
+            </div>
+            <div className="p-4 space-y-2 text-xs">
+              {auditoriaEventos.length === 0 ? (
+                <p className="text-slate-500">Sin eventos recientes.</p>
+              ) : (
+                auditoriaEventos.map((ev) => (
+                  <div key={ev.id_evento_acceso} className="flex justify-between border-b border-slate-100 pb-1.5 dark:border-slate-800">
+                    <span className="font-semibold text-slate-800 dark:text-slate-200">{ev.tipo_evento}</span>
+                    <span className="text-slate-500 tabular-nums">{ev.ip_origen || '-'}</span>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+
+          <div className="bg-white rounded-xl border border-blue-100 overflow-hidden shadow-2xs dark:bg-slate-900 dark:border-slate-800">
+            <div className="bg-[#0F294A] text-white px-5 py-3 flex items-center gap-2">
+              <FileCheck2 className="w-4 h-4 text-blue-300" />
+              <h2 className="text-sm font-bold uppercase tracking-wide">Bitácora de Agentes IA</h2>
+            </div>
+            <div className="p-4 space-y-2 text-xs">
+              {iaBitacora.length === 0 ? (
+                <p className="text-slate-500">Sin ejecuciones de IA registradas.</p>
+              ) : (
+                iaBitacora.map((log) => (
+                  <div key={log.id_ejecucion} className="flex justify-between border-b border-slate-100 pb-1.5 dark:border-slate-800">
+                    <span className="font-semibold text-slate-800 dark:text-slate-200">
+                      AG-0{log.numero_agente} · {log.nombre_agente}
+                    </span>
+                    <span className="text-emerald-700 font-semibold dark:text-emerald-300">{log.estado_ejecucion}</span>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* KPIs y Tablas para roles internos */}
+      {vistaRol !== 'Cliente' && (
+        <>
+          <ImpactSimulatorCard
+            rol={vistaRol}
+            ventas={ventas}
+            compras={compras}
+            gastos={gastos}
+            items={items}
+            tcVenta={Number(bccr?.venta || 518)}
+          />
+          <DashboardCharts
+            ventas={ventas}
+            compras={compras}
+            gastos={gastos}
+            items={items}
+            alertas={alertas}
+            tcVenta={Number(bccr?.venta || 518)}
+          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white rounded-xl border border-blue-100 border-t-4 border-t-blue-700 p-5 shadow-2xs dark:bg-slate-900 dark:border-slate-800 dark:border-t-blue-400">
           <p className="text-xs font-semibold text-blue-900/70 uppercase dark:text-slate-400">Ventas Totales</p>
           <p className="text-2xl font-bold text-slate-900 tabular-nums mt-1 dark:text-slate-100">
@@ -184,6 +406,8 @@ export default function DashboardPage() {
           </table>
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 }

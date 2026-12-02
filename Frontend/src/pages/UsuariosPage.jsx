@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { UserPlus, ShieldCheck } from 'lucide-react';
+import { Check, UserPlus, ShieldCheck, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axiosClient from '../api/axiosClient';
 import { useAuth } from '../context/useAuth';
@@ -9,6 +9,8 @@ const ROLES = ['Administrador', 'Colaborador', 'Auditor', 'Cliente'];
 export default function UsuariosPage() {
   const { user } = useAuth();
   const [usuarios, setUsuarios] = useState([]);
+  const [solicitudes, setSolicitudes] = useState([]);
+  const [rolesElegidos, setRolesElegidos] = useState({});
   const [form, setForm] = useState({
     nombre_completo: '',
     correo: '',
@@ -21,8 +23,12 @@ export default function UsuariosPage() {
 
   const cargar = useCallback(async () => {
     try {
-      const { data } = await axiosClient.get('/usuarios');
-      setUsuarios(Array.isArray(data) ? data : []);
+      const [usrRes, solRes] = await Promise.all([
+        axiosClient.get('/usuarios'),
+        axiosClient.get('/solicitudes-registro?estado=PENDIENTE').catch(() => ({ data: [] })),
+      ]);
+      setUsuarios(Array.isArray(usrRes.data) ? usrRes.data : []);
+      setSolicitudes(Array.isArray(solRes.data) ? solRes.data : []);
     } catch {
       toast.error('No se pudieron cargar los usuarios');
     }
@@ -80,6 +86,29 @@ export default function UsuariosPage() {
     }
   };
 
+  const handleAprobarSolicitud = async (sol) => {
+    const nombre_rol = rolesElegidos[sol.id_solicitud] || sol.rol_solicitado || 'Cliente';
+    try {
+      await axiosClient.post(`/solicitudes-registro/${sol.id_solicitud}/aprobar`, { nombre_rol });
+      toast.success(`Cuenta aprobada para ${sol.nombre_completo} (${nombre_rol})`);
+      cargar();
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'No se pudo aprobar la solicitud');
+    }
+  };
+
+  const handleRechazarSolicitud = async (sol) => {
+    try {
+      await axiosClient.post(`/solicitudes-registro/${sol.id_solicitud}/rechazar`, {
+        motivo_rechazo: 'Rechazada por Administrador desde el panel',
+      });
+      toast.success('Solicitud rechazada');
+      cargar();
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'No se pudo rechazar la solicitud');
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -91,6 +120,70 @@ export default function UsuariosPage() {
           <p className="text-xs text-slate-500 mt-1">
             Alta controlada de cuentas internas y clientes con aislamiento por empresa (#{user?.id_empresa})
           </p>
+        </div>
+      </div>
+
+      {/* Solicitudes pendientes de creación de cuenta */}
+      <div className="bg-white rounded-xl border border-blue-200 overflow-hidden shadow-2xs">
+        <div className="bg-[#0F294A] text-white px-5 py-3 flex items-center justify-between">
+          <h2 className="text-sm font-bold uppercase tracking-wide">
+            Solicitudes de Creación de Cuenta Pendientes ({solicitudes.length})
+          </h2>
+        </div>
+        <div className="p-5">
+          {solicitudes.length === 0 ? (
+            <p className="text-sm text-slate-500">No hay solicitudes pendientes de aprobación.</p>
+          ) : (
+            <div className="space-y-3">
+              {solicitudes.map((sol) => (
+                <div
+                  key={sol.id_solicitud}
+                  className="flex flex-col md:flex-row md:items-center justify-between gap-3 p-3.5 rounded-lg border border-blue-100 bg-blue-50/40"
+                >
+                  <div className="text-xs space-y-0.5">
+                    <p className="text-sm font-bold text-slate-900">{sol.nombre_completo}</p>
+                    <p className="text-slate-600">
+                      {sol.correo} · Cédula: <span className="font-mono">{sol.identificacion}</span>
+                      {sol.departamento_area ? ` · ${sol.departamento_area}` : ''}
+                    </p>
+                    <p className="text-blue-800 font-semibold">Rol solicitado: {sol.rol_solicitado}</p>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <select
+                      value={rolesElegidos[sol.id_solicitud] || sol.rol_solicitado}
+                      onChange={(e) =>
+                        setRolesElegidos({ ...rolesElegidos, [sol.id_solicitud]: e.target.value })
+                      }
+                      className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white"
+                    >
+                      {ROLES.map((r) => (
+                        <option key={r} value={r}>
+                          {r}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => handleAprobarSolicitud(sol)}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                      Aprobar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleRechazarSolicitud(sol)}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                      Rechazar
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
