@@ -7,6 +7,8 @@ const { authenticateJWT } = require('../middlewares/authMiddleware');
 const { authorizeRoles } = require('../middlewares/roleMiddleware');
 
 router.use(authenticateJWT);
+// El catálogo contiene costos y stock: los Clientes no tienen acceso en ningún método.
+router.use(authorizeRoles('Administrador', 'Colaborador', 'Auditor'));
 
 router.get('/categorias', ctrl.listarCategorias);
 router.post('/categorias', authorizeRoles('Administrador', 'Colaborador'), ctrl.crearCategoria);

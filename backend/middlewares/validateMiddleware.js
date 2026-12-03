@@ -66,6 +66,15 @@ const validateLogin = [
   handleValidationErrors,
 ];
 
+const validateLoginFacial = [
+  body('correo').trim().isEmail().normalizeEmail().withMessage('Correo electrónico inválido'),
+  body('descriptor')
+    .isArray({ min: 128, max: 128 })
+    .withMessage('El descriptor facial debe contener 128 valores'),
+  body('descriptor.*').isFloat().withMessage('El descriptor facial contiene valores inválidos'),
+  handleValidationErrors,
+];
+
 const validateSolicitudBaja = [
   body('password').isString().notEmpty().withMessage('Contraseña actual requerida para confirmar baja'),
   body('motivo').trim().escape().isLength({ min: 5, max: 1000 }).withMessage('Debe indicar un motivo válido'),
@@ -140,6 +149,29 @@ const validateExtraccionFactura = [
   handleValidationErrors,
 ];
 
+const validateVincularPerfilFacial = [
+  body('id_usuario').optional({ nullable: true }).isInt({ min: 1 }).withMessage('id_usuario inválido'),
+  handleValidationErrors,
+];
+
+const validateCreatePerfilFacial = [
+  body('nombre').trim().escape().isLength({ min: 2, max: 150 }).withMessage('nombre inválido'),
+  body('descriptor')
+    .isArray({ min: 128, max: 128 })
+    .withMessage('El descriptor facial debe contener 128 valores'),
+  body('descriptor.*').isFloat().withMessage('El descriptor facial contiene valores inválidos'),
+  body('consentimiento_biometrico')
+    .custom((valor) => valor === true)
+    .withMessage('Debe aceptar el consentimiento para datos biométricos'),
+  body('version_consentimiento')
+    .optional()
+    .isString()
+    .isLength({ max: 30 })
+    .withMessage('version_consentimiento inválida'),
+  body('id_usuario').optional({ nullable: true }).isInt({ min: 1 }).withMessage('id_usuario inválido'),
+  handleValidationErrors,
+];
+
 module.exports = {
   handleValidationErrors,
   validateExtraccionFactura,
@@ -147,10 +179,13 @@ module.exports = {
   validateRegister,
   validateSolicitudRegistro,
   validateLogin,
+  validateLoginFacial,
   validateSolicitudBaja,
   validateForgotPassword,
   validateResetPassword,
   validateCreateUsuario,
   validateCreateEmpresa,
   validateCreatePoliticaCabys,
+  validateCreatePerfilFacial,
+  validateVincularPerfilFacial,
 };

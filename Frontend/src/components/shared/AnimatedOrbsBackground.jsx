@@ -7,7 +7,9 @@ export default function AnimatedOrbsBackground({ variant = 'dark' }) {
     const canvas = canvasRef.current;
     if (!canvas) return undefined;
 
-    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const prefersReduced =
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      document.documentElement.classList.contains('a11y-reduce-motion');
     const ctx = canvas.getContext('2d');
     let animId = null;
 

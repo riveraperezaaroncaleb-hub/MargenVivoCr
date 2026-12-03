@@ -2,6 +2,7 @@
 
 const bcrypt = require('bcrypt');
 const { Empresa, Sucursal, Rol, Usuario, UsuarioRol } = require('../models');
+const { indiceCiego } = require('../utils/fieldCrypto');
 
 const PASSWORD_PLANO = process.env.SEED_PASSWORD_PLANO;
 const SALT_ROUNDS = 10;
@@ -56,7 +57,7 @@ module.exports = {
     }
 
     const [empresa] = await Empresa.findOrCreate({
-      where: { cedula_juridica: '3-101-854321' },
+      where: { cedula_juridica_hash: indiceCiego('3-101-854321', 'identificacion') },
       defaults: {
         cedula_juridica: '3-101-854321',
         razon_social: 'Distribuidora PyME MargenVivo S.A.',
@@ -117,7 +118,7 @@ module.exports = {
 
     for (const u of usuariosSeed) {
       const [usuario] = await Usuario.findOrCreate({
-        where: { correo: u.correo },
+        where: { correo_hash: indiceCiego(u.correo, 'email') },
         defaults: {
           id_empresa: empresa.id_empresa,
           nombre_completo: u.nombre_completo,

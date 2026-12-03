@@ -2,7 +2,11 @@
 
 const bcrypt = require('bcrypt');
 const { Usuario, SolicitudEliminacionDatos } = require('../models');
-const { anonimizarUsuario } = require('../services/gobernanzaService');
+const {
+  anonimizarUsuario,
+  notificarConstanciaBaja,
+  DATOS_CONSERVADOS,
+} = require('../services/gobernanzaService');
 const { handleSequelizeError } = require('../utils/handleError');
 
 exports.solicitudBaja = async (req, res) => {
@@ -16,11 +20,17 @@ exports.solicitudBaja = async (req, res) => {
     const passwordValido = await bcrypt.compare(password, usuario.password_hash);
     if (!passwordValido) return res.status(401).json({ error: 'Contraseña actual incorrecta' });
 
-    const { solicitud } = await anonimizarUsuario({
+    const { solicitud, correo, perfiles_faciales_eliminados } = await anonimizarUsuario({
       id_usuario: idUsuario,
       motivo,
       ip_origen: req.ip || null,
       verificado_por: 'PASSWORD',
+    });
+
+    // La constancia se envía al correo original, después de confirmar la anonimización.
+    const notificacion = await notificarConstanciaBaja({
+      correo,
+      id_solicitud: solicitud.id_solicitud,
     });
 
     res.clearCookie('access_token', { path: '/' });
@@ -34,6 +44,9 @@ exports.solicitudBaja = async (req, res) => {
         retencion_legal_contable: solicitud.retencion_legal_contable,
         fecha_resolucion: solicitud.fecha_resolucion,
       },
+      perfiles_faciales_eliminados,
+      datos_conservados: DATOS_CONSERVADOS,
+      notificacion: notificacion.proveedor,
     });
   } catch (err) {
     if (err.code === 'YA_ANONIMIZADO') {

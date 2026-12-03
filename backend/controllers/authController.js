@@ -12,10 +12,12 @@ const {
   ConsentimientoLegal,
   BitacoraAuditoriaAcceso,
   PasswordResetToken,
+  PerfilFacial,
 } = require('../models');
 const { getJwtSecret } = require('../middlewares/authMiddleware');
 const { handleSequelizeError } = require('../utils/handleError');
 const { logAccess } = require('../utils/auditLogger');
+const { indiceCiego } = require('../utils/fieldCrypto');
 const { sendPasswordResetEmail } = require('../services/emailService');
 
 const SALT_ROUNDS = 10;
@@ -46,6 +48,74 @@ function duracionCookie() {
   if (!coincidencia) return 8 * 60 * 60 * 1000;
   const factores = { s: 1000, m: 60 * 1000, h: 60 * 60 * 1000, d: 24 * 60 * 60 * 1000 };
   return Number(coincidencia[1]) * factores[coincidencia[2]];
+}
+
+function distanciaEuclidiana(a, b) {
+  if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length || a.length === 0) {
+    return Number.POSITIVE_INFINITY;
+  }
+  let suma = 0;
+  for (let i = 0; i < a.length; i += 1) {
+    const diferencia = Number(a[i]) - Number(b[i]);
+    suma += diferencia * diferencia;
+  }
+  return Math.sqrt(suma);
+}
+
+function umbralFacial() {
+  const configurado = Number(process.env.FACE_MATCH_THRESHOLD);
+  if (!Number.isFinite(configurado) || configurado <= 0) return 0.52;
+  return Math.min(Math.max(configurado, 0.3), 0.7);
+}
+
+async function emitirSesion(usuario, req, res, { tipoEvento = 'LOGIN_EXITOSO', detalleCambio = {} } = {}) {
+  // Rol principal = el de mayor privilegio (misma jerarquía que authMiddleware), no el primero de la lista.
+  const JERARQUIA = { Cliente: 10, Auditor: 40, Colaborador: 50, Administrador: 100 };
+  const rolPrincipal = (usuario.roles || [])
+    .map((r) => r.nombre_rol)
+    .reduce((actual, rol) => ((JERARQUIA[rol] || 0) > (JERARQUIA[actual] || 0) ? rol : actual), 'Cliente');
+  const token = jwt.sign(
+    {
+      id_usuario: usuario.id_usuario,
+      id_empresa: usuario.id_empresa,
+    },
+    getJwtSecret(),
+    {
+      expiresIn: process.env.JWT_EXPIRES_IN || '8h',
+      issuer: 'margenvivo-api',
+      audience: 'margenvivo-client',
+    }
+  );
+
+  await usuario.update({ ultimo_acceso: new Date() });
+
+  await logAccess({
+    id_empresa: usuario.id_empresa,
+    id_usuario: usuario.id_usuario,
+    tipo_evento: tipoEvento,
+    req,
+    detalle_cambio: { rol: rolPrincipal, ...detalleCambio },
+  });
+
+  const isSecure = process.env.COOKIE_SECURE === 'true' || process.env.NODE_ENV === 'production';
+  res.cookie('access_token', token, {
+    httpOnly: true,
+    secure: isSecure,
+    sameSite: 'strict',
+    path: '/',
+    maxAge: duracionCookie(),
+  });
+
+  return res.status(200).json({
+    message: 'Autenticación exitosa',
+    usuario: {
+      id_usuario: usuario.id_usuario,
+      id_empresa: usuario.id_empresa,
+      nombre_completo: usuario.nombre_completo,
+      correo: usuario.correo,
+      rol: rolPrincipal,
+    },
+  });
 }
 
 exports.register = async (req, res) => {
@@ -175,7 +245,7 @@ exports.login = async (req, res) => {
     const { correo, password } = req.body;
 
     const usuario = await Usuario.scope('withPassword').findOne({
-      where: { correo },
+      where: { correo_hash: indiceCiego(correo, 'email') },
       include: [{ model: Rol, as: 'roles', attributes: ['id_rol', 'nombre_rol'], through: { attributes: [] } }],
     });
 
@@ -211,61 +281,84 @@ exports.login = async (req, res) => {
       return res.status(403).json({ error: `Cuenta en estado ${usuario.estado}` });
     }
 
-    const rolPrincipal = usuario.roles && usuario.roles.length > 0 ? usuario.roles[0].nombre_rol : 'Cliente';
-    const token = jwt.sign(
-      {
-        id_usuario: usuario.id_usuario,
-        id_empresa: usuario.id_empresa,
-      },
-      getJwtSecret(),
-      {
-        expiresIn: process.env.JWT_EXPIRES_IN || '8h',
-        issuer: 'margenvivo-api',
-        audience: 'margenvivo-client',
-      }
-    );
+    return emitirSesion(usuario, req, res);
+  } catch (err) {
+    return handleSequelizeError(res, err);
+  }
+};
 
-    await usuario.update({ ultimo_acceso: new Date() });
-
+exports.loginFacial = async (req, res) => {
+  const rechazar = async (motivo, ids = {}) => {
     await logAccess({
-      id_empresa: usuario.id_empresa,
-      id_usuario: usuario.id_usuario,
-      tipo_evento: 'LOGIN_EXITOSO',
+      ...ids,
+      tipo_evento: 'LOGIN_FACIAL_FALLIDO',
       req,
-      detalle_cambio: { rol: rolPrincipal },
+      detalle_cambio: { motivo, ...(ids.detalle || {}) },
     });
+    return res.status(401).json({ error: 'Rostro no reconocido' });
+  };
 
-    const isSecure = process.env.COOKIE_SECURE === 'true' || process.env.NODE_ENV === 'production';
-    res.cookie('access_token', token, {
-      httpOnly: true,
-      secure: isSecure,
-      sameSite: 'strict',
-      path: '/',
-      maxAge: duracionCookie(),
+  try {
+    const { correo, descriptor } = req.body;
+
+    if (typeof correo !== 'string' || !correo.trim()) {
+      return res.status(400).json({ error: 'Correo requerido para el inicio de sesión facial' });
+    }
+    if (
+      !Array.isArray(descriptor) ||
+      descriptor.length !== 128 ||
+      !descriptor.every((valor) => Number.isFinite(valor))
+    ) {
+      return res.status(400).json({ error: 'Descriptor facial inválido' });
+    }
+
+    // La cuenta se identifica por correo (índice ciego) y el rostro se compara SOLO contra
+    // el perfil de esa cuenta. Nunca se busca un rostro entre perfiles de otras cuentas o empresas.
+    const usuario = await Usuario.findOne({
+      where: { correo_hash: indiceCiego(correo.trim(), 'email'), estado: 'ACTIVO' },
+      include: [{ model: Rol, as: 'roles', attributes: ['id_rol', 'nombre_rol'], through: { attributes: [] } }],
     });
+    if (!usuario) {
+      return rechazar('Cuenta no encontrada o inactiva');
+    }
 
-    return res.status(200).json({
-      message: 'Autenticación exitosa',
-      usuario: {
-        id_usuario: usuario.id_usuario,
-        id_empresa: usuario.id_empresa,
-        nombre_completo: usuario.nombre_completo,
-        correo: usuario.correo,
-        rol: rolPrincipal,
+    const perfil = await PerfilFacial.findOne({
+      where: { id_usuario: usuario.id_usuario, consentimiento_biometrico: true },
+      attributes: ['id_perfil_facial', 'descriptor'],
+    });
+    const ids = { id_empresa: usuario.id_empresa, id_usuario: usuario.id_usuario };
+    if (!perfil) {
+      return rechazar('Sin perfil facial con consentimiento', ids);
+    }
+
+    const distancia = distanciaEuclidiana(descriptor, perfil.descriptor);
+    if (!Number.isFinite(distancia) || distancia > umbralFacial()) {
+      return rechazar('Rostro sin coincidencia', {
+        ...ids,
+        detalle: { distancia: Number.isFinite(distancia) ? Number(distancia.toFixed(4)) : null },
+      });
+    }
+
+    return emitirSesion(usuario, req, res, {
+      tipoEvento: 'LOGIN_FACIAL_EXITOSO',
+      detalleCambio: {
+        id_perfil_facial: perfil.id_perfil_facial,
+        distancia: Number(distancia.toFixed(4)),
       },
     });
   } catch (err) {
     return handleSequelizeError(res, err);
   }
 };
-
 exports.forgotPassword = async (req, res) => {
   const respuestaGenerica = {
     message: 'Si el correo está registrado, recibirás un enlace para restablecer tu contraseña.',
   };
 
   try {
-    const usuario = await Usuario.findOne({ where: { correo: req.body.correo } });
+    const usuario = await Usuario.findOne({
+      where: { correo_hash: indiceCiego(req.body.correo, 'email') },
+    });
 
     if (!usuario || usuario.estado !== 'ACTIVO') {
       await logAccess({

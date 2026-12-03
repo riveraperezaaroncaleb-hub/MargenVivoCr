@@ -80,7 +80,7 @@ El sistema es multiempresa: cada usuario pertenece a una empresa y el backend ap
 | Base de datos | MySQL 8 |
 | Automatización | n8n |
 | Integraciones | BCCR, Hacienda, Resend, OpenAI-compatible API |
-| Calidad | `node:test`, ESLint, GitHub Actions |
+| Calidad | Jest, ESLint, GitHub Actions |
 
 ## Arquitectura
 
@@ -119,7 +119,7 @@ Integraciones de la API: BCCR · Hacienda · Resend · OpenAI (opcional) · n8n
 │   ├── routes/                # Definición de rutas REST
 │   ├── seeders/               # Datos de prueba
 │   ├── services/              # BCCR, Hacienda, correo, finanzas y agentes IA
-│   ├── tests/                 # Pruebas unitarias con node:test
+│   ├── tests/                 # Pruebas unitarias con Jest
 │   └── README.md              # Documentación detallada del backend
 ├── Frontend/
 │   ├── src/
@@ -269,7 +269,7 @@ Ejecutar desde `backend/`:
 | `migrate` | `npm run migrate` | Aplica migraciones pendientes. |
 | `migrate:undo` | `npm run migrate:undo` | Revierte la última migración. |
 | `seed` | `npm run seed` | Ejecuta los seeders. |
-| `test` | `npm test` | Ejecuta pruebas con `node:test`. |
+| `test` | `npm test` | Ejecuta pruebas con Jest (`npm run test:coverage` para cobertura). |
 
 ### Frontend
 

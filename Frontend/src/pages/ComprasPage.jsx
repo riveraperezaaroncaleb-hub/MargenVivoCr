@@ -29,9 +29,9 @@ export default function ComprasPage() {
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      if (moneda === 'USD' && bccr?.venta) {
-        setTipoCambio(String(bccr.venta));
-      } else if (moneda === 'CRC') {
+      if (moneda === 'USD') {
+        setTipoCambio(bccr?.venta ? String(bccr.venta) : '');
+      } else {
         setTipoCambio('1');
       }
     }, 0);

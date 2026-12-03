@@ -1,16 +1,59 @@
 'use strict';
 
 const crypto = require('crypto');
+const bcrypt = require('bcrypt');
 const sequelize = require('../config/database');
 const {
   Usuario,
   ConsentimientoLegal,
   SolicitudEliminacionDatos,
   BitacoraAuditoriaAcceso,
+  PerfilFacial,
+  PasswordResetToken,
 } = require('../models');
+const { sendConstanciaGobernanzaEmail } = require('./emailService');
+
+const SALT_ROUNDS = 10;
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const RETENCION_LEGAL =
   'Retención fiscal y contable obligatoria por 5 años según normativa tributaria (DGT Costa Rica) y Ley N.º 8968';
+
+/**
+ * Datos que SÍ se eliminan o reemplazan al anonimizar. Quedan registrados en bitácora.
+ */
+const DATOS_ELIMINADOS = [
+  'nombre_completo',
+  'correo',
+  'identificacion',
+  'departamento_area',
+  'contrasena_hash',
+  'perfiles_faciales',
+  'tokens_recuperacion_contrasena',
+];
+
+/**
+ * Datos que se conservan, con su justificación legal o contable.
+ * Ninguno contiene identificación directa del titular: los registros
+ * contables apuntan a la empresa y el usuario queda anonimizado.
+ */
+const DATOS_CONSERVADOS = Object.freeze([
+  {
+    categoria: 'consentimientos_legales',
+    base: 'Prueba de la aceptación de términos y política de privacidad (Ley N.º 8968).',
+    contenido: 'Versiones aceptadas, fecha y hash probatorio SHA-256.',
+  },
+  {
+    categoria: 'registros_contables_fiscales',
+    base: 'Obligación de conservación contable y tributaria (DGT Costa Rica).',
+    contenido: 'Ventas, compras, gastos y movimientos de la empresa, sin datos personales del titular.',
+  },
+  {
+    categoria: 'bitacora_auditoria',
+    base: 'Trazabilidad de seguridad y control interno.',
+    contenido: 'Eventos de acceso y de gobernanza con referencia al usuario anonimizado.',
+  },
+]);
 
 function generarHashProbatorio(datos) {
   const cadena = [
@@ -61,51 +104,81 @@ async function registrarConsentimiento({
   return { registro, reutilizado: false, hash_probatorio_sha256 };
 }
 
+function errorConCodigo(codigo, mensaje) {
+  const err = new Error(mensaje);
+  err.code = codigo;
+  return err;
+}
+
+/**
+ * Anonimiza de forma real a un titular dentro de una transacción:
+ * - Reemplaza nombre, correo, identificación y departamento por valores no identificables.
+ * - Invalida la contraseña (hash irreversible aleatorio) y elimina tokens de recuperación.
+ * - Elimina TODOS los perfiles faciales (dato biométrico sin retención legal que lo justifique).
+ * - Marca la solicitud como COMPLETADA o crea una nueva si no se indica `id_solicitud`.
+ * - Registra en bitácora qué se eliminó y qué se conservó, con su justificación.
+ *
+ * Devuelve el correo ORIGINAL para enviar la constancia; se usa solo después de confirmar la transacción.
+ */
 async function anonimizarUsuario({
   id_usuario,
   motivo,
   ip_origen = null,
   verificado_por = 'WEBHOOK_N8N',
+  id_solicitud = null,
 }) {
   return sequelize.transaction(async (t) => {
     const usuario = await Usuario.scope('withPassword').findByPk(Number(id_usuario), { transaction: t });
-    if (!usuario) {
-      const err = new Error('Usuario no encontrado');
-      err.code = 'USUARIO_NO_ENCONTRADO';
-      throw err;
-    }
-    if (usuario.estado === 'ANONIMIZADO') {
-      const err = new Error('El usuario ya fue anonimizado');
-      err.code = 'YA_ANONIMIZADO';
-      throw err;
-    }
+    if (!usuario) throw errorConCodigo('USUARIO_NO_ENCONTRADO', 'Usuario no encontrado');
+    if (usuario.estado === 'ANONIMIZADO') throw errorConCodigo('YA_ANONIMIZADO', 'El usuario ya fue anonimizado');
 
-    const correo = usuario.correo;
+    const correoOriginal = usuario.correo;
     const ahora = new Date();
-    const marcaTiempo = Date.now();
+
+    const perfilesEliminados = await PerfilFacial.destroy({
+      where: { id_usuario: usuario.id_usuario },
+      transaction: t,
+    });
+    const tokensEliminados = await PasswordResetToken.destroy({
+      where: { id_usuario: usuario.id_usuario },
+      transaction: t,
+    });
+
+    const contrasenaInutil = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), SALT_ROUNDS);
 
     await usuario.update(
       {
-        nombre_completo: `Usuario Anonimizado #${usuario.id_usuario}`,
-        correo: `anon_${usuario.id_usuario}_${marcaTiempo}@anonimizado.local`,
+        nombre_completo: `Usuario anonimizado #${usuario.id_usuario}`,
+        correo: `anon_${usuario.id_usuario}_${Date.now()}@anonimizado.local`,
         identificacion: `ANON-${usuario.id_usuario}`,
+        departamento_area: null,
+        password_hash: contrasenaInutil,
+        ultimo_acceso: null,
         estado: 'ANONIMIZADO',
       },
       { transaction: t }
     );
 
-    const solicitud = await SolicitudEliminacionDatos.create(
-      {
-        id_usuario: usuario.id_usuario,
-        motivo,
-        estado: 'COMPLETADA',
-        datos_anonimizados: true,
-        retencion_legal_contable: RETENCION_LEGAL,
-        fecha_solicitud: ahora,
-        fecha_resolucion: ahora,
-      },
-      { transaction: t }
-    );
+    const datosSolicitud = {
+      estado: 'COMPLETADA',
+      datos_anonimizados: true,
+      retencion_legal_contable: RETENCION_LEGAL,
+      fecha_resolucion: ahora,
+    };
+
+    let solicitud;
+    if (id_solicitud) {
+      solicitud = await SolicitudEliminacionDatos.findByPk(Number(id_solicitud), { transaction: t });
+      if (!solicitud || Number(solicitud.id_usuario) !== usuario.id_usuario) {
+        throw errorConCodigo('SOLICITUD_NO_CORRESPONDE', 'La solicitud no corresponde a este usuario');
+      }
+      await solicitud.update(datosSolicitud, { transaction: t });
+    } else {
+      solicitud = await SolicitudEliminacionDatos.create(
+        { ...datosSolicitud, id_usuario: usuario.id_usuario, motivo, fecha_solicitud: ahora },
+        { transaction: t }
+      );
+    }
 
     await BitacoraAuditoriaAcceso.create(
       {
@@ -116,21 +189,52 @@ async function anonimizarUsuario({
         detalle_cambio: {
           id_solicitud: solicitud.id_solicitud,
           estado_usuario: 'ANONIMIZADO',
-          retencion_anos: 5,
           verificado_por,
+          datos_eliminados: DATOS_ELIMINADOS,
+          perfiles_faciales_eliminados: perfilesEliminados,
+          tokens_recuperacion_eliminados: tokensEliminados,
+          datos_conservados: DATOS_CONSERVADOS,
+          retencion_anos_referencia: 5,
         },
         ocurrido_en: ahora,
       },
       { transaction: t }
     );
 
-    return { solicitud, correo, id_empresa: usuario.id_empresa };
+    return {
+      solicitud,
+      correo: correoOriginal,
+      id_empresa: usuario.id_empresa,
+      perfiles_faciales_eliminados: perfilesEliminados,
+    };
   });
+}
+
+/**
+ * Envía la constancia de baja al correo ORIGINAL del titular.
+ * Nunca lanza error: si el envío falla, la anonimización ya es válida y el resultado
+ * queda reportado como "fallido" para reenviarla.
+ */
+async function notificarConstanciaBaja({ correo, id_solicitud }) {
+  if (!correo || !EMAIL_REGEX.test(String(correo))) return { proveedor: 'omitido' };
+  try {
+    return await sendConstanciaGobernanzaEmail({
+      to: correo,
+      tipo: 'BAJA',
+      idReferencia: id_solicitud,
+      fecha: new Date().toISOString().slice(0, 10),
+    });
+  } catch {
+    return { proveedor: 'fallido' };
+  }
 }
 
 module.exports = {
   RETENCION_LEGAL,
+  DATOS_ELIMINADOS,
+  DATOS_CONSERVADOS,
   generarHashProbatorio,
   registrarConsentimiento,
   anonimizarUsuario,
+  notificarConstanciaBaja,
 };

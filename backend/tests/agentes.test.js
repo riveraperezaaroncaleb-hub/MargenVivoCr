@@ -1,6 +1,5 @@
 'use strict';
 
-const test = require('node:test');
 const assert = require('node:assert/strict');
 const { listarAgentes, ejecutarAgente } = require('../services/agenteIaService');
 const { enmascararIban, eliminarContactoPii } = require('../utils/piiSanitizer');

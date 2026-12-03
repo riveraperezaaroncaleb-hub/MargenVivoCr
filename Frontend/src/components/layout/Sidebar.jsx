@@ -9,7 +9,9 @@ import {
   User,
   UserPlus,
   Bot,
+  ScanFace,
   LogOut,
+  X,
 } from 'lucide-react';
 import { useAuth } from '../../context/useAuth';
 import MargenVivoLogo from '../shared/MargenVivoLogo';
@@ -22,11 +24,12 @@ const LINKS = [
   { to: '/gastos', label: 'Gastos', icon: Receipt, roles: ['Administrador', 'Colaborador', 'Auditor'] },
   { to: '/contactos', label: 'Contactos', icon: Users, roles: ['Administrador', 'Colaborador', 'Auditor'] },
   { to: '/agentes-ia', label: 'Agentes IA', icon: Bot, roles: ['Administrador', 'Colaborador', 'Auditor', 'Cliente'] },
+  { to: '/reconocimiento-facial', label: 'Reconocimiento Facial', icon: ScanFace, roles: ['Administrador', 'Colaborador'] },
   { to: '/usuarios', label: 'Usuarios', icon: UserPlus, roles: ['Administrador'] },
   { to: '/perfil', label: 'Perfil y datos', icon: User, roles: ['Administrador', 'Colaborador', 'Auditor', 'Cliente'] },
 ];
 
-export default function Sidebar() {
+export default function Sidebar({ open = false, onClose = () => {} }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
@@ -39,7 +42,20 @@ export default function Sidebar() {
   const visibleLinks = LINKS.filter((l) => l.roles.includes(rolActual));
 
   return (
-    <aside className="w-64 bg-gradient-to-b from-[#081529] to-[#0F294A] text-slate-100 flex flex-col justify-between min-h-screen p-4 shrink-0 border-r border-blue-950">
+    <aside
+      id="sidebar-nav"
+      className={`fixed inset-y-0 left-0 z-50 w-64 bg-gradient-to-b from-[#081529] to-[#0F294A] text-slate-100 flex flex-col justify-between min-h-screen overflow-y-auto p-4 shrink-0 border-r border-blue-950 transition-transform duration-200 md:static md:z-auto md:translate-x-0 ${
+        open ? 'translate-x-0' : '-translate-x-full'
+      }`}
+    >
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label="Cerrar menú"
+        className="md:hidden self-end mb-2 p-2 rounded-lg text-blue-100 hover:bg-blue-800/50"
+      >
+        <X className="w-5 h-5" />
+      </button>
       <div>
         <div className="px-2 py-3 mb-6 border-b border-blue-800/60">
           <MargenVivoLogo size={34} showWordmark />
@@ -51,6 +67,7 @@ export default function Sidebar() {
             <NavLink
               key={to}
               to={to}
+              onClick={onClose}
               className={({ isActive }) =>
                 `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
                   isActive

@@ -10,7 +10,7 @@ exports.listar = async (req, res) => {
   try {
     const where = { id_empresa: req.user.id_empresa };
     if (req.query.tipo_tercero) where.tipo_tercero = req.query.tipo_tercero;
-    const terceros = await Tercero.findAll({ where, order: [['nombre_legal', 'ASC']] });
+    const terceros = await Tercero.findAll({ where, order: [['id_tercero', 'ASC']] });
     return res.status(200).json(terceros);
   } catch (err) {
     return handleSequelizeError(res, err);

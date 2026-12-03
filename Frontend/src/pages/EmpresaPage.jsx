@@ -1,6 +1,4 @@
-import { Link } from 'react-router-dom';
 import {
-  ArrowLeft,
   Bot,
   Building2,
   Cpu,
@@ -12,7 +10,7 @@ import {
   Users,
 } from 'lucide-react';
 import AnimatedOrbsBackground from '../components/shared/AnimatedOrbsBackground';
-import MargenVivoLogo from '../components/shared/MargenVivoLogo';
+import PublicNavbar from '../components/layout/PublicNavbar';
 import Footer from '../components/layout/Footer';
 
 const TIPOS_IA = [
@@ -54,31 +52,9 @@ export default function EmpresaPage() {
   return (
     <div className="relative min-h-screen bg-[#F1F5F9] flex flex-col">
       <AnimatedOrbsBackground variant="light" />
+      <PublicNavbar />
 
-      <header className="relative z-10 bg-white/95 backdrop-blur-xs border-b border-blue-100">
-        <div className="mx-auto max-w-7xl px-5 py-4 sm:px-8 flex items-center justify-between">
-          <Link to="/">
-            <MargenVivoLogo size={34} showWordmark darkText />
-          </Link>
-          <div className="flex items-center gap-3">
-            <Link
-              to="/"
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-blue-800"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              Inicio
-            </Link>
-            <Link
-              to="/login"
-              className="px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold transition-colors"
-            >
-              Acceder
-            </Link>
-          </div>
-        </div>
-      </header>
-
-      <main className="relative z-10 flex-1 mx-auto max-w-7xl w-full px-5 py-12 sm:px-8 space-y-12">
+      <main id="contenido-principal" tabIndex={-1} className="relative z-10 flex-1 mx-auto max-w-7xl w-full px-5 py-12 sm:px-8 space-y-12">
         {/* Hero Corporativo */}
         <section className="rounded-2xl bg-gradient-to-br from-[#081529] via-[#0F294A] to-[#1E3A8A] text-white p-8 sm:p-12 shadow-lg">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/20 border border-blue-400/30 text-xs font-semibold text-blue-200 mb-4">

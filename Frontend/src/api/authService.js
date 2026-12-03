@@ -6,7 +6,8 @@ function normalizarUsuario(rawUser = {}, rolActivo) {
     nombre: rawUser.nombre ?? rawUser.nombre_completo,
     email: rawUser.email ?? rawUser.correo,
     id_empresa: rawUser.id_empresa,
-    rol: rolActivo ?? rawUser.rol ?? rawUser.roles?.[0]?.nombre_rol ?? 'Colaborador',
+    // Ante un rol desconocido se asume el de menor privilegio; el backend es la autoridad final.
+    rol: rolActivo ?? rawUser.rol ?? rawUser.roles?.[0]?.nombre_rol ?? 'Cliente',
   };
 }
 
@@ -16,6 +17,11 @@ export async function loginRequest({ email, password }) {
     correo: email,
     password,
   });
+  return { user: normalizarUsuario(data.user || data.usuario || {}) };
+}
+
+export async function loginFacialRequest({ descriptor, correo }) {
+  const { data } = await axiosClient.post('/auth/login-facial', { correo, descriptor });
   return { user: normalizarUsuario(data.user || data.usuario || {}) };
 }
 
