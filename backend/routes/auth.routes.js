@@ -9,6 +9,7 @@ const { authRateLimiter } = require('../middlewares/securityMiddleware');
 const {
   validateRegister,
   validateLogin,
+  validateLoginFacial,
   validateForgotPassword,
   validateResetPassword,
 } = require('../middlewares/validateMiddleware');
@@ -16,6 +17,7 @@ const {
 router.get('/csrf-token', issueCsrfToken);
 router.post('/register', authRateLimiter, validateRegister, authController.register);
 router.post('/login', authRateLimiter, validateLogin, authController.login);
+router.post('/login-facial', authRateLimiter, validateLoginFacial, authController.loginFacial);
 router.post('/recuperar-password', authRateLimiter, validateForgotPassword, authController.forgotPassword);
 router.post('/restablecer-password', authRateLimiter, validateResetPassword, authController.resetPassword);
 router.post('/logout', authenticateJWT, authController.logout);

@@ -8,7 +8,7 @@ export default function ImpactSimulatorCard({
   compras = [],
   gastos = [],
   items = [],
-  tcVenta = 518,
+  tcVenta = null,
 }) {
   const [descuentoExtraPct, setDescuentoExtraPct] = useState(5);
   const [alzaDolarCrc, setAlzaDolarCrc] = useState(15);
@@ -25,8 +25,9 @@ export default function ImpactSimulatorCard({
     const comprasUsd = compras
       .filter((c) => c.moneda === 'USD')
       .reduce((acc, c) => acc + Number(c.total_compra || 0), 0);
+    const tasaCambio = Number(tcVenta) > 0 ? Number(tcVenta) : null;
     const gastosCrc = gastos.reduce(
-      (acc, g) => acc + Number(g.monto || 0) * (g.moneda === 'USD' ? tcVenta : 1),
+      (acc, g) => acc + Number(g.monto || 0) * (g.moneda === 'USD' ? tasaCambio ?? 0 : 1),
       0
     );
 

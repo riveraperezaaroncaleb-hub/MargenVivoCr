@@ -1,6 +1,7 @@
 'use strict';
 
 const { Model } = require('sequelize');
+const { campoCifrado, indiceCiego } = require('../utils/fieldCrypto');
 
 module.exports = (sequelize, DataTypes) => {
   class SolicitudRegistroCuenta extends Model {
@@ -14,10 +15,11 @@ module.exports = (sequelize, DataTypes) => {
     {
       id_solicitud: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
       id_empresa: { type: DataTypes.INTEGER, allowNull: false },
-      nombre_completo: { type: DataTypes.STRING(150), allowNull: false },
-      correo: { type: DataTypes.STRING(150), allowNull: false, validate: { isEmail: true } },
-      identificacion: { type: DataTypes.STRING(30), allowNull: false },
-      departamento_area: { type: DataTypes.STRING(100), allowNull: true },
+      nombre_completo: campoCifrado('nombre_completo', { type: DataTypes.STRING(512), allowNull: false }),
+      correo: campoCifrado('correo', { type: DataTypes.STRING(512), allowNull: false }),
+      correo_hash: { type: DataTypes.STRING(64), allowNull: true },
+      identificacion: campoCifrado('identificacion', { type: DataTypes.STRING(512), allowNull: false }),
+      departamento_area: campoCifrado('departamento_area', { type: DataTypes.STRING(512), allowNull: true }),
       rol_solicitado: {
         type: DataTypes.ENUM('Colaborador', 'Auditor', 'Cliente'),
         allowNull: false,
@@ -33,7 +35,7 @@ module.exports = (sequelize, DataTypes) => {
         defaultValue: 'PENDIENTE',
       },
       revisado_por: { type: DataTypes.INTEGER, allowNull: true },
-      motivo_rechazo: { type: DataTypes.STRING(255), allowNull: true },
+      motivo_rechazo: campoCifrado('motivo_rechazo', { type: DataTypes.STRING(512), allowNull: true }),
       creado_en: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW },
       resuelto_en: { type: DataTypes.DATE, allowNull: true },
     },
@@ -43,8 +45,13 @@ module.exports = (sequelize, DataTypes) => {
       tableName: 'solicitudes_registro_cuentas',
       timestamps: false,
       underscored: true,
-      defaultScope: { attributes: { exclude: ['password_hash'] } },
+      defaultScope: { attributes: { exclude: ['password_hash', 'correo_hash'] } },
       scopes: { withPassword: { attributes: {} } },
+      hooks: {
+        beforeSave(solicitud) {
+          if (solicitud.correo) solicitud.correo_hash = indiceCiego(solicitud.correo, 'email');
+        },
+      },
     }
   );
 

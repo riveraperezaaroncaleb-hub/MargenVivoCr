@@ -9,6 +9,7 @@ import { formatCurrency, formatNumber } from '../utils/formatters';
 import AlertaBadge from '../components/shared/AlertaBadge';
 import DashboardCharts from '../components/shared/DashboardCharts';
 import ImpactSimulatorCard from '../components/shared/ImpactSimulatorCard';
+import MercadoGlobalWidget from '../components/shared/MercadoGlobalWidget';
 
 const ROLES_VISTA = ['Administrador', 'Colaborador', 'Auditor', 'Cliente'];
 
@@ -142,7 +143,7 @@ export default function DashboardPage() {
             compras={compras}
             gastos={gastos}
             items={items}
-            tcVenta={Number(bccr?.venta || 518)}
+            tcVenta={bccr?.venta ?? null}
           />
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           <div className="lg:col-span-7 bg-white rounded-xl border border-blue-100 overflow-hidden shadow-2xs dark:bg-slate-900 dark:border-slate-800">
@@ -275,7 +276,7 @@ export default function DashboardPage() {
             compras={compras}
             gastos={gastos}
             items={items}
-            tcVenta={Number(bccr?.venta || 518)}
+            tcVenta={bccr?.venta ?? null}
           />
           <DashboardCharts
             ventas={ventas}
@@ -283,7 +284,7 @@ export default function DashboardPage() {
             gastos={gastos}
             items={items}
             alertas={alertas}
-            tcVenta={Number(bccr?.venta || 518)}
+            tcVenta={bccr?.venta ?? null}
           />
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white rounded-xl border border-blue-100 border-t-4 border-t-blue-700 p-5 shadow-2xs dark:bg-slate-900 dark:border-slate-800 dark:border-t-blue-400">
@@ -408,6 +409,9 @@ export default function DashboardPage() {
       </div>
         </>
       )}
+
+      {/* Bolsa Mundial, Inversiones y Tesorería PyME (en todos los dashboards) */}
+      <MercadoGlobalWidget ventas={ventas} gastos={gastos} items={items} bccr={bccr} />
     </div>
   );
 }

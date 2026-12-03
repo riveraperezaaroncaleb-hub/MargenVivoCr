@@ -4,17 +4,20 @@ import { formatCurrency, formatNumber } from '../../utils/formatters';
 
 const DONUT_COLORS = ['#2563EB', '#059669', '#D97706', '#0284C7', '#7C3AED'];
 
-export default function DashboardCharts({ ventas = [], compras = [], gastos = [], items = [], alertas = [], tcVenta = 518 }) {
+export default function DashboardCharts({ ventas = [], compras = [], gastos = [], items = [], alertas = [], tcVenta = null }) {
+  const tasaCambio = Number(tcVenta) > 0 ? Number(tcVenta) : null;
+
   const flujo = useMemo(() => {
     const totalVentas = ventas.reduce((acc, v) => acc + Number(v.total_venta ?? v.total ?? 0), 0);
     const totalCompras = compras.reduce((acc, c) => {
       const monto = Number(c.total_compra ?? 0);
-      const tc = c.moneda === 'USD' ? Number(c.tipo_cambio_aplicado || tcVenta) : 1;
+      const tcRegistrado = Number(c.tipo_cambio_aplicado);
+      const tc = c.moneda === 'USD' ? (tcRegistrado > 0 ? tcRegistrado : tasaCambio ?? 0) : 1;
       return acc + monto * tc;
     }, 0);
     const totalGastos = gastos.reduce((acc, g) => {
       const monto = Number(g.monto ?? 0);
-      const tc = g.moneda === 'USD' ? tcVenta : 1;
+      const tc = g.moneda === 'USD' ? tasaCambio ?? 0 : 1;
       return acc + monto * tc;
     }, 0);
     const margenNeto = ventas.reduce((acc, v) => acc + Number(v.margen_neto_calculado ?? 0), 0);
@@ -29,7 +32,7 @@ export default function DashboardCharts({ ventas = [], compras = [], gastos = []
         { label: 'Margen', valor: Math.max(margenNeto, 0), fill: '#0284C7' },
       ],
     };
-  }, [ventas, compras, gastos, tcVenta]);
+  }, [ventas, compras, gastos, tasaCambio]);
 
   const serieMargen = useMemo(() => {
     const lista = ventas.slice(0, 8).reverse();
@@ -45,7 +48,7 @@ export default function DashboardCharts({ ventas = [], compras = [], gastos = []
     const mapa = new Map();
     for (const g of gastos) {
       const cat = g.categoria?.nombre || 'Operativo';
-      const montoCrc = Number(g.monto || 0) * (g.moneda === 'USD' ? tcVenta : 1);
+      const montoCrc = Number(g.monto || 0) * (g.moneda === 'USD' ? tasaCambio ?? 0 : 1);
       mapa.set(cat, (mapa.get(cat) || 0) + montoCrc);
     }
     const arr = Array.from(mapa.entries())
@@ -61,7 +64,7 @@ export default function DashboardCharts({ ventas = [], compras = [], gastos = []
       return seg;
     });
     return { totalGastos, segmentos };
-  }, [gastos, tcVenta]);
+  }, [gastos, tasaCambio]);
 
   const topInventario = useMemo(() => {
     const list = items

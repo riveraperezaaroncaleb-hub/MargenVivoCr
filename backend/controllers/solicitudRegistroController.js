@@ -13,6 +13,7 @@ const {
   BitacoraAuditoriaAcceso,
 } = require('../models');
 const { handleSequelizeError } = require('../utils/handleError');
+const { indiceCiego } = require('../utils/fieldCrypto');
 
 const SALT_ROUNDS = 10;
 
@@ -41,13 +42,14 @@ exports.crearSolicitud = async (req, res) => {
       return res.status(404).json({ error: 'Empresa no encontrada o inactiva' });
     }
 
-    const usuarioExistente = await Usuario.findOne({ where: { correo } });
+    const correoHash = indiceCiego(correo, 'email');
+    const usuarioExistente = await Usuario.findOne({ where: { correo_hash: correoHash } });
     if (usuarioExistente) {
       return res.status(400).json({ error: 'Ya existe una cuenta registrada con este correo' });
     }
 
     const solicitudPendiente = await SolicitudRegistroCuenta.findOne({
-      where: { correo, estado: 'PENDIENTE' },
+      where: { correo_hash: correoHash, estado: 'PENDIENTE' },
     });
     if (solicitudPendiente) {
       return res.status(400).json({ error: 'Ya existe una solicitud pendiente para este correo' });

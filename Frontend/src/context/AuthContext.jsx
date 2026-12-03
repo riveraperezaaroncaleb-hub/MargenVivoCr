@@ -1,5 +1,11 @@
 import { useEffect, useState } from 'react';
-import { getMeRequest, loginRequest, logoutRequest, registerRequest } from '../api/authService';
+import {
+  getMeRequest,
+  loginFacialRequest,
+  loginRequest,
+  logoutRequest,
+  registerRequest,
+} from '../api/authService';
 import { AuthContext } from './authContextDefinition';
 
 export function AuthProvider({ children }) {
@@ -29,6 +35,12 @@ export function AuthProvider({ children }) {
     return usuario;
   };
 
+  const loginFacial = async (descriptor, correo) => {
+    const { user: usuario } = await loginFacialRequest({ descriptor, correo });
+    setUser(usuario);
+    return usuario;
+  };
+
   const register = async (datos) => registerRequest(datos);
 
   const logout = async () => {
@@ -37,7 +49,9 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, isAuthenticated: Boolean(user) }}>
+    <AuthContext.Provider
+      value={{ user, loading, login, loginFacial, register, logout, isAuthenticated: Boolean(user) }}
+    >
       {children}
     </AuthContext.Provider>
   );

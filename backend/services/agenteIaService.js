@@ -1,6 +1,5 @@
 'use strict';
 
-const axios = require('axios');
 const { Op } = require('sequelize');
 const {
   ItemCatalogo,
@@ -11,10 +10,16 @@ const {
   SolicitudEliminacionDatos,
   BitacoraAuditoriaAcceso,
   BitacoraAgenteIA,
+  Usuario,
 } = require('../models');
 const { eliminarContactoPii, seudonimizarTexto } = require('../utils/piiSanitizer');
 const { analizarFactura } = require('./agents/ag01FacturaService');
 const { analizarMargenes } = require('./agents/ag07MargenesService');
+const {
+  consultarModelo,
+  registrarEjecucion,
+  resumenSeguro,
+} = require('./agents/shared/iaModeloService');
 
 const AGENTES = Object.freeze([
   {
@@ -97,50 +102,6 @@ const JERARQUIA_ROLES = {
   Colaborador: 50,
   Administrador: 100,
 };
-
-function resumenSeguro(valor) {
-  const texto = seudonimizarTexto(typeof valor === 'string' ? valor : JSON.stringify(valor || {}));
-  return texto.length > 4000 ? `${texto.slice(0, 4000)}...` : texto;
-}
-
-async function consultarModelo({ sistema, usuario, fallback }) {
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) {
-    return { texto: fallback, tokens: 0, proveedor: 'heuristica-local', parcial: false };
-  }
-
-  const baseUrl = (process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
-  const modelo = process.env.OPENAI_MODEL || 'gpt-4o-mini';
-
-  try {
-    const { data } = await axios.post(
-      `${baseUrl}/chat/completions`,
-      {
-        model: modelo,
-        messages: [
-          { role: 'system', content: sistema },
-          { role: 'user', content: usuario },
-        ],
-        temperature: 0.2,
-        max_tokens: Number(process.env.IA_MAX_TOKENS) || 600,
-      },
-      {
-        headers: { Authorization: `Bearer ${apiKey}` },
-        timeout: Number(process.env.IA_TIMEOUT_MS) || 15000,
-      }
-    );
-
-    const texto = data?.choices?.[0]?.message?.content?.trim();
-    return {
-      texto: texto || fallback,
-      tokens: Number(data?.usage?.total_tokens) || 0,
-      proveedor: `${process.env.IA_PROVIDER || 'openai'}:${modelo}`,
-      parcial: !texto,
-    };
-  } catch {
-    return { texto: fallback, tokens: 0, proveedor: 'heuristica-local', parcial: true };
-  }
-}
 
 async function ejecutarAg01Factura({ contexto }) {
   return analizarFactura({
@@ -291,9 +252,11 @@ async function ejecutarAg07Margenes({ id_empresa }) {
 }
 
 async function ejecutarAg08Gobernanza({ id_empresa }) {
+  // Todo conteo se limita a la empresa del solicitante (aislamiento multiempresa).
+  const filtroEmpresa = [{ model: Usuario, as: 'usuario', attributes: [], required: true, where: { id_empresa } }];
   const [totalConsentimientos, solicitudesPendientes, eventosAuditoria] = await Promise.all([
-    ConsentimientoLegal.count(),
-    SolicitudEliminacionDatos.count({ where: { estado: 'PENDIENTE' } }),
+    ConsentimientoLegal.count({ include: filtroEmpresa }),
+    SolicitudEliminacionDatos.count({ where: { estado: 'PENDIENTE' }, include: filtroEmpresa }),
     BitacoraAuditoriaAcceso.count({ where: { id_empresa } }),
   ]);
 
@@ -387,7 +350,7 @@ async function ejecutarAgente({ numero, id_empresa, id_usuario, contexto = {}, r
     estado_ejecucion: estado,
   };
 
-  await BitacoraAgenteIA.create({
+  await registrarEjecucion({
     id_empresa,
     id_usuario: id_usuario || null,
     numero_agente: agente.numero,
@@ -397,7 +360,6 @@ async function ejecutarAgente({ numero, id_empresa, id_usuario, contexto = {}, r
     resumen_salida: resumenSeguro(resultado),
     tokens_consumidos: tokens,
     estado_ejecucion: estado,
-    ejecutada_en: new Date(),
   });
 
   return resultado;

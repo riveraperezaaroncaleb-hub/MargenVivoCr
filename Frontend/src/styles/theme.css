@@ -6,8 +6,10 @@
     --mv-sky: #0284C7;
     --mv-amber: #D97706;
     --mv-red: #DC2626;
+    --mv-bg: #F1F5F9;
     --mv-surface: #FFFFFF;
-    --mv-border: #E2E8F0;
+    --mv-surface-soft: #F8FAFC;
+    --mv-border: #CBD5E1;
     --mv-text: #0F172A;
     --mv-muted: #64748B;
 
@@ -22,9 +24,11 @@
     --mv-sky: #38BDF8;
     --mv-amber: #FBBF24;
     --mv-red: #FB7185;
+    --mv-bg: #020617;
     --mv-surface: #0F172A;
+    --mv-surface-soft: #111C2E;
     --mv-border: #334155;
-    --mv-text: #E2E8F0;
+    --mv-text: #F1F5F9;
     --mv-muted: #94A3B8;
   }
 

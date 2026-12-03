@@ -52,7 +52,11 @@ async function procesarCompra({
         tc = Number(tipo_cambio);
       } else {
         const ind = await obtenerTipoCambioHoy(id_empresa);
-        tc = Number(ind.tipo_cambio_venta);
+        const tcVenta = Number(ind.tipo_cambio_venta);
+        if (!Number.isFinite(tcVenta) || tcVenta <= 0) {
+          throw new Error('No hay tipo de cambio BCCR disponible. Registre el tipo de cambio manualmente.');
+        }
+        tc = tcVenta;
       }
     }
 
@@ -198,7 +202,11 @@ async function procesarVenta({
     let tc = 1;
     if (moneda === 'USD') {
       const indicador = await obtenerTipoCambioHoy(id_empresa);
-      tc = Number(indicador.tipo_cambio_compra);
+      const tcCompra = Number(indicador.tipo_cambio_compra);
+      if (!Number.isFinite(tcCompra) || tcCompra <= 0) {
+        throw new Error('No hay tipo de cambio BCCR disponible. Registre el tipo de cambio manualmente.');
+      }
+      tc = tcCompra;
     }
 
     const factorDesc = 1 - Number(descuento_pct) / 100;

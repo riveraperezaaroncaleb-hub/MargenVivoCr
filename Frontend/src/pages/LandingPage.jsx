@@ -16,8 +16,8 @@ import {
   Zap,
 } from 'lucide-react';
 import AnimatedOrbsBackground from '../components/shared/AnimatedOrbsBackground';
-import MargenVivoLogo from '../components/shared/MargenVivoLogo';
-import ThemeToggle from '../components/shared/ThemeToggle';
+import InteractiveLogoCube from '../components/shared/InteractiveLogoCube';
+import PublicNavbar from '../components/layout/PublicNavbar';
 import Footer from '../components/layout/Footer';
 import { useTheme } from '../context/ThemeContext';
 
@@ -81,41 +81,7 @@ export default function LandingPage() {
       tabIndex={-1}
       className="min-h-screen bg-[#F8FAFC] text-slate-900 dark:bg-[#07111F] dark:text-slate-100"
     >
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#081529]/95 backdrop-blur-md dark:border-slate-800 dark:bg-[#07111F]/95">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-3.5 sm:px-8">
-          <MargenVivoLogo size={36} showWordmark />
-          <nav aria-label="Navegación principal" className="hidden items-center gap-7 md:flex">
-            <a
-              href="#capacidades"
-              className="text-sm font-medium text-blue-100/80 transition-colors hover:text-white dark:text-slate-200 dark:hover:text-white"
-            >
-              Capacidades
-            </a>
-            <a
-              href="#proceso"
-              className="text-sm font-medium text-blue-100/80 transition-colors hover:text-white dark:text-slate-200 dark:hover:text-white"
-            >
-              Cómo funciona
-            </a>
-            <a
-              href="#seguridad"
-              className="text-sm font-medium text-blue-100/80 transition-colors hover:text-white dark:text-slate-200 dark:hover:text-white"
-            >
-              Confianza
-            </a>
-          </nav>
-          <div className="flex items-center gap-2 sm:gap-3">
-            <ThemeToggle className="border-white/20 bg-white/10 text-white hover:bg-white/20 dark:border-slate-700 dark:bg-slate-900/80 dark:text-slate-100 dark:hover:bg-slate-800" />
-            <Link
-              to="/login"
-              className="inline-flex items-center gap-2 rounded-lg bg-[#059669] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-emerald-700 dark:bg-emerald-600 dark:hover:bg-emerald-500"
-            >
-              Ingresar
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-          </div>
-        </div>
-      </header>
+      <PublicNavbar />
 
       <section className="relative isolate overflow-hidden bg-gradient-to-br from-[#081529] via-[#0F294A] to-[#1E3A8A]">
         <AnimatedOrbsBackground variant={isDark ? 'dark' : 'light'} />
@@ -162,56 +128,8 @@ export default function LandingPage() {
             </dl>
           </div>
 
-          <div className="relative">
-            <div className="rounded-2xl border border-white/15 bg-white/10 p-2 shadow-2xl backdrop-blur-sm dark:border-slate-700 dark:bg-slate-800/40">
-              <div className="rounded-xl bg-white p-5 sm:p-6 dark:bg-slate-900">
-                <div className="flex items-center justify-between border-b border-slate-200 pb-4 dark:border-slate-700">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-400">
-                      Resumen del día
-                    </p>
-                    <p className="mt-1 text-lg font-bold text-slate-900 dark:text-slate-100">MargenVivo · Panel</p>
-                  </div>
-                  <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
-                    Operativo
-                  </span>
-                </div>
-                <div className="mt-5 grid grid-cols-2 gap-3">
-                  {[
-                    ['Ventas del mes', '₡ 8.4 M', TrendingUp],
-                    ['Margen promedio', '24.8%', BarChart3],
-                    ['Stock por reponer', '6 ítems', Package],
-                    ['Alertas abiertas', '2', BellRing],
-                  ].map(([etiqueta, valor, Icon]) => (
-                    <div
-                      key={etiqueta}
-                      className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-700 dark:bg-slate-800/60"
-                    >
-                      <Icon className="h-4 w-4 text-blue-700 dark:text-blue-300" aria-hidden="true" />
-                      <p className="mt-2 text-[11px] font-medium text-slate-500 dark:text-slate-400">{etiqueta}</p>
-                      <p className="tabular-nums text-lg font-bold text-slate-900 dark:text-slate-100">{valor}</p>
-                    </div>
-                  ))}
-                </div>
-                <div className="mt-5 rounded-xl border border-slate-200 p-4 dark:border-slate-700">
-                  <div className="flex items-center justify-between">
-                    <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">Evolución del margen</p>
-                    <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
-                      +2.3% este mes
-                    </span>
-                  </div>
-                  <div className="mt-4 flex h-20 items-end gap-2">
-                    {[42, 58, 51, 67, 62, 78, 88].map((alto, indice) => (
-                      <div
-                        key={indice}
-                        className="flex-1 rounded-t bg-gradient-to-t from-blue-800 to-emerald-500 dark:from-blue-500 dark:to-emerald-400"
-                        style={{ height: `${alto}%` }}
-                      />
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
+          <div className="relative flex flex-col items-center justify-center p-2">
+            <InteractiveLogoCube size={235} />
           </div>
         </div>
       </section>

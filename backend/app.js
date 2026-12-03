@@ -36,6 +36,11 @@ app.use(
 app.use(express.urlencoded({ extended: true, limit: '100kb' }));
 app.use(hppMiddleware);
 app.use(verifyCsrfToken);
+// Respuestas de la API (datos financieros, PII y sesión) nunca se cachean en navegador ni proxies.
+app.use('/api', (_req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
 
 // Lote 1: Auth, RBAC, Gobernanza Ley N.º 8968 y BCCR
 app.use('/api/auth', require('./routes/auth.routes'));
@@ -62,6 +67,7 @@ app.use('/api/webhooks/n8n', require('./routes/n8nWebhook.routes'));
 app.use('/api/agentes-ia/ag01', require('./routes/ag01Factura.routes'));
 app.use('/api/agentes-ia/ag07', require('./routes/ag07Margenes.routes'));
 app.use('/api/agentes-ia', require('./routes/agenteIa.routes'));
+app.use('/api/reconocimiento-facial', require('./routes/reconocimientoFacial.routes'));
 
 app.use('/api/usuarios', require('./routes/usuarioRoutes'));
 app.use('/api/roles', require('./routes/rolRoutes'));
@@ -73,6 +79,9 @@ app.use('/api/solicitudes-registro', require('./routes/solicitudRegistro.routes'
 app.use('/api/bitacora-accesos', require('./routes/bitacoraAuditoriaAccesoRoutes'));
 app.use('/api/indicadores-economicos', require('./routes/indicadorEconomicoRoutes'));
 app.use('/api/politicas-margen', require('./routes/politicaMargenCabysRoutes'));
+
+app.use('/api/health', require('./routes/health.routes'));
+app.use('/api/dashboard', require('./routes/dashboard.routes'));
 
 app.get('/', (_req, res) => {
   res.status(200).json({ message: 'MargenVivo API segura funcionando correctamente' });

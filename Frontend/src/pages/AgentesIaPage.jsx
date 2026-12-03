@@ -20,6 +20,8 @@ export default function AgentesIaPage() {
     contenido_texto: '',
   });
 
+  const rolActual = user?.rol || 'Cliente';
+
   const cargarDocsRag = useCallback(() => {
     axiosClient
       .get('/documentos-rag')
@@ -33,14 +35,18 @@ export default function AgentesIaPage() {
       .then((res) => {
         const lista = Array.isArray(res.data) ? res.data : [];
         setAgentes(lista);
-        if (lista.length > 0) setSeleccionado(lista[0]);
+        setSeleccionado(lista.find((ag) => ag.roles_permitidos?.includes(rolActual)) || lista[0] || null);
       })
       .catch(() => toast.error('No se pudo cargar el catálogo de agentes IA'));
     cargarDocsRag();
-  }, [cargarDocsRag]);
+  }, [cargarDocsRag, rolActual]);
 
-  const rolActual = user?.rol || 'Cliente';
+  const seleccionadoActual =
+    seleccionado?.roles_permitidos?.includes(rolActual)
+      ? seleccionado
+      : agentes.find((ag) => ag.roles_permitidos?.includes(rolActual)) || seleccionado || null;
   const puedeCrearDoc = rolActual === 'Administrador' || rolActual === 'Auditor';
+  const permitidoSeleccionado = Boolean(seleccionadoActual?.roles_permitidos?.includes(rolActual));
 
   const handleCrearDoc = async (e) => {
     e.preventDefault();
@@ -83,15 +89,15 @@ export default function AgentesIaPage() {
 
   const handleEjecutar = async (e) => {
     e.preventDefault();
-    if (!seleccionado) return;
+    if (!seleccionadoActual || !permitidoSeleccionado) return;
     setEjecutando(true);
     setResultado(null);
     try {
-      const { data } = await axiosClient.post(`/agentes-ia/${seleccionado.numero}/ejecutar`, {
-        contexto: buildContexto(seleccionado),
+      const { data } = await axiosClient.post(`/agentes-ia/${seleccionadoActual.numero}/ejecutar`, {
+        contexto: buildContexto(seleccionadoActual),
       });
       setResultado(data);
-      toast.success(`${seleccionado.codigo} ejecutado (${data.estado_ejecucion})`);
+      toast.success(`${seleccionadoActual.codigo} ejecutado (${data.estado_ejecucion})`);
     } catch (err) {
       toast.error(err.response?.data?.error || 'No fue posible ejecutar el agente');
     } finally {
@@ -118,16 +124,21 @@ export default function AgentesIaPage() {
         <div className="lg:col-span-5 space-y-2.5">
           {agentes.map((ag) => {
             const permitido = ag.roles_permitidos?.includes(rolActual);
-            const activo = seleccionado?.numero === ag.numero;
+            const activo = seleccionadoActual?.numero === ag.numero;
             return (
               <button
                 key={ag.numero}
                 type="button"
+                disabled={!permitido}
+                title={!permitido ? `${ag.codigo} no está habilitado para el rol ${rolActual}` : ag.proposito}
                 onClick={() => {
+                  if (!permitido) return;
                   setSeleccionado(ag);
                   setResultado(null);
                 }}
-                className={`w-full text-left p-3.5 rounded-xl border transition-colors cursor-pointer ${
+                className={`w-full text-left p-3.5 rounded-xl border transition-colors ${
+                  permitido ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'
+                } ${
                   activo
                     ? 'bg-blue-50 border-blue-600 shadow-2xs'
                     : 'bg-white border-blue-100 hover:bg-blue-50/40'
@@ -159,22 +170,29 @@ export default function AgentesIaPage() {
 
         {/* Panel de ejecución */}
         <div className="lg:col-span-7">
-          {seleccionado && (
+          {seleccionadoActual && (
             <div className="bg-white rounded-xl border border-blue-100 overflow-hidden shadow-2xs">
               <div className="bg-[#0F294A] text-white px-5 py-3 flex items-center justify-between">
                 <span className="text-sm font-bold">
-                  {seleccionado.codigo} — {seleccionado.nombre}
+                  {seleccionadoActual.codigo} — {seleccionadoActual.nombre}
                 </span>
                 <span className="text-xs text-blue-200">
-                  Roles: {seleccionado.roles_permitidos?.join(', ')}
+                  Roles: {seleccionadoActual.roles_permitidos?.join(', ')}
                 </span>
               </div>
 
               <form onSubmit={handleEjecutar} className="p-5 space-y-4">
+                {!permitidoSeleccionado && (
+                  <div className="text-xs bg-amber-50 border border-amber-200 text-amber-900 rounded-lg p-3">
+                    Este agente no está habilitado para tu rol <strong>{rolActual}</strong>. Selecciona uno marcado como
+                    Habilitado.
+                  </div>
+                )}
+
                 <div className="text-xs bg-blue-50 border border-blue-100 text-blue-900 rounded-lg p-3 flex items-start gap-2">
                   <ShieldAlert className="w-4 h-4 text-blue-700 shrink-0 mt-0.5" />
                   <span>
-                    <strong>Privacidad Ley 8968:</strong> {seleccionado.proteccion_datos}
+                    <strong>Privacidad Ley 8968:</strong> {seleccionadoActual.proteccion_datos}
                   </span>
                 </div>
 
@@ -193,11 +211,11 @@ export default function AgentesIaPage() {
 
                 <button
                   type="submit"
-                  disabled={ejecutando}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold cursor-pointer disabled:opacity-50"
+                  disabled={ejecutando || !permitidoSeleccionado}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Play className="w-4 h-4" />
-                  {ejecutando ? 'Ejecutando agente...' : `Ejecutar ${seleccionado.codigo}`}
+                  {ejecutando ? 'Ejecutando agente...' : `Ejecutar ${seleccionadoActual.codigo}`}
                 </button>
               </form>
 

@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Building2 } from 'lucide-react';
+import { Building2, ScanFace } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/useAuth';
 import AnimatedOrbsBackground from '../components/shared/AnimatedOrbsBackground';
+import FacialLoginModal from '../components/auth/FacialLoginModal';
 import MargenVivoLogo from '../components/shared/MargenVivoLogo';
 import ThemeToggle from '../components/shared/ThemeToggle';
 
@@ -13,6 +14,7 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [facialOpen, setFacialOpen] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -133,6 +135,15 @@ export default function LoginPage() {
             {submitting ? 'Verificando...' : 'Ingresar al Panel'}
           </button>
 
+          <button
+            type="button"
+            onClick={() => setFacialOpen(true)}
+            className="w-full py-2.5 rounded-lg border border-blue-200 bg-blue-50 text-blue-800 font-semibold text-sm transition-colors cursor-pointer hover:bg-blue-100 flex items-center justify-center gap-2 dark:bg-slate-800 dark:border-slate-600 dark:text-blue-200 dark:hover:bg-slate-700"
+          >
+            <ScanFace className="w-4 h-4" aria-hidden="true" />
+            Iniciar sesión con rostro
+          </button>
+
           <div className="text-center text-xs text-slate-500 dark:text-slate-400">
             ¿No tienes cuenta?{' '}
             <Link to="/register" className="font-semibold text-blue-700 hover:text-blue-800 dark:text-blue-300">
@@ -151,6 +162,12 @@ export default function LoginPage() {
           </div>
         </form>
       </div>
+
+      <FacialLoginModal
+        open={facialOpen}
+        onClose={() => setFacialOpen(false)}
+        onAuthenticated={() => navigate('/dashboard')}
+      />
     </main>
   );
 }

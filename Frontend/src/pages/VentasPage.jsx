@@ -27,7 +27,8 @@ export default function VentasPage() {
     cargar();
   }, []);
 
-  const tc = moneda === 'USD' ? Number(bccr?.compra || 510) : 1;
+  const tasaCompra = Number(bccr?.compra) > 0 ? Number(bccr.compra) : null;
+  const tc = moneda === 'USD' ? tasaCompra : 1;
 
   const updateLinea = (idx, field, val) => {
     setLineas((prev) =>
@@ -36,7 +37,7 @@ export default function VentasPage() {
         const next = { ...l, [field]: val };
         if (field === 'id_item') {
           const found = items.find((it) => String(it.id) === String(val));
-          if (found && found.precio_venta > 0) {
+          if (found && found.precio_venta > 0 && tc) {
             next.precio_unitario = (found.precio_venta / tc).toFixed(2);
           }
         }
@@ -111,7 +112,9 @@ export default function VentasPage() {
               className="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-3 py-2 text-sm"
             >
               <option value="CRC">CRC (₡)</option>
-              <option value="USD">USD ($ — T/C Compra: {formatCurrency(bccr?.compra || 510, 'CRC')})</option>
+              <option value="USD">
+                USD ($ — T/C Compra: {tasaCompra ? formatCurrency(tasaCompra, 'CRC') : 'no disponible'})
+              </option>
             </select>
           </div>
 
@@ -145,7 +148,7 @@ export default function VentasPage() {
 
           {lineas.map((l, idx) => {
             const item = items.find((it) => String(it.id) === String(l.id_item));
-            const precioCrc = Number(l.precio_unitario || 0) * tc * (1 - Number(descuentoPct || 0) / 100);
+            const precioCrc = Number(l.precio_unitario || 0) * (tc ?? 0) * (1 - Number(descuentoPct || 0) / 100);
             const cpp = Number(item?.costo_promedio_ponderado || 0);
             const margenEstPct = precioCrc > 0 ? ((precioCrc - cpp) / precioCrc) * 100 : 0;
 
