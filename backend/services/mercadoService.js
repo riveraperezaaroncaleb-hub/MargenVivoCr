@@ -2,7 +2,8 @@
 
 const axios = require('axios');
 
-const YAHOO_CHART_URL = 'https://query1.finance.yahoo.com/v8/finance/chart';
+const YAHOO_CHART_URL =
+  process.env.YAHOO_FINANCE_CHART_URL || 'https://query1.finance.yahoo.com/v8/finance/chart';
 const CACHE_TTL_MS = Number(process.env.MARKET_CACHE_TTL_MS) || 5 * 60 * 1000;
 const REQUEST_TIMEOUT_MS = Number(process.env.MARKET_TIMEOUT_MS) || 8000;
 

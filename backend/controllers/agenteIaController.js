@@ -42,7 +42,7 @@ exports.ejecutar = async (req, res) => {
       roles,
     });
 
-    const codigo = resultado.estado_ejecucion === 'FALLIDA' ? 500 : 200;
+    const codigo = resultado.estado_ejecucion === 'FALLIDA' ? resultado.codigo_http || 502 : 200;
     return res.status(codigo).json(resultado);
   } catch (err) {
     if (err.code === 'AGENTE_NO_ENCONTRADO') {

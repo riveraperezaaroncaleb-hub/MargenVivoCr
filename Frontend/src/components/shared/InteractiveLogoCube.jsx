@@ -67,13 +67,13 @@ export default function InteractiveLogoCube({ size = 240 }) {
     position: 'absolute',
     width: `${size}px`,
     height: `${size}px`,
-    backgroundColor: '#132238',
+    backgroundColor: '#111827',
     backgroundImage: 'url("/images/margenvivo-cube-face.jpg")',
     backgroundSize: '164%',
     backgroundPosition: 'center',
     backgroundRepeat: 'no-repeat',
-    border: '1px solid rgba(52, 211, 153, 0.35)',
-    boxShadow: 'inset 0 0 24px rgba(8, 21, 41, 0.55)',
+    border: '1px solid rgba(16, 185, 129, 0.35)',
+    boxShadow: 'inset 0 0 28px rgba(9, 14, 26, 0.72)',
     backfaceVisibility: 'visible',
   };
 

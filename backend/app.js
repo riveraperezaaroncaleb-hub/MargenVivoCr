@@ -1,6 +1,7 @@
 'use strict';
 
 require('dotenv').config();
+const path = require('path');
 const express = require('express');
 const cookieParser = require('cookie-parser');
 const sequelize = require('./config/database');
@@ -41,6 +42,35 @@ app.use('/api', (_req, res, next) => {
   res.set('Cache-Control', 'no-store');
   next();
 });
+
+// Landing pública modular (Frontend/public/landing) disponible en /landing
+const landingDir = path.join(__dirname, '..', 'Frontend', 'public', 'landing');
+app.use(
+  '/landing',
+  (_req, res, next) => {
+    res.setHeader(
+      'Content-Security-Policy',
+      [
+        "default-src 'self'",
+        "script-src 'self'",
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+        "font-src 'self' https://fonts.gstatic.com",
+        "img-src 'self' data:",
+        "connect-src 'self'",
+        "object-src 'none'",
+        "frame-ancestors 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+      ].join('; ')
+    );
+    res.removeHeader('Cross-Origin-Embedder-Policy');
+    next();
+  },
+  express.static(landingDir, {
+    extensions: ['html'],
+    maxAge: process.env.NODE_ENV === 'production' ? '1h' : 0,
+  })
+);
 
 // Lote 1: Auth, RBAC, Gobernanza Ley N.º 8968 y BCCR
 app.use('/api/auth', require('./routes/auth.routes'));

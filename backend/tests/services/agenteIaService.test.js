@@ -111,7 +111,7 @@ describe('agenteIaService: manejo de fallos del modelo de IA', () => {
     const resultado = await agentes.ejecutarAgente({ numero: 8, id_empresa: 5, roles: ['Administrador'] });
 
     expect(resultado.estado_ejecucion).toBe('FALLIDA');
-    expect(resultado.diagnostico).toBe('No fue posible completar el análisis del agente.');
+    expect(resultado.diagnostico).toBe('timeout del proveedor');
     expect(iaModelo.registrarEjecucion).toHaveBeenCalledWith(
       expect.objectContaining({ estado_ejecucion: 'FALLIDA' })
     );

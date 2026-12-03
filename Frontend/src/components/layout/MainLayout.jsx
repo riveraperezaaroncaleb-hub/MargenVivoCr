@@ -49,7 +49,7 @@ export default function MainLayout() {
   }, [menuAbierto]);
 
   return (
-    <div className="relative flex min-h-screen bg-[#F1F5F9] dark:bg-[#07111F]">
+    <div className="relative flex min-h-screen bg-[#F8FAFC] dark:bg-[#090E1A] dark:text-[#F8FAFC]">
       <AnimatedOrbsBackground variant={isDark ? 'dark' : 'light'} />
       <div className="relative z-10 flex w-full min-h-screen">
         {menuAbierto && (

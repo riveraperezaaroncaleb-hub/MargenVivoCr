@@ -79,50 +79,50 @@ export default function LandingPage() {
     <main
       id="contenido-principal"
       tabIndex={-1}
-      className="min-h-screen bg-[#F8FAFC] text-slate-900 dark:bg-[#07111F] dark:text-slate-100"
+      className="min-h-screen bg-[#F8FAFC] text-slate-900 dark:bg-[#090E1A] dark:text-[#F8FAFC]"
     >
       <PublicNavbar />
 
-      <section className="relative isolate overflow-hidden bg-gradient-to-br from-[#081529] via-[#0F294A] to-[#1E3A8A]">
+      <section className="relative isolate overflow-hidden bg-gradient-to-br from-[#090E1A] via-[#111827] to-[#1E293B]">
         <AnimatedOrbsBackground variant={isDark ? 'dark' : 'light'} />
         <div className="relative z-10 mx-auto grid max-w-7xl gap-12 px-5 py-16 sm:px-8 lg:grid-cols-2 lg:items-center lg:py-24">
           <div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-emerald-200 dark:border-emerald-400/40 dark:bg-emerald-400/15 dark:text-emerald-100">
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#38BDF8]/30 bg-[#38BDF8]/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-[#38BDF8]">
               <Zap className="h-3.5 w-3.5" aria-hidden="true" />
               Suite financiera para PyMEs
             </span>
-            <h1 className="mt-6 font-bold text-4xl leading-tight text-white sm:text-5xl lg:text-6xl">
+            <h1 className="mt-6 font-bold text-4xl leading-tight text-[#F8FAFC] sm:text-5xl lg:text-6xl">
               Tu margen, bajo control.
-              <span className="block text-[#34D399]">Tus decisiones, en tiempo real.</span>
+              <span className="block text-[#10B981]">Tus decisiones, en tiempo real.</span>
             </h1>
-            <p className="mt-6 max-w-xl text-base leading-relaxed text-blue-100/85 sm:text-lg">
+            <p className="mt-6 max-w-xl text-base leading-relaxed text-[#94A3B8] sm:text-lg">
               MargenVivo reúne inventario, costos, compras, ventas y alertas en una sola plataforma pensada para la
               realidad tributaria y financiera de Costa Rica.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link
                 to="/login"
-                className="inline-flex items-center gap-2 rounded-lg bg-[#059669] px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-emerald-950/40 transition-colors hover:bg-emerald-700 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                className="inline-flex items-center gap-2 rounded-lg bg-[#10B981] px-6 py-3 text-sm font-semibold text-[#090E1A] shadow-lg shadow-emerald-950/40 transition-colors hover:bg-emerald-400"
               >
                 Ir al panel
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
               <a
                 href="#capacidades"
-                className="inline-flex items-center rounded-lg border border-blue-300/30 bg-white/5 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/10 dark:border-slate-600 dark:bg-slate-900/40 dark:hover:bg-slate-800/60"
+                className="inline-flex items-center rounded-lg border border-slate-700 bg-[#1E293B] px-6 py-3 text-sm font-semibold text-[#F8FAFC] transition-colors hover:bg-slate-700"
               >
                 Ver capacidades
               </a>
             </div>
-            <dl className="mt-10 grid max-w-lg grid-cols-3 gap-4 border-t border-white/15 pt-6 dark:border-slate-700">
+            <dl className="mt-10 grid max-w-lg grid-cols-3 gap-4 border-t border-slate-800 pt-6">
               {[
                 ['CPP', 'siempre actualizado'],
                 ['CRC / USD', 'tipo de cambio del día'],
                 ['Ley 8968', 'gobernanza de datos'],
               ].map(([valor, etiqueta]) => (
                 <div key={valor}>
-                  <dt className="text-sm font-bold text-white">{valor}</dt>
-                  <dd className="mt-0.5 text-xs text-blue-200/75 dark:text-slate-300">{etiqueta}</dd>
+                  <dt className="text-sm font-bold text-[#F8FAFC]">{valor}</dt>
+                  <dd className="mt-0.5 text-xs text-[#94A3B8]">{etiqueta}</dd>
                 </div>
               ))}
             </dl>

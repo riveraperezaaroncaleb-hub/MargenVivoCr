@@ -16,7 +16,7 @@ export default function PublicNavbar() {
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-white/10 bg-[#081529]/95 backdrop-blur-md dark:border-slate-800 dark:bg-[#07111F]/95">
+    <header className="sticky top-0 z-30 border-b border-slate-800/90 bg-[#090E1A]/95 backdrop-blur-md">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-3.5 sm:px-8">
         <Link to="/" aria-label="MargenVivo Inicio">
           <MargenVivoLogo size={36} showWordmark />
@@ -30,7 +30,7 @@ export default function PublicNavbar() {
               end={item.to === '/'}
               className={({ isActive }) =>
                 `text-sm font-medium transition-colors ${
-                  isActive ? 'text-emerald-300 font-semibold' : 'text-blue-100/80 hover:text-white'
+                  isActive ? 'text-[#10B981] font-semibold' : 'text-[#94A3B8] hover:text-[#F8FAFC]'
                 }`
               }
             >
@@ -40,16 +40,16 @@ export default function PublicNavbar() {
         </nav>
 
         <div className="hidden lg:flex items-center gap-2.5">
-          <ThemeToggle className="border-white/20 bg-white/10 text-white hover:bg-white/20" />
+          <ThemeToggle className="border-slate-700 bg-[#1E293B] text-[#F8FAFC] hover:bg-slate-700" />
           <Link
             to="/register"
-            className="rounded-lg border border-blue-400/30 bg-white/5 px-3.5 py-2 text-sm font-semibold text-blue-100 hover:bg-white/10 transition-colors"
+            className="rounded-lg border border-slate-700 bg-[#1E293B] px-3.5 py-2 text-sm font-semibold text-[#F8FAFC] hover:bg-slate-700 transition-colors"
           >
             Solicitar acceso
           </Link>
           <Link
             to="/login"
-            className="inline-flex items-center gap-2 rounded-lg bg-[#059669] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-emerald-700"
+            className="inline-flex items-center gap-2 rounded-lg bg-[#10B981] px-4 py-2 text-sm font-semibold text-[#090E1A] transition-colors hover:bg-emerald-400"
           >
             Ingresar
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
