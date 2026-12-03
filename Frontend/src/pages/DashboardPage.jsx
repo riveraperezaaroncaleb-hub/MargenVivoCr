@@ -2,7 +2,16 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Bot, CheckCircle2, FileCheck2, Package, ShieldCheck, ShoppingCart, TrendingUp, User } from 'lucide-react';
-import { getAlertas, getCompras, getGastos, getItems, getVentas, resolverAlerta } from '../api/finanzasService';
+import {
+  getAlertas,
+  getCompras,
+  getEmpresaConfig,
+  getGastos,
+  getItems,
+  getMovimientosInventario,
+  getVentas,
+  resolverAlerta,
+} from '../api/finanzasService';
 import axiosClient from '../api/axiosClient';
 import { useAuth } from '../context/useAuth';
 import { formatCurrency, formatNumber } from '../utils/formatters';
@@ -10,6 +19,7 @@ import AlertaBadge from '../components/shared/AlertaBadge';
 import DashboardCharts from '../components/shared/DashboardCharts';
 import ImpactSimulatorCard from '../components/shared/ImpactSimulatorCard';
 import MercadoGlobalWidget from '../components/shared/MercadoGlobalWidget';
+import MovimientosImpactoPanel from '../components/shared/MovimientosImpactoPanel';
 
 const ROLES_VISTA = ['Administrador', 'Colaborador', 'Auditor', 'Cliente'];
 
@@ -23,12 +33,15 @@ export default function DashboardPage() {
   const [compras, setCompras] = useState([]);
   const [gastos, setGastos] = useState([]);
   const [alertas, setAlertas] = useState([]);
+  const [movimientos, setMovimientos] = useState([]);
+  const [empresaConfig, setEmpresaConfig] = useState(null);
   const [auditoriaEventos, setAuditoriaEventos] = useState([]);
   const [iaBitacora, setIaBitacora] = useState([]);
   const [justificaciones, setJustificaciones] = useState({});
   const [ragConsulta, setRagConsulta] = useState('');
   const [ragRespuesta, setRagRespuesta] = useState('');
   const [loading, setLoading] = useState(true);
+  const [errorCarga, setErrorCarga] = useState('');
 
   useEffect(() => {
     setVistaRol(rolReal);
@@ -36,16 +49,19 @@ export default function DashboardPage() {
 
   const cargar = useCallback(async () => {
     setLoading(true);
+    setErrorCarga('');
     try {
       const esInterno = ['Administrador', 'Colaborador', 'Auditor'].includes(rolReal);
       const esAuditorOAdmin = ['Administrador', 'Auditor'].includes(rolReal);
 
-      const [itemsData, ventasData, comprasData, gastosData, alertasData, bitacoraRes, iaRes] = await Promise.all([
+      const [itemsData, ventasData, comprasData, gastosData, alertasData, movimientosData, empresaData, bitacoraRes, iaRes] = await Promise.all([
         esInterno ? getItems().catch(() => []) : Promise.resolve([]),
         esInterno ? getVentas().catch(() => []) : Promise.resolve([]),
         esInterno ? getCompras().catch(() => []) : Promise.resolve([]),
         esInterno ? getGastos().catch(() => []) : Promise.resolve([]),
         esInterno ? getAlertas('ABIERTA').catch(() => []) : Promise.resolve([]),
+        esInterno ? getMovimientosInventario().catch(() => []) : Promise.resolve([]),
+        esInterno ? getEmpresaConfig().catch(() => null) : Promise.resolve(null),
         esAuditorOAdmin ? axiosClient.get('/bitacora-accesos').then((r) => r.data || []).catch(() => []) : Promise.resolve([]),
         esAuditorOAdmin ? axiosClient.get('/agentes-ia/bitacora?limite=10').then((r) => r.data || []).catch(() => []) : Promise.resolve([]),
       ]);
@@ -54,8 +70,12 @@ export default function DashboardPage() {
       setCompras(comprasData);
       setGastos(gastosData);
       setAlertas(alertasData);
+      setMovimientos(movimientosData);
+      setEmpresaConfig(empresaData);
       setAuditoriaEventos(Array.isArray(bitacoraRes) ? bitacoraRes.slice(0, 8) : []);
       setIaBitacora(Array.isArray(iaRes) ? iaRes.slice(0, 8) : []);
+    } catch {
+      setErrorCarga('No fue posible sincronizar los datos del dashboard.');
     } finally {
       setLoading(false);
     }
@@ -286,6 +306,23 @@ export default function DashboardPage() {
             alertas={alertas}
             tcVenta={bccr?.venta ?? null}
           />
+          <MovimientosImpactoPanel
+            movimientos={movimientos}
+            ventas={ventas}
+            compras={compras}
+            gastos={gastos}
+            alertas={alertas}
+            umbralMargen={Number(empresaConfig?.umbral_alerta_margen ?? 15)}
+            tcVenta={bccr?.venta ?? null}
+          />
+          {errorCarga && (
+            <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800 flex items-center justify-between">
+              <span>{errorCarga}</span>
+              <button type="button" onClick={cargar} className="font-semibold underline cursor-pointer">
+                Reintentar
+              </button>
+            </div>
+          )}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white rounded-xl border border-blue-100 border-t-4 border-t-blue-700 p-5 shadow-2xs dark:bg-slate-900 dark:border-slate-800 dark:border-t-blue-400">
           <p className="text-xs font-semibold text-blue-900/70 uppercase dark:text-slate-400">Ventas Totales</p>

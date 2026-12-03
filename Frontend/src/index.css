@@ -3,14 +3,36 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
+  :root {
+    --mv-bg: #F8FAFC;
+    --mv-surface: #FFFFFF;
+    --mv-surface-elevated: #F1F5F9;
+    --mv-primary: #10B981;
+    --mv-accent: #38BDF8;
+    --mv-warning: #F59E0B;
+    --mv-text: #0F172A;
+    --mv-text-muted: #475569;
+  }
+
+  html.dark {
+    --mv-bg: #090E1A;
+    --mv-surface: #111827;
+    --mv-surface-elevated: #1E293B;
+    --mv-primary: #10B981;
+    --mv-accent: #38BDF8;
+    --mv-warning: #F59E0B;
+    --mv-text: #F8FAFC;
+    --mv-text-muted: #94A3B8;
+  }
+
   html {
-    background-color: var(--mv-bg, #F1F5F9);
+    background-color: var(--mv-bg, #090E1A);
   }
 
   body {
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    background-color: var(--mv-bg, #F1F5F9);
-    color: var(--mv-text, #0F172A);
+    background-color: var(--mv-bg, #090E1A);
+    color: var(--mv-text, #F8FAFC);
     -webkit-font-smoothing: antialiased;
     transition: background-color 0.2s ease, color 0.2s ease;
   }
@@ -20,9 +42,30 @@
   }
 
   :focus-visible {
-    outline: 3px solid #2563EB;
+    outline: 3px solid #38BDF8;
     outline-offset: 2px;
   }
+}
+
+html.dark .bg-\[\#0F294A\] {
+  background-color: #1E293B !important;
+  border-bottom: 1px solid #334155;
+}
+
+html.dark .bg-slate-950 {
+  background-color: #090E1A !important;
+}
+
+html.dark .bg-slate-900 {
+  background-color: #111827 !important;
+}
+
+html.dark .text-slate-400 {
+  color: #94A3B8 !important;
+}
+
+html.dark .text-slate-100 {
+  color: #F8FAFC !important;
 }
 
 .tabular-nums {

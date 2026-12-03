@@ -4,16 +4,16 @@ import MargenVivoLogo from '../shared/MargenVivoLogo';
 
 export default function Footer() {
   return (
-    <footer className="bg-[#081529] text-slate-200 border-t border-blue-900/60">
+    <footer className="bg-[#090E1A] text-[#F8FAFC] border-t border-slate-800">
       <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
         {/* Marca */}
         <div className="space-y-3">
           <MargenVivoLogo size={32} showWordmark />
-          <p className="text-xs leading-relaxed text-blue-100/75">
+          <p className="text-xs leading-relaxed text-[#94A3B8]">
             Plataforma costarricense de inteligencia financiera, inventario por Costo Promedio Ponderado (CPP) y
             automatización con IA para PyMEs.
           </p>
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-900/60 border border-blue-700/50 text-[11px] font-semibold text-emerald-300">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#1E293B] border border-slate-700 text-[11px] font-semibold text-[#10B981]">
             <ShieldCheck className="w-3.5 h-3.5" />
             Cumplimiento Ley N.º 8968 · CR
           </div>
@@ -21,8 +21,8 @@ export default function Footer() {
 
         {/* Plataforma */}
         <div>
-          <h3 className="text-xs font-bold uppercase tracking-wider text-blue-300 mb-3">Plataforma</h3>
-          <ul className="space-y-2 text-xs text-blue-100/80">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-[#38BDF8] mb-3">Plataforma</h3>
+          <ul className="space-y-2 text-xs text-[#94A3B8]">
             <li>
               <Link to="/nosotros" className="hover:text-white transition-colors">
                 Sobre la empresa e IA

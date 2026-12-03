@@ -86,3 +86,48 @@ exports.crear = async (req, res) => {
     return handleSequelizeError(res, err);
   }
 };
+
+exports.actualizar = async (req, res) => {
+  try {
+    const doc = await DocumentoRag.findOne({
+      where: { id_documento: req.params.id, id_empresa: req.user.id_empresa },
+    });
+    if (!doc) return res.status(404).json({ error: 'Documento no encontrado' });
+
+    const { titulo, categoria_doc, rol_minimo_acceso, contenido_texto, fuente_referencia, activo } = req.body;
+    if (rol_minimo_acceso !== undefined) {
+      if (!(rol_minimo_acceso in JERARQUIA_ROLES)) {
+        return res.status(400).json({ error: 'rol_minimo_acceso inválido' });
+      }
+      if (JERARQUIA_ROLES[rol_minimo_acceso] > nivelUsuario(req)) {
+        return res.status(403).json({ error: 'No puede asignar un nivel de acceso superior al suyo' });
+      }
+    }
+
+    await doc.update({
+      titulo: titulo !== undefined ? String(titulo).trim() : doc.titulo,
+      categoria_doc: categoria_doc !== undefined ? categoria_doc : doc.categoria_doc,
+      rol_minimo_acceso: rol_minimo_acceso !== undefined ? rol_minimo_acceso : doc.rol_minimo_acceso,
+      contenido_texto: contenido_texto !== undefined ? String(contenido_texto) : doc.contenido_texto,
+      fuente_referencia: fuente_referencia !== undefined ? fuente_referencia : doc.fuente_referencia,
+      activo: activo !== undefined ? Boolean(activo) : doc.activo,
+    });
+    return res.status(200).json(doc);
+  } catch (err) {
+    return handleSequelizeError(res, err);
+  }
+};
+
+exports.eliminar = async (req, res) => {
+  try {
+    const doc = await DocumentoRag.findOne({
+      where: { id_documento: req.params.id, id_empresa: req.user.id_empresa },
+    });
+    if (!doc) return res.status(404).json({ error: 'Documento no encontrado' });
+
+    await doc.destroy();
+    return res.status(200).json({ message: 'Documento eliminado correctamente' });
+  } catch (err) {
+    return handleSequelizeError(res, err);
+  }
+};

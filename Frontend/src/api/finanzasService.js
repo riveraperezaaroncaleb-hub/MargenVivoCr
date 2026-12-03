@@ -15,82 +15,99 @@ function normalizeItem(it) {
   };
 }
 
-export async function getItems() {
-  try {
-    const { data } = await axiosClient.get('/items');
-    return unwrapList(data).map(normalizeItem);
-  } catch (err) {
-    if (err.response?.status === 404) {
-      const { data } = await axiosClient.get('/catalogo/items');
-      return unwrapList(data).map(normalizeItem);
-    }
-    throw err;
-  }
+export function extractApiError(err, fallback = 'Ocurrió un error al procesar la solicitud') {
+  return err?.response?.data?.error || err?.response?.data?.message || err?.message || fallback;
+}
+
+export async function getItems(params = {}) {
+  const query = new URLSearchParams();
+  if (params.sortBy) query.set('sortBy', params.sortBy);
+  if (params.order) query.set('order', params.order);
+  if (params.activo !== undefined) query.set('activo', String(params.activo));
+  const qs = query.toString() ? `?${query.toString()}` : '';
+  const { data } = await axiosClient.get(`/catalogo/items${qs}`);
+  return unwrapList(data).map(normalizeItem);
+}
+
+export async function createItem(payload) {
+  const { data } = await axiosClient.post('/catalogo/items', payload);
+  return normalizeItem(data?.data || data);
+}
+
+export async function updateItem(id, payload) {
+  const { data } = await axiosClient.put(`/catalogo/items/${id}`, payload);
+  return normalizeItem(data?.data || data);
+}
+
+export async function deleteItem(id) {
+  const { data } = await axiosClient.delete(`/catalogo/items/${id}`);
+  return data;
+}
+
+export async function getMovimientosInventario() {
+  const { data } = await axiosClient.get('/catalogo/movimientos');
+  return unwrapList(data);
+}
+
+export async function crearAjusteInventario(payload) {
+  const { data } = await axiosClient.post('/catalogo/ajustes', payload);
+  return data;
 }
 
 export async function getCategoriasOperativas() {
-  try {
-    const { data } = await axiosClient.get('/categorias-operativas');
-    return unwrapList(data).map((c) => ({ ...c, id: c.id ?? c.id_categoria }));
-  } catch (err) {
-    if (err.response?.status === 404) {
-      const { data } = await axiosClient.get('/catalogo/categorias');
-      return unwrapList(data).map((c) => ({ ...c, id: c.id ?? c.id_categoria }));
-    }
-    throw err;
-  }
+  const { data } = await axiosClient.get('/catalogo/categorias');
+  return unwrapList(data).map((c) => ({ ...c, id: c.id ?? c.id_categoria }));
+}
+
+export async function createCategoriaOperativa(payload) {
+  const { data } = await axiosClient.post('/catalogo/categorias', payload);
+  return { ...data, id: data?.id ?? data?.id_categoria };
+}
+
+export async function updateCategoriaOperativa(id, payload) {
+  const { data } = await axiosClient.put(`/catalogo/categorias/${id}`, payload);
+  return { ...data, id: data?.id ?? data?.id_categoria };
+}
+
+export async function deleteCategoriaOperativa(id) {
+  const { data } = await axiosClient.delete(`/catalogo/categorias/${id}`);
+  return data;
 }
 
 export async function getProveedores() {
-  try {
-    const { data } = await axiosClient.get('/proveedores');
-    return unwrapList(data).map((p) => ({ ...p, id: p.id ?? p.id_tercero }));
-  } catch (err) {
-    if (err.response?.status === 404) {
-      const { data } = await axiosClient.get('/terceros?tipo_tercero=PROVEEDOR');
-      return unwrapList(data).map((p) => ({ ...p, id: p.id ?? p.id_tercero }));
-    }
-    throw err;
-  }
+  const { data } = await axiosClient.get('/terceros?tipo_tercero=PROVEEDOR');
+  return unwrapList(data).map((p) => ({ ...p, id: p.id ?? p.id_tercero }));
 }
 
 export async function createProveedor(payload) {
-  try {
-    const { data } = await axiosClient.post('/proveedores', payload);
-    return data?.data || data;
-  } catch (err) {
-    if (err.response?.status === 404) {
-      const { data } = await axiosClient.post('/terceros', { ...payload, tipo_tercero: 'PROVEEDOR' });
-      return data?.data || data;
-    }
-    throw err;
-  }
+  const { data } = await axiosClient.post('/terceros', { ...payload, tipo_tercero: 'PROVEEDOR' });
+  return data?.data || data;
 }
 
 export async function getClientes() {
-  try {
-    const { data } = await axiosClient.get('/clientes');
-    return unwrapList(data).map((c) => ({ ...c, id: c.id ?? c.id_tercero }));
-  } catch (err) {
-    if (err.response?.status === 404) {
-      const { data } = await axiosClient.get('/terceros?tipo_tercero=CLIENTE');
-      return unwrapList(data).map((c) => ({ ...c, id: c.id ?? c.id_tercero }));
-    }
-    throw err;
-  }
+  const { data } = await axiosClient.get('/terceros?tipo_tercero=CLIENTE');
+  return unwrapList(data).map((c) => ({ ...c, id: c.id ?? c.id_tercero }));
 }
 
 export async function createCliente(payload) {
-  try {
-    const { data } = await axiosClient.post('/clientes', payload);
-    return data?.data || data;
-  } catch (err) {
-    if (err.response?.status === 404) {
-      const { data } = await axiosClient.post('/terceros', { ...payload, tipo_tercero: 'CLIENTE' });
-      return data?.data || data;
-    }
-    throw err;
-  }
+  const { data } = await axiosClient.post('/terceros', { ...payload, tipo_tercero: 'CLIENTE' });
+  return data?.data || data;
+}
+
+export async function updateTercero(id, payload) {
+  const { data } = await axiosClient.put(`/terceros/${id}`, payload);
+  return data?.data || data;
+}
+
+export async function deleteTercero(id) {
+  const { data } = await axiosClient.delete(`/terceros/${id}`);
+  return data;
+}
+
+export async function getEmpresaConfig() {
+  const { data } = await axiosClient.get('/empresas');
+  const lista = unwrapList(data);
+  return lista[0] || null;
 }
 
 export async function getCompras() {

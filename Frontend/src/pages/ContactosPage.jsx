@@ -1,12 +1,28 @@
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
-import { createCliente, createProveedor, getClientes, getProveedores } from '../api/finanzasService';
+import { Pencil, Trash2 } from 'lucide-react';
+import {
+  createCliente,
+  createProveedor,
+  deleteTercero,
+  extractApiError,
+  getClientes,
+  getProveedores,
+  updateTercero,
+} from '../api/finanzasService';
+import { useAuth } from '../context/useAuth';
 import HaciendaLookupInput from '../components/shared/HaciendaLookupInput';
 
 export default function ContactosPage() {
+  const { user } = useAuth();
+  const puedeEscribir = ['Administrador', 'Colaborador'].includes(user?.rol);
+  const puedeEliminar = user?.rol === 'Administrador';
   const [proveedores, setProveedores] = useState([]);
   const [clientes, setClientes] = useState([]);
   const [tipo, setTipo] = useState('PROVEEDOR');
+  const [editingId, setEditingId] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [errorCarga, setErrorCarga] = useState('');
   const [form, setForm] = useState({
     identificacion: '',
     nombre_legal: '',
@@ -18,9 +34,31 @@ export default function ContactosPage() {
   });
   const [submitting, setSubmitting] = useState(false);
 
-  const cargar = () => {
-    getProveedores().then(setProveedores).catch(() => {});
-    getClientes().then(setClientes).catch(() => {});
+  const limpiarForm = () => {
+    setEditingId(null);
+    setForm({
+      identificacion: '',
+      nombre_legal: '',
+      estado_tributario: '',
+      actividad_hacienda: '',
+      correo: '',
+      telefono: '',
+      validado_hacienda: false,
+    });
+  };
+
+  const cargar = async () => {
+    setLoading(true);
+    setErrorCarga('');
+    try {
+      const [provs, clis] = await Promise.all([getProveedores(), getClientes()]);
+      setProveedores(provs);
+      setClientes(clis);
+    } catch (err) {
+      setErrorCarga(extractApiError(err, 'No se pudieron cargar los contactos.'));
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -47,26 +85,47 @@ export default function ContactosPage() {
     setSubmitting(true);
     try {
       const payload = { ...form, consultar_hacienda: false };
-      if (tipo === 'PROVEEDOR') {
+      if (editingId) {
+        await updateTercero(editingId, payload);
+        toast.success('Contacto actualizado correctamente');
+      } else if (tipo === 'PROVEEDOR') {
         await createProveedor(payload);
+        toast.success('Proveedor guardado correctamente');
       } else {
         await createCliente(payload);
+        toast.success('Cliente guardado correctamente');
       }
-      toast.success(`${tipo === 'PROVEEDOR' ? 'Proveedor' : 'Cliente'} guardado correctamente`);
-      setForm({
-        identificacion: '',
-        nombre_legal: '',
-        estado_tributario: '',
-        actividad_hacienda: '',
-        correo: '',
-        telefono: '',
-        validado_hacienda: false,
-      });
+      limpiarForm();
       cargar();
-    } catch {
-      toast.error('No se pudo guardar el contacto');
+    } catch (err) {
+      toast.error(extractApiError(err, 'No se pudo guardar el contacto'));
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleEditar = (t) => {
+    setEditingId(t.id);
+    setForm({
+      identificacion: t.identificacion || '',
+      nombre_legal: t.nombre_legal || '',
+      estado_tributario: t.estado_tributario || '',
+      actividad_hacienda: t.actividad_hacienda || '',
+      correo: t.correo || '',
+      telefono: t.telefono || '',
+      validado_hacienda: Boolean(t.validado_hacienda),
+    });
+  };
+
+  const handleEliminar = async (t) => {
+    if (!window.confirm(`¿Eliminar a "${t.nombre_legal}"?`)) return;
+    try {
+      await deleteTercero(t.id);
+      toast.success('Contacto eliminado correctamente');
+      if (editingId === t.id) limpiarForm();
+      cargar();
+    } catch (err) {
+      toast.error(extractApiError(err, 'No se pudo eliminar el contacto'));
     }
   };
 
@@ -143,14 +202,32 @@ export default function ContactosPage() {
           />
         </div>
 
-        <button
-          type="submit"
-          disabled={submitting}
-          className="px-4 py-2 rounded-lg bg-blue-700 dark:bg-blue-600 hover:bg-blue-800 dark:hover:bg-blue-500 text-white text-sm font-semibold cursor-pointer disabled:opacity-50"
-        >
-          {submitting ? 'Guardando...' : `Guardar ${tipo === 'PROVEEDOR' ? 'Proveedor' : 'Cliente'}`}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="submit"
+            disabled={submitting || !puedeEscribir}
+            className="px-4 py-2 rounded-lg bg-blue-700 dark:bg-blue-600 hover:bg-blue-800 dark:hover:bg-blue-500 text-white text-sm font-semibold cursor-pointer disabled:opacity-50"
+          >
+            {submitting ? 'Guardando...' : editingId ? 'Actualizar Contacto' : `Guardar ${tipo === 'PROVEEDOR' ? 'Proveedor' : 'Cliente'}`}
+          </button>
+          {editingId && (
+            <button
+              type="button"
+              onClick={limpiarForm}
+              className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-semibold cursor-pointer"
+            >
+              Cancelar edición
+            </button>
+          )}
+        </div>
       </form>
+
+      {errorCarga && (
+        <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800 flex items-center justify-between">
+          <span>{errorCarga}</span>
+          <button type="button" onClick={cargar} className="font-semibold underline cursor-pointer">Reintentar</button>
+        </div>
+      )}
 
       <div className="bg-white dark:bg-slate-900 rounded-xl border border-blue-100 dark:border-slate-700 overflow-hidden shadow-2xs dark:shadow-none">
         <div className="bg-[#0F294A] dark:bg-slate-800 text-white px-5 py-3">
@@ -165,28 +242,61 @@ export default function ContactosPage() {
                 <th scope="col" className="py-2 pr-4">Identificación</th>
                 <th scope="col" className="py-2 pr-4">Nombre Legal</th>
                 <th scope="col" className="py-2 pr-4">Estado Tributario</th>
-                <th scope="col" className="py-2">Validación</th>
+                <th scope="col" className="py-2 pr-4">Validación</th>
+                <th scope="col" className="py-2 text-right">Acciones</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {listaActual.map((t) => (
-                <tr key={t.id}>
-                  <td className="py-2 pr-4 font-mono text-xs">{t.identificacion}</td>
-                  <td className="py-2 pr-4 font-medium">{t.nombre_legal}</td>
-                  <td className="py-2 pr-4">{t.estado_tributario || 'Manual'}</td>
-                  <td className="py-2">
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
-                        t.validado_hacienda
-                          ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'
-                          : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
-                      }`}
-                    >
-                      {t.validado_hacienda ? 'Hacienda OK' : 'Manual'}
-                    </span>
-                  </td>
+              {loading ? (
+                <tr>
+                  <td colSpan={5} className="py-6 text-center text-xs text-slate-500">Cargando directorio...</td>
                 </tr>
-              ))}
+              ) : listaActual.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="py-6 text-center text-xs text-slate-500">No hay registros en esta categoría.</td>
+                </tr>
+              ) : (
+                listaActual.map((t) => (
+                  <tr key={t.id}>
+                    <td className="py-2 pr-4 font-mono text-xs">{t.identificacion}</td>
+                    <td className="py-2 pr-4 font-medium">{t.nombre_legal}</td>
+                    <td className="py-2 pr-4">{t.estado_tributario || 'Manual'}</td>
+                    <td className="py-2 pr-4">
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+                          t.validado_hacienda
+                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'
+                            : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                        }`}
+                      >
+                        {t.validado_hacienda ? 'Hacienda OK' : 'Manual'}
+                      </span>
+                    </td>
+                    <td className="py-2 text-right space-x-2">
+                      {puedeEscribir && (
+                        <button
+                          type="button"
+                          onClick={() => handleEditar(t)}
+                          title="Editar contacto"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded border border-slate-300 dark:border-slate-700 text-xs hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                        >
+                          <Pencil className="w-3 h-3" /> Editar
+                        </button>
+                      )}
+                      {puedeEliminar && (
+                        <button
+                          type="button"
+                          onClick={() => handleEliminar(t)}
+                          title="Eliminar contacto"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded border border-rose-300 text-rose-700 dark:border-rose-800 dark:text-rose-300 text-xs hover:bg-rose-50 dark:hover:bg-rose-950 cursor-pointer"
+                        >
+                          <Trash2 className="w-3 h-3" /> Eliminar
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>

@@ -20,16 +20,17 @@ export default function AnimatedOrbsBackground({ variant = 'dark' }) {
     resize();
     window.addEventListener('resize', resize);
 
-    const count = variant === 'dark' ? 42 : 26;
-    const maxDist = variant === 'dark' ? 145 : 130;
+    const count = variant === 'dark' ? 18 : 12;
+    const maxDist = variant === 'dark' ? 125 : 110;
 
-    const orbs = Array.from({ length: count }, () => ({
+    const orbs = Array.from({ length: count }, (_, idx) => ({
       x: Math.random() * canvas.width,
       y: Math.random() * canvas.height,
-      r: variant === 'dark' ? 3 + Math.random() * 4.5 : 3 + Math.random() * 4,
-      vx: (Math.random() - 0.5) * 0.75,
-      vy: (Math.random() - 0.5) * 0.75,
-      alpha: variant === 'dark' ? 0.55 + Math.random() * 0.35 : 0.35 + Math.random() * 0.25,
+      r: 1.5 + Math.random() * 2,
+      vx: (Math.random() - 0.5) * 0.4,
+      vy: (Math.random() - 0.5) * 0.4,
+      alpha: variant === 'dark' ? 0.14 + Math.random() * 0.14 : 0.1 + Math.random() * 0.1,
+      esEsmeralda: idx % 3 === 0,
     }));
 
     const draw = () => {
@@ -45,7 +46,7 @@ export default function AnimatedOrbsBackground({ variant = 'dark' }) {
         }
       }
 
-      // Líneas doradas conectando nodos cercanos
+      // Líneas analíticas sutiles (#38BDF8) con bajo ruido visual
       for (let i = 0; i < orbs.length; i += 1) {
         for (let j = i + 1; j < orbs.length; j += 1) {
           const dx = orbs[i].x - orbs[j].x;
@@ -53,29 +54,25 @@ export default function AnimatedOrbsBackground({ variant = 'dark' }) {
           const dist = Math.hypot(dx, dy);
 
           if (dist < maxDist) {
-            const lineAlpha = (1 - dist / maxDist) * (variant === 'dark' ? 0.42 : 0.24);
+            const lineAlpha = (1 - dist / maxDist) * (variant === 'dark' ? 0.14 : 0.08);
             ctx.beginPath();
             ctx.moveTo(orbs[i].x, orbs[i].y);
             ctx.lineTo(orbs[j].x, orbs[j].y);
-            ctx.strokeStyle = `rgba(251, 191, 36, ${lineAlpha})`;
-            ctx.lineWidth = 1;
+            ctx.strokeStyle = `rgba(56, 189, 248, ${lineAlpha})`;
+            ctx.lineWidth = 0.8;
             ctx.stroke();
           }
         }
       }
 
-      // Bolitas doradas con brillo sutil
+      // Nodos discretos en cian (#38BDF8) y esmeralda (#10B981)
       for (const orb of orbs) {
         ctx.beginPath();
         ctx.arc(orb.x, orb.y, orb.r, 0, Math.PI * 2);
-        ctx.fillStyle =
-          variant === 'dark'
-            ? `rgba(251, 191, 36, ${orb.alpha})`
-            : `rgba(217, 119, 6, ${orb.alpha})`;
-        ctx.shadowColor = 'rgba(245, 158, 11, 0.55)';
-        ctx.shadowBlur = variant === 'dark' ? 10 : 4;
+        ctx.fillStyle = orb.esEsmeralda
+          ? `rgba(16, 185, 129, ${orb.alpha})`
+          : `rgba(56, 189, 248, ${orb.alpha})`;
         ctx.fill();
-        ctx.shadowBlur = 0;
       }
 
       if (!prefersReduced) {

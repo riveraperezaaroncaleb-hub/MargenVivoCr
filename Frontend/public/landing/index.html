@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="es-CR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0F294A">
+  <meta name="description" content="MargenVivo CR: facturación, inventario, costos y reportes para PyMEs en Costa Rica. Controla tu margen real y cumple con la Ley N.º 8968.">
+  <title>MargenVivo CR — Finanzas y operación clara para tu PyME</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/layout.css">
+  <link rel="stylesheet" href="styles/components.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#contenido-principal">Saltar al contenido principal</a>
+
+  <aside id="consent-banner" class="consent-banner" aria-label="Aviso de privacidad y cookies">
+    <div class="container consent-banner__inner">
+      <p>Usamos cookies esenciales y analíticas anónimas para mejorar tu experiencia. Tu información se trata conforme a la Ley N.º 8968.</p>
+      <div class="consent-banner__actions">
+        <button type="button" class="btn btn--ghost" data-consent="rechazar">Rechazar</button>
+        <button type="button" class="btn btn--primary btn--sm" data-consent="aceptar">Aceptar</button>
+      </div>
+    </div>
+  </aside>
+
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a class="brand" href="#inicio" aria-label="MargenVivo CR, ir al inicio">
+        <svg class="brand__mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <rect width="32" height="32" rx="9" fill="#0F294A"/>
+          <path d="M8 21V11m0 10h16M12 18l4-5 3 3 4-6" stroke="#F59E0B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="brand__name">MargenVivo <span class="brand__country">CR</span></span>
+      </a>
+
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-label="Abrir menú de navegación" aria-expanded="false" aria-controls="primary-nav">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M4 7h16M4 12h16M4 17h16"/>
+        </svg>
+      </button>
+
+      <nav id="primary-nav" class="primary-nav" aria-label="Navegación principal">
+        <a href="#funciones">Funciones</a>
+        <a href="#beneficios">Beneficios</a>
+        <a href="#planes">Planes</a>
+        <a href="#faq">FAQ</a>
+        <a class="nav-mobile-login" href="/login">Iniciar sesión</a>
+      </nav>
+
+      <div class="header-actions">
+        <a class="btn btn--ghost" href="/login">Iniciar sesión</a>
+        <a class="btn btn--primary" href="#prueba">Probar gratis</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="contenido-principal">
+    <section class="section hero" id="inicio" aria-labelledby="hero-title">
+      <div class="container hero__grid">
+        <div class="hero__copy">
+          <p class="badge">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3l7 3v6c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/>
+            </svg>
+            Hecho para PyMEs en Costa Rica · Ley N.º 8968
+          </p>
+          <h1 id="hero-title">Deja de adivinar cuánto gana tu negocio.</h1>
+          <p class="hero__lead">Ventas, inventario, gastos y tipo de cambio del BCCR en un solo lugar. Mira el margen real de cada producto y toma decisiones el mismo día.</p>
+          <div class="hero__actions">
+            <a class="btn btn--primary btn--lg" href="#prueba">Probar gratis 14 días</a>
+            <a class="btn btn--secondary btn--lg" href="#prueba">Agendar una demo</a>
+          </div>
+          <p class="hero__micro">Sin tarjeta de crédito · Configuración en menos de 10 minutos · Datos alojados en la región</p>
+        </div>
+
+        <figure class="hero__visual" aria-label="Vista previa del panel de control de MargenVivo CR">
+          <div class="mock-window">
+            <div class="mock-window__bar" aria-hidden="true"><span></span><span></span><span></span><small>margenvivo.cr / dashboard</small></div>
+            <div class="mock-window__body">
+              <aside class="mock-sidebar" aria-hidden="true">
+                <span class="mock-sidebar__logo">MV</span>
+                <span class="is-current">Resumen</span>
+                <span>Ventas</span>
+                <span>Inventario</span>
+                <span>Gastos</span>
+                <span>Reportes</span>
+              </aside>
+              <div class="mock-dashboard">
+                <div class="mock-dashboard__head">
+                  <div><small>Hoy, 3 de diciembre</small><strong>Buenos días, Ana</strong></div>
+                  <span class="mock-pill">Todo al día</span>
+                </div>
+                <div class="mock-stats">
+                  <div class="mock-stat"><small>Ventas del mes</small><strong class="numeric">₡ 8.420.000</strong><span class="mock-trend">+12,4 %</span></div>
+                  <div class="mock-stat"><small>Margen promedio</small><strong class="numeric">31,8 %</strong><span class="mock-trend">+2,1 p.p.</span></div>
+                  <div class="mock-stat"><small>Tipo de cambio BCCR</small><strong class="numeric">₡ 443,07</strong><span>Actualizado hoy</span></div>
+                </div>
+                <div class="mock-table" aria-hidden="true">
+                  <div class="mock-table__row mock-table__row--head"><span>Producto</span><span>Stock</span><span>Margen</span></div>
+                  <div class="mock-table__row"><span>Café molido 1 lb</span><span class="numeric">84 u.</span><span class="numeric">34,2 %</span></div>
+                  <div class="mock-table__row"><span>Aceite vegetal 1 L</span><span class="numeric">12 u.</span><span class="numeric alert">18,6 %</span></div>
+                  <div class="mock-table__row"><span>Azúcar refinada 2 kg</span><span class="numeric">47 u.</span><span class="numeric">29,9 %</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <figcaption class="sr-only">Panel con ventas del mes, margen promedio, tipo de cambio y estado del inventario.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section section--compact" aria-label="Compatibilidad operativa">
+      <div class="container">
+        <ul class="trust-list" role="list">
+          <li><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="9"/></svg><span>Colones y dólares con tasa del BCCR</span></li>
+          <li><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10m5 10V4m5 16v-7m5 7V8"/></svg><span>Reportes listos para contabilidad</span></li>
+          <li><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v12H4z"/><path d="M8 10h8m-8 4h5"/></svg><span>Soporte en español, en Costa Rica</span></li>
+          <li><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg><span>Cifrado y consentimiento Ley N.º 8968</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" id="funciones" aria-labelledby="funciones-title">
+      <div class="container">
+        <header class="section-head">
+          <p class="eyebrow">Todo conectado</p>
+          <h2 id="funciones-title">Lo que tu operación necesita, sin hojas de cálculo</h2>
+          <p class="section-head__lead">Cada módulo comparte la misma información, para que un cambio en una venta se refleje en tu inventario y en tu margen al instante.</p>
+        </header>
+        <ul class="feature-grid" role="list">
+          <li class="feature-card">
+            <span class="feature-card__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7m-7 4h5"/></svg></span>
+            <h3>Ventas y facturación</h3>
+            <p>Registra ventas en colones o dólares, aplica la tasa del día y genera comprobantes sin capturar dos veces.</p>
+            <a class="text-link" href="#prueba">Ver detalle <span aria-hidden="true">→</span></a>
+          </li>
+          <li class="feature-card">
+            <span class="feature-card__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8l8-4 8 4-8 4-8-4z"/><path d="M4 8v8l8 4 8-4V8M12 12v8"/></svg></span>
+            <h3>Inventario y costos</h3>
+            <p>Valora tu stock por costo promedio ponderado y detecta productos con cobertura crítica antes de quedarte sin existencias.</p>
+            <a class="text-link" href="#prueba">Ver detalle <span aria-hidden="true">→</span></a>
+          </li>
+          <li class="feature-card">
+            <span class="feature-card__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16v13H4z"/><path d="M8 7V4h8v3M8 12h8m-8 4h5"/></svg></span>
+            <h3>Gastos y presupuestos</h3>
+            <p>Clasifica gastos por categoría, define umbrales y recibe alertas cuando una partida se sale de control.</p>
+            <a class="text-link" href="#prueba">Ver detalle <span aria-hidden="true">→</span></a>
+          </li>
+          <li class="feature-card">
+            <span class="feature-card__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M6 16l4-5 4 3 4-7"/></svg></span>
+            <h3>Reportes y márgenes</h3>
+            <p>Compara margen por producto, categoría CABYS y sucursal con cifras que puedes llevar directo a tu contador.</p>
+            <a class="text-link" href="#prueba">Ver detalle <span aria-hidden="true">→</span></a>
+          </li>
+          <li class="feature-card">
+            <span class="feature-card__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></span>
+            <h3>Automatización e IA</h3>
+            <p>Ingesta facturas por correo, genera resúmenes diarios y delega análisis repetitivos a agentes con acceso por rol.</p>
+            <a class="text-link" href="#prueba">Ver detalle <span aria-hidden="true">→</span></a>
+          </li>
+          <li class="feature-card">
+            <span class="feature-card__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg></span>
+            <h3>Gobernanza de datos</h3>
+            <p>Consentimiento informado, bitácoras de acceso y baja o anonimización de cuentas conforme a la Ley N.º 8968.</p>
+            <a class="text-link" href="#prueba">Ver detalle <span aria-hidden="true">→</span></a>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section section--tint" id="beneficios" aria-labelledby="beneficios-title">
+      <div class="container">
+        <header class="section-head">
+          <p class="eyebrow">Casos de uso</p>
+          <h2 id="beneficios-title">Elige cómo quieres trabajar hoy</h2>
+          <p class="section-head__lead">Cada vista reúne las pantallas y decisiones de un momento real del negocio. Cambia de pestaña sin recargar.</p>
+        </header>
+
+        <div class="module-switcher">
+          <div class="module-tabs" role="tablist" aria-label="Casos de uso de MargenVivo">
+            <button type="button" id="tab-diario" class="module-tab is-active" role="tab" aria-selected="true" aria-controls="panel-diario" data-tab="diario">Operación diaria</button>
+            <button type="button" id="tab-costos" class="module-tab" role="tab" aria-selected="false" aria-controls="panel-costos" data-tab="costos">Costos y márgenes</button>
+            <button type="button" id="tab-cumplimiento" class="module-tab" role="tab" aria-selected="false" aria-controls="panel-cumplimiento" data-tab="cumplimiento">Reportes y cumplimiento</button>
+          </div>
+
+          <section id="panel-diario" class="module-panel" role="tabpanel" aria-labelledby="tab-diario" data-panel="diario">
+            <div class="module-panel__copy">
+              <h3>De la venta al inventario, en un solo paso</h3>
+              <p>Cuando registras una venta, el sistema descuenta el stock, guarda el costo del momento y actualiza el margen. Tu equipo ve la misma información, sin mensajes de WhatsApp ni revisiones cruzadas.</p>
+              <ul class="check-list" role="list">
+                <li>Ventas bimoneda con tasa del BCCR del día</li>
+                <li>Avisos de stock bajo y cobertura menor a 7 días</li>
+                <li>Turnos de caja y sucursales por empresa</li>
+              </ul>
+              <a class="btn btn--primary" href="#prueba">Probar este flujo</a>
+            </div>
+            <div class="module-panel__visual" aria-hidden="true">
+              <div class="flow-card"><span class="flow-card__step">1</span><span>Venta registrada</span></div>
+              <div class="flow-arrow">↓</div>
+              <div class="flow-card"><span class="flow-card__step">2</span><span>Stock actualizado</span></div>
+              <div class="flow-arrow">↓</div>
+              <div class="flow-card flow-card--accent"><span class="flow-card__step">3</span><span>Margen recalculado</span></div>
+            </div>
+          </section>
+
+          <section id="panel-costos" class="module-panel" role="tabpanel" aria-labelledby="tab-costos" data-panel="costos" hidden>
+            <div class="module-panel__copy">
+              <h3>Sabe qué producto realmente te deja dinero</h3>
+              <p>El costo promedio ponderado y las políticas de margen por CABYS te muestran dónde estás vendiendo por debajo del objetivo, incluso cuando las ventas suben.</p>
+              <ul class="check-list" role="list">
+                <li>CPP recalculado con cada compra</li>
+                <li>Alertas automáticas de margen bajo</li>
+                <li>Comparativo por categoría, sucursal y período</li>
+              </ul>
+              <a class="btn btn--primary" href="#prueba">Ver márgenes</a>
+            </div>
+            <div class="module-panel__visual" aria-hidden="true">
+              <div class="mini-chart">
+                <div class="mini-chart__bars"><i style="--h: 46%"></i><i style="--h: 62%"></i><i style="--h: 54%"></i><i style="--h: 78%"></i><i style="--h: 68%"></i><i style="--h: 88%"></i></div>
+                <p class="numeric">Margen objetivo: 30 %</p>
+              </div>
+            </div>
+          </section>
+
+          <section id="panel-cumplimiento" class="module-panel" role="tabpanel" aria-labelledby="tab-cumplimiento" data-panel="cumplimiento" hidden>
+            <div class="module-panel__copy">
+              <h3>Entrega información, no explicaciones</h3>
+              <p>Reportes descargables, bitácoras de acceso y evidencia de consentimientos te permiten responder a tu contador o auditor sin reconstruir el histórico a mano.</p>
+              <ul class="check-list" role="list">
+                <li>Reportes de ventas, gastos e inventario por rango de fechas</li>
+                <li>Consentimientos con hash probatorio y versión de políticas</li>
+                <li>Solicitudes de baja con retención legal justificada</li>
+              </ul>
+              <a class="btn btn--primary" href="#prueba">Agendar demo</a>
+            </div>
+            <div class="module-panel__visual" aria-hidden="true">
+              <div class="flow-card"><span class="flow-card__step">✓</span><span>Reporte mensual listo</span></div>
+              <div class="flow-card"><span class="flow-card__step">✓</span><span>Bitácora de accesos</span></div>
+              <div class="flow-card flow-card--accent"><span class="flow-card__step">✓</span><span>Consentimiento registrado</span></div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="planes" aria-labelledby="planes-title">
+      <div class="container">
+        <header class="section-head">
+          <p class="eyebrow">Planes claros</p>
+          <h2 id="planes-title">Empieza pequeño. Crece sin migrar.</h2>
+          <p class="section-head__lead">Todos los planes incluyen las funciones principales, actualizaciones y soporte en español. Puedes cambiar de plan cuando tu operación lo pida.</p>
+        </header>
+
+        <div class="plan-grid" role="list">
+          <article class="plan-card" role="listitem" data-plan="inicial">
+            <h3>Inicial</h3>
+            <p class="plan-card__desc">Para negocios que están ordenando su operación.</p>
+            <p class="plan-price numeric"><span class="currency">₡</span>19.000<span class="period">/mes</span></p>
+            <ul class="plan-card__features" role="list">
+              <li>Hasta 2 usuarios</li>
+              <li>Ventas, compras e inventario</li>
+              <li>Tipo de cambio del BCCR</li>
+              <li>Reportes básicos</li>
+            </ul>
+            <button type="button" class="btn btn--secondary btn--block" data-select-plan="Inicial">Elegir Inicial</button>
+          </article>
+
+          <article class="plan-card is-featured" role="listitem" data-plan="profesional">
+            <span class="plan-card__badge">Más elegido</span>
+            <h3>Profesional</h3>
+            <p class="plan-card__desc">Para PyMEs que ya necesitan control de márgenes y equipo.</p>
+            <p class="plan-price numeric"><span class="currency">₡</span>39.000<span class="period">/mes</span></p>
+            <ul class="plan-card__features" role="list">
+              <li>Hasta 8 usuarios y 2 sucursales</li>
+              <li>Costo promedio ponderado y márgenes CABYS</li>
+              <li>Alertas y agentes de IA</li>
+              <li>Soporte prioritario</li>
+            </ul>
+            <button type="button" class="btn btn--primary btn--block" data-select-plan="Profesional">Elegir Profesional</button>
+          </article>
+
+          <article class="plan-card" role="listitem" data-plan="empresa">
+            <h3>Empresa</h3>
+            <p class="plan-card__desc">Para operaciones con varias sucursales y procesos a medida.</p>
+            <p class="plan-price numeric"><span class="currency">₡</span>79.000<span class="period">/mes</span></p>
+            <ul class="plan-card__features" role="list">
+              <li>Usuarios y sucursales ilimitados</li>
+              <li>Workflows n8n y API dedicada</li>
+              <li>Gobernanza y auditoría avanzada</li>
+              <li>Implementación asistida</li>
+            </ul>
+            <button type="button" class="btn btn--secondary btn--block" data-select-plan="Empresa">Elegir Empresa</button>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--tint" id="faq" aria-labelledby="faq-title">
+      <div class="container faq-layout">
+        <header class="section-head">
+          <p class="eyebrow">Preguntas frecuentes</p>
+          <h2 id="faq-title">Antes de dar el paso</h2>
+          <p class="section-head__lead">Si necesitas una respuesta específica para tu empresa, escríbenos y te contestamos en español.</p>
+          <a class="text-link" href="#prueba">Hablar con el equipo <span aria-hidden="true">→</span></a>
+        </header>
+        <div class="faq-list">
+          <details class="faq-item">
+            <summary>¿Cuánto tarda la implementación?</summary>
+            <p>La mayoría de las PyMEs empieza el mismo día: creas la empresa, cargas tu catálogo y registras las primeras ventas. Si vienes de otro sistema, podemos acompañarte en la migración de datos.</p>
+          </details>
+          <details class="faq-item">
+            <summary>¿Qué pasa con mis datos y la Ley N.º 8968?</summary>
+            <p>El registro de consentimientos guarda la versión de las políticas y un hash probatorio. Puedes atender solicitudes de acceso, rectificación y baja; la anonimización conserva solo lo que exige la retención legal y contable.</p>
+          </details>
+          <details class="faq-item">
+            <summary>¿Cómo protegen la información de mi empresa?</summary>
+            <p>Acceso por roles, cifrado de datos personales en reposo, bitácora de acciones y webhooks firmados. Nunca compartimos tus credenciales ni tus datos con otros clientes.</p>
+          </details>
+          <details class="faq-item">
+            <summary>¿Puedo facturar en dólares?</summary>
+            <p>Sí. Cada movimiento guarda la tasa del BCCR aplicada y el monto en colones, para que tus reportes y tu declaración usen la misma referencia.</p>
+          </details>
+          <details class="faq-item">
+            <summary>¿Hay contrato de permanencia?</summary>
+            <p>No. Puedes cambiar de plan o cancelar cuando quieras. Tus datos siguen disponibles para exportación durante el período de retención acordado.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--cta" id="prueba" aria-labelledby="prueba-title">
+      <div class="container cta-card">
+        <div class="cta-card__copy">
+          <p class="eyebrow">Empieza hoy</p>
+          <h2 id="prueba-title">Ve tu margen real en menos de 10 minutos.</h2>
+          <p>Déjanos tus datos y te damos acceso a la prueba guiada. Sin tarjeta, sin llamadas de ventas insistentes y sin cambiar tus herramientas actuales de un día para otro.</p>
+          <ul class="check-list" role="list">
+            <li>14 días de prueba con funciones completas</li>
+            <li>Guía de inicio en español</li>
+            <li>Soporte por correo durante la prueba</li>
+          </ul>
+        </div>
+        <form id="demo-form" class="demo-form" novalidate>
+          <div class="form-row">
+            <div class="field">
+              <label for="nombre">Nombre completo</label>
+              <input id="nombre" name="nombre" type="text" autocomplete="name" placeholder="Ana Rodríguez" required aria-describedby="nombre-error">
+              <p class="field__error" id="nombre-error" data-error-for="nombre"></p>
+            </div>
+            <div class="field">
+              <label for="correo">Correo laboral</label>
+              <input id="correo" name="correo" type="email" autocomplete="email" placeholder="ana@tuempresa.cr" required aria-describedby="correo-error">
+              <p class="field__error" id="correo-error" data-error-for="correo"></p>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="empresa">Nombre de la empresa</label>
+              <input id="empresa" name="empresa" type="text" autocomplete="organization" placeholder="Distribuidora Ejemplo S.A." required aria-describedby="empresa-error">
+              <p class="field__error" id="empresa-error" data-error-for="empresa"></p>
+            </div>
+            <div class="field">
+              <label for="rubro">Rubro</label>
+              <select id="rubro" name="rubro" required aria-describedby="rubro-error">
+                <option value="">Selecciona uno</option>
+                <option value="comercio">Comercio y distribución</option>
+                <option value="servicios">Servicios profesionales</option>
+                <option value="produccion">Producción y manufactura</option>
+                <option value="alimentos">Alimentos y restauración</option>
+              </select>
+              <p class="field__error" id="rubro-error" data-error-for="rubro"></p>
+            </div>
+          </div>
+          <div class="field">
+            <label for="plan">Plan de interés</label>
+            <select id="plan" name="plan">
+              <option value="Inicial">Inicial</option>
+              <option value="Profesional" selected>Profesional</option>
+              <option value="Empresa">Empresa</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="mensaje">¿Qué te gustaría resolver? <span class="field__optional">(opcional)</span></label>
+            <textarea id="mensaje" name="mensaje" rows="3" placeholder="Ejemplo: quiero ver el margen por producto y controlar el inventario de dos sucursales."></textarea>
+          </div>
+          <label class="check-field">
+            <input id="acepto" name="acepto" type="checkbox" required aria-describedby="acepto-error">
+            <span>Acepto la <a href="/privacidad">Política de Privacidad</a> y los <a href="/terminos">Términos y Condiciones</a>, y autorizo el contacto para la prueba.</span>
+          </label>
+          <p class="field__error" id="acepto-error" data-error-for="acepto"></p>
+          <p id="form-status" class="form-status" role="status" aria-live="polite"></p>
+          <button type="submit" class="btn btn--primary btn--lg btn--block">Solicitar acceso a la prueba</button>
+          <p class="form-note">Respondemos en un día hábil. No enviamos correos masivos.</p>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="#inicio" aria-label="MargenVivo CR, ir al inicio">
+          <svg class="brand__mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <rect width="32" height="32" rx="9" fill="#0F294A"/>
+            <path d="M8 21V11m0 10h16M12 18l4-5 3 3 4-6" stroke="#F59E0B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span class="brand__name">MargenVivo <span class="brand__country">CR</span></span>
+        </a>
+        <p>Software de gestión financiera y control operativo para PyMEs costarricenses.</p>
+      </div>
+      <nav aria-labelledby="footer-producto">
+        <h2 id="footer-producto">Producto</h2>
+        <ul role="list"><li><a href="#funciones">Funciones</a></li><li><a href="#beneficios">Casos de uso</a></li><li><a href="#planes">Planes</a></li><li><a href="#faq">Preguntas frecuentes</a></li></ul>
+      </nav>
+      <nav aria-labelledby="footer-empresa">
+        <h2 id="footer-empresa">Empresa</h2>
+        <ul role="list"><li><a href="/nosotros">Sobre nosotros</a></li><li><a href="/seguridad">Seguridad</a></li><li><a href="#prueba">Contacto</a></li></ul>
+      </nav>
+      <div>
+        <h2 id="footer-contacto">Contacto</h2>
+        <address>
+          <p>San José, Costa Rica</p>
+          <p><a href="mailto:hola@margenvivo.cr">hola@margenvivo.cr</a></p>
+          <p><a href="tel:+50622220000">+506 2222 0000</a></p>
+        </address>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <p>© <span id="year">2026</span> MargenVivo CR. Todos los derechos reservados.</p>
+      <ul role="list"><li><a href="/privacidad">Política de Privacidad</a></li><li><a href="/terminos">Términos y Condiciones</a></li></ul>
+    </div>
+  </footer>
+</body>
+</html>

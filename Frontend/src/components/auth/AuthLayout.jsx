@@ -7,13 +7,13 @@ export default function AuthLayout({ title, subtitle, children, footer }) {
     <main
       id="contenido-principal"
       tabIndex={-1}
-      className="relative min-h-screen bg-gradient-to-br from-[#081529] via-[#0F294A] to-[#1E3A8A] flex items-center justify-center p-4 overflow-hidden dark:from-slate-950 dark:via-slate-900 dark:to-blue-950"
+      className="relative min-h-screen bg-gradient-to-br from-[#090E1A] via-[#111827] to-[#1E293B] flex items-center justify-center p-4 overflow-hidden"
     >
       <AnimatedOrbsBackground variant="dark" />
       <div className="absolute right-4 top-4 z-20">
         <ThemeToggle />
       </div>
-      <div className="relative z-10 w-full max-w-md bg-white rounded-2xl shadow-2xl border border-blue-900/30 p-8 dark:bg-slate-900 dark:border-slate-700">
+      <div className="relative z-10 w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 p-8 dark:bg-[#111827] dark:border-slate-800">
         <div className="flex items-center gap-3 mb-6">
           <MargenVivoLogo size={38} showWordmark={false} />
           <div>

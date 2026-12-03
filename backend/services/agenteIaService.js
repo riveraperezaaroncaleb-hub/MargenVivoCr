@@ -112,16 +112,76 @@ async function ejecutarAg01Factura({ contexto }) {
   });
 }
 
-function extraerFragmento(texto, termino) {
-  const indice = termino ? texto.toLowerCase().indexOf(termino.toLowerCase()) : -1;
-  const inicio = indice >= 0 ? Math.max(0, indice - 120) : 0;
-  return texto.slice(inicio, inicio + 420);
+const STOPWORDS_ES = new Set([
+  'para', 'como', 'con', 'del', 'las', 'los', 'una', 'uno', 'unos', 'unas', 'que', 'por',
+  'este', 'esta', 'estos', 'estas', 'sobre', 'entre', 'cual', 'cuales', 'donde', 'cuando',
+  'tiene', 'tienen', 'puede', 'pueden', 'sobre', 'hacia', 'desde', 'hasta', 'segun',
+]);
+
+function normalizarTexto(texto) {
+  return String(texto || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
+function tokenizarConsulta(consulta) {
+  return Array.from(
+    new Set(
+      normalizarTexto(consulta)
+        .split(/[^a-z0-9]+/)
+        .filter((t) => t.length >= 3 && !STOPWORDS_ES.has(t))
+    )
+  );
+}
+
+function dividirEnChunks(texto, maxLen = 420) {
+  const limpio = String(texto || '').trim();
+  if (!limpio) return [];
+  const parrafos = limpio.split(/\n{2,}|(?<=\.)\s+(?=[A-ZÁÉÍÓÚÑ])/).filter((p) => p.trim());
+  const chunks = [];
+  let actual = '';
+  for (const parrafo of parrafos) {
+    if ((actual + ' ' + parrafo).trim().length <= maxLen) {
+      actual = (actual ? `${actual} ` : '') + parrafo.trim();
+    } else {
+      if (actual) chunks.push(actual);
+      actual = parrafo.trim().slice(0, maxLen);
+    }
+  }
+  if (actual) chunks.push(actual);
+  return chunks.length ? chunks : [limpio.slice(0, maxLen)];
+}
+
+function puntuarChunksDocumento(doc, terminos) {
+  const tituloNorm = normalizarTexto(doc.titulo);
+  const categoriaNorm = normalizarTexto(doc.categoria_doc);
+  const chunks = dividirEnChunks(doc.contenido_texto);
+
+  let mejorChunk = chunks[0] || '';
+  let mejorScore = 0;
+
+  for (const chunk of chunks) {
+    const chunkNorm = normalizarTexto(chunk);
+    let score = 0;
+    for (const termino of terminos) {
+      if (chunkNorm.includes(termino)) score += 2;
+      if (tituloNorm.includes(termino)) score += 1.5;
+      if (categoriaNorm.includes(termino)) score += 0.5;
+    }
+    if (score > mejorScore) {
+      mejorScore = score;
+      mejorChunk = chunk;
+    }
+  }
+
+  return { score: mejorScore, fragmento: mejorChunk };
 }
 
 async function ejecutarAg02Rag({ id_empresa, contexto, roles }) {
   const nivel = roles.reduce((max, rol) => Math.max(max, JERARQUIA_ROLES[rol] || 0), 0);
   const consulta = String(contexto.consulta || '').trim();
-  const terminos = consulta.toLowerCase().split(/\s+/).filter((t) => t.length >= 3);
+  const terminos = tokenizarConsulta(consulta);
 
   const documentos = await DocumentoRag.findAll({
     where: { id_empresa, activo: true },
@@ -132,15 +192,15 @@ async function ejecutarAg02Rag({ id_empresa, contexto, roles }) {
   const permitidos = documentos.filter((doc) => nivel >= (JERARQUIA_ROLES[doc.rol_minimo_acceso] || 100));
   const coincidencias = permitidos
     .map((doc) => {
-      const texto = doc.contenido_texto.toLowerCase();
-      const score = terminos.reduce((total, termino) => total + (texto.includes(termino) ? 1 : 0), 0);
+      const { score, fragmento } = puntuarChunksDocumento(doc, terminos);
       return {
         id_documento: doc.id_documento,
         titulo: doc.titulo,
         categoria_doc: doc.categoria_doc,
         fuente_referencia: doc.fuente_referencia,
+        cita: `[${doc.titulo}] (${doc.categoria_doc}${doc.fuente_referencia ? ` - ${doc.fuente_referencia}` : ''})`,
         score,
-        fragmento: score > 0 ? extraerFragmento(doc.contenido_texto, terminos[0]) : null,
+        fragmento: score > 0 ? fragmento : null,
       };
     })
     .filter((doc) => doc.score > 0)
@@ -151,7 +211,7 @@ async function ejecutarAg02Rag({ id_empresa, contexto, roles }) {
   return {
     datos,
     fallback: coincidencias.length
-      ? `Fuentes encontradas (${coincidencias.length}): ${coincidencias.map((d) => d.titulo).join('; ')}. ${coincidencias[0].fragmento || ''}`
+      ? `Fuentes (${coincidencias.length}): ${coincidencias.map((d) => d.cita).join(' | ')}. Extracto principal: ${coincidencias[0].fragmento || ''}`
       : 'No se encontraron documentos autorizados para su rol que coincidan con la consulta.',
   };
 }
@@ -313,10 +373,12 @@ async function ejecutarAgente({ numero, id_empresa, id_usuario, contexto = {}, r
 
   const inicio = Date.now();
   let estado = 'EXITOSA';
-  let proveedor = 'heuristica-local';
+  let proveedor = 'pendiente';
   let tokens = 0;
   let diagnostico;
   let datos = {};
+  let codigoHttp = 200;
+  let errorCodigo = null;
 
   try {
     const analisis = await ANALISTAS[agente.numero]({ id_empresa, contexto, roles });
@@ -325,16 +387,18 @@ async function ejecutarAgente({ numero, id_empresa, id_usuario, contexto = {}, r
     const respuesta = await consultarModelo({
       sistema: `Eres ${agente.nombre} (${agente.codigo}) de MargenVivoCR. ${agente.proposito} Responde en español, de forma concreta y sin inventar datos.`,
       usuario: JSON.stringify(datos),
-      fallback: analisis.fallback,
     });
 
     diagnostico = respuesta.texto;
     proveedor = respuesta.proveedor;
     tokens = respuesta.tokens;
     estado = respuesta.parcial ? 'PARCIAL' : 'EXITOSA';
-  } catch {
+  } catch (err) {
     estado = 'FALLIDA';
-    diagnostico = 'No fue posible completar el análisis del agente.';
+    proveedor = err?.proveedor || 'error-proveedor';
+    diagnostico = err?.message || 'No fue posible completar el análisis del agente.';
+    codigoHttp = err?.status || 502;
+    errorCodigo = err?.code || 'IA_ERROR';
   }
 
   const resultado = {
@@ -348,6 +412,7 @@ async function ejecutarAgente({ numero, id_empresa, id_usuario, contexto = {}, r
     tokens_consumidos: tokens,
     latencia_ms: Date.now() - inicio,
     estado_ejecucion: estado,
+    ...(errorCodigo ? { codigo_error: errorCodigo, codigo_http: codigoHttp } : {}),
   };
 
   await registrarEjecucion({
@@ -369,4 +434,7 @@ module.exports = {
   listarAgentes,
   listarBitacora,
   ejecutarAgente,
+  normalizarTexto,
+  tokenizarConsulta,
+  puntuarChunksDocumento,
 };

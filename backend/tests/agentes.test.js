@@ -1,7 +1,13 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const { listarAgentes, ejecutarAgente } = require('../services/agenteIaService');
+const {
+  listarAgentes,
+  ejecutarAgente,
+  normalizarTexto,
+  tokenizarConsulta,
+  puntuarChunksDocumento,
+} = require('../services/agenteIaService');
 const { enmascararIban, eliminarContactoPii } = require('../utils/piiSanitizer');
 
 test('el catálogo expone los 8 agentes numerados AG-01 a AG-08', () => {
@@ -45,4 +51,23 @@ test('piiSanitizer enmascara IBAN y elimina teléfonos/correos', () => {
   assert.equal(pii.includes('ana@empresa.cr'), false);
   assert.equal(pii.includes('8888-1234'), false);
   assert.equal(pii.includes('1-1234-5678'), false);
+});
+
+test('RAG tokeniza sin tildes ni stopwords y puntúa el chunk más relevante', () => {
+  assert.equal(normalizarTexto('Gestión Económica'), 'gestion economica');
+  const tokens = tokenizarConsulta('Cuál es la política de márgenes para importación');
+  assert.ok(tokens.includes('politica'));
+  assert.ok(tokens.includes('margenes'));
+  assert.ok(tokens.includes('importacion'));
+  assert.equal(tokens.includes('para'), false);
+
+  const doc = {
+    titulo: 'Política de Márgenes y CABYS',
+    categoria_doc: 'Finanzas',
+    contenido_texto:
+      'Sección 1: Horarios generales de bodega.\n\nSección 2: Toda importación debe mantener un margen mínimo de 18% según política vigente.',
+  };
+  const { score, fragmento } = puntuarChunksDocumento(doc, tokens);
+  assert.ok(score > 0);
+  assert.ok(fragmento.includes('margen mínimo de 18%'));
 });

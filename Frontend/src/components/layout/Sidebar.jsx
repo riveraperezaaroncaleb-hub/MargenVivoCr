@@ -44,7 +44,7 @@ export default function Sidebar({ open = false, onClose = () => {} }) {
   return (
     <aside
       id="sidebar-nav"
-      className={`fixed inset-y-0 left-0 z-50 w-64 bg-gradient-to-b from-[#081529] to-[#0F294A] text-slate-100 flex flex-col justify-between min-h-screen overflow-y-auto p-4 shrink-0 border-r border-blue-950 transition-transform duration-200 md:static md:z-auto md:translate-x-0 ${
+      className={`fixed inset-y-0 left-0 z-50 w-64 bg-gradient-to-b from-[#090E1A] to-[#111827] text-[#F8FAFC] flex flex-col justify-between min-h-screen overflow-y-auto p-4 shrink-0 border-r border-slate-800 transition-transform duration-200 md:static md:z-auto md:translate-x-0 ${
         open ? 'translate-x-0' : '-translate-x-full'
       }`}
     >

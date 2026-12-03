@@ -19,7 +19,7 @@ function obtenerConfiguracionModelo() {
         process.env.OPENAI_BASE_URL ||
         'https://api.deepseek.com'
       ).replace(/\/$/, ''),
-      modelo: process.env.DEEPSEEK_MODEL || process.env.OPENAI_MODEL || 'deepseek-flash',
+      modelo: process.env.DEEPSEEK_MODEL || process.env.OPENAI_MODEL || 'deepseek-chat',
       etiqueta: 'deepseek',
       esDeepSeek: true,
     };
@@ -34,10 +34,14 @@ function obtenerConfiguracionModelo() {
   };
 }
 
-async function consultarModelo({ sistema, usuario, fallback }) {
+async function consultarModelo({ sistema, usuario }) {
   const config = obtenerConfiguracionModelo();
   if (!config.apiKey) {
-    return { texto: fallback, tokens: 0, proveedor: 'heuristica-local', parcial: false };
+    const err = new Error(`Falta API key configurada para el proveedor IA (${config.etiqueta}).`);
+    err.code = 'IA_API_KEY_FALTANTE';
+    err.status = 503;
+    err.proveedor = `${config.etiqueta}:${config.modelo}`;
+    throw err;
   }
 
   const cuerpo = {
@@ -49,7 +53,7 @@ async function consultarModelo({ sistema, usuario, fallback }) {
     temperature: 0.2,
     max_tokens: Number(process.env.IA_MAX_TOKENS) || 600,
   };
-  if (config.esDeepSeek && process.env.IA_THINKING !== 'enabled') {
+  if (config.esDeepSeek && config.modelo === 'deepseek-reasoner' && process.env.IA_THINKING !== 'enabled') {
     cuerpo.thinking = { type: 'disabled' };
   }
 
@@ -58,20 +62,39 @@ async function consultarModelo({ sistema, usuario, fallback }) {
       `${config.baseUrl}/chat/completions`,
       cuerpo,
       {
-        headers: { Authorization: `Bearer ${config.apiKey}` },
+        headers: {
+          Authorization: `Bearer ${config.apiKey}`,
+          'Content-Type': 'application/json',
+        },
         timeout: Number(process.env.IA_TIMEOUT_MS) || 15000,
       }
     );
 
     const texto = data?.choices?.[0]?.message?.content?.trim();
+    if (!texto) {
+      const emptyErr = new Error(`El proveedor ${config.etiqueta} (${config.modelo}) devolvió una respuesta vacía.`);
+      emptyErr.code = 'IA_RESPUESTA_VACIA';
+      emptyErr.status = 502;
+      emptyErr.proveedor = `${config.etiqueta}:${config.modelo}`;
+      throw emptyErr;
+    }
+
     return {
-      texto: texto || fallback,
+      texto,
       tokens: Number(data?.usage?.total_tokens) || 0,
       proveedor: `${config.etiqueta}:${config.modelo}`,
-      parcial: !texto,
+      parcial: false,
     };
-  } catch {
-    return { texto: fallback, tokens: 0, proveedor: 'heuristica-local', parcial: true };
+  } catch (err) {
+    if (err.code === 'IA_RESPUESTA_VACIA') throw err;
+    const isTimeout = err.code === 'ECONNABORTED' || /timeout/i.test(err.message || '');
+    const status = isTimeout ? 504 : err.response?.status || 502;
+    const detalleProveedor = err.response?.data?.error?.message || err.message || 'Error de conexión';
+    const wrapped = new Error(`Error proveedor IA (${config.etiqueta}:${config.modelo}) [${status}]: ${detalleProveedor}`);
+    wrapped.code = isTimeout ? 'IA_TIMEOUT' : 'IA_PROVEEDOR_ERROR';
+    wrapped.status = status;
+    wrapped.proveedor = `${config.etiqueta}:${config.modelo}`;
+    throw wrapped;
   }
 }
 
