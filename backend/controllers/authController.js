@@ -103,6 +103,7 @@ async function emitirSesion(usuario, req, res, { tipoEvento = 'LOGIN_EXITOSO', d
     {
       id_usuario: usuario.id_usuario,
       id_empresa: usuario.id_empresa,
+      tv: usuario.token_version ?? 0,
     },
     getJwtSecret(),
     {
@@ -549,13 +550,29 @@ exports.resetPassword = async (req, res) => {
   }
 };
 
-exports.logout = async (_req, res) => {
+exports.logout = async (req, res) => {
   const opciones = {
     httpOnly: true,
     secure: process.env.COOKIE_SECURE === 'true' || process.env.NODE_ENV === 'production',
     sameSite: 'strict',
     path: '/',
   };
+  try {
+    // Revocación real: incrementar la versión invalida el JWT actual y cualquier copia previa.
+    // Efecto: cierra la sesión en todos los dispositivos del usuario.
+    if (req.user?.id_usuario) {
+      await Usuario.increment('token_version', { by: 1, where: { id_usuario: req.user.id_usuario } });
+      await logAccess({
+        id_empresa: req.user.id_empresa,
+        id_usuario: req.user.id_usuario,
+        tipo_evento: 'LOGOUT',
+        req,
+        detalle_cambio: { sesiones_revocadas: true },
+      });
+    }
+  } catch (err) {
+    return handleSequelizeError(res, err);
+  }
   res.clearCookie('access_token', opciones);
   res.clearCookie('csrf_token', opciones);
   return res.status(200).json({ message: 'Sesión cerrada' });

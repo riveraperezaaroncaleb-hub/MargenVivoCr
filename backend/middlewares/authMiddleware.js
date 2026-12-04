@@ -60,6 +60,19 @@ async function authenticateJWT(req, res, next) {
       return res.status(401).json({ error: 'Sesión inválida' });
     }
 
+    // Revocación: un token emitido antes del último logout trae una versión menor a la vigente.
+    // Los tokens sin claim `tv` (emitidos antes de la migración) equivalen a la versión 0.
+    if ((decoded.tv ?? 0) !== (usuario.token_version ?? 0)) {
+      await logAccess({
+        id_empresa: usuario.id_empresa,
+        id_usuario: usuario.id_usuario,
+        tipo_evento: 'AUTH_SESION_REVOCADA',
+        req,
+        detalle_cambio: { ruta: req.originalUrl },
+      });
+      return res.status(401).json({ error: 'Sesión revocada. Inicia sesión nuevamente.' });
+    }
+
     const roles = (usuario.roles || []).map((r) => r.nombre_rol);
     const rolPrincipal = roles.reduce(
       (actual, rol) => (JERARQUIA_ROLES[rol] > (JERARQUIA_ROLES[actual] || 0) ? rol : actual),
