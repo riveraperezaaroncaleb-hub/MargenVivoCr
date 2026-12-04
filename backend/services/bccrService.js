@@ -122,6 +122,22 @@ async function obtenerTipoCambioHoy(idEmpresa = null) {
     }
   }
 
+  // Primer respaldo: el último tipo de cambio real guardado en indicadores_economicos.
+  const ultimo = idEmpresa
+    ? await IndicadorEconomico.findOne({
+        where: { id_empresa: idEmpresa },
+        order: [['fecha_referencia', 'DESC']],
+      })
+    : null;
+  if (ultimo) {
+    const plain = ultimo.toJSON();
+    return {
+      ...plain,
+      fuente: plain.fecha_referencia === hoyIso ? plain.fuente : 'ULTIMO_REGISTRO',
+    };
+  }
+
+  // Segundo respaldo (solo si la base no tiene ningún registro): fuente externa alterna.
   try {
     const alterno = await consultarTipoCambioAlternativo();
     if (alterno) {
@@ -138,21 +154,7 @@ async function obtenerTipoCambioHoy(idEmpresa = null) {
       };
     }
   } catch {
-    // Sin fuente alterna disponible; se intenta el último dato real guardado
-  }
-
-  const ultimo = idEmpresa
-    ? await IndicadorEconomico.findOne({
-        where: { id_empresa: idEmpresa },
-        order: [['fecha_referencia', 'DESC']],
-      })
-    : null;
-  if (ultimo) {
-    const plain = ultimo.toJSON();
-    return {
-      ...plain,
-      fuente: plain.fecha_referencia === hoyIso ? plain.fuente : 'ULTIMO_REGISTRO',
-    };
+    // Sin fuente alterna disponible
   }
 
   return {

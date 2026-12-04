@@ -1,7 +1,7 @@
 'use strict';
 
 const { GastoOperativo, CategoriaOperativa, Tercero } = require('../models');
-const { evaluarAlertaGasto } = require('../services/financeEngineService');
+const { evaluarAlertaGasto, evaluarGastoAtipico } = require('../services/financeEngineService');
 const { handleSequelizeError } = require('../utils/handleError');
 
 exports.listar = async (req, res) => {
@@ -73,7 +73,8 @@ exports.crear = async (req, res) => {
     });
 
     const alerta = await evaluarAlertaGasto(gasto);
-    return res.status(201).json({ gasto, alerta_generada: alerta });
+    const alertaAtipica = await evaluarGastoAtipico(gasto);
+    return res.status(201).json({ gasto, alerta_generada: alerta, alerta_atipica_generada: alertaAtipica });
   } catch (err) {
     return handleSequelizeError(res, err);
   }
