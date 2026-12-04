@@ -42,7 +42,7 @@ module.exports = {
       fecha_venta: {
         type: Sequelize.DATE,
         allowNull: false,
-        defaultValue: Sequelize.literal('CURRENT_TIMESTAMP'),
+        defaultValue: Sequelize.NOW,
       },
       moneda: {
         type: Sequelize.ENUM('CRC', 'USD'),

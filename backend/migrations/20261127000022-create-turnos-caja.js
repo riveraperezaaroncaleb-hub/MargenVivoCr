@@ -34,7 +34,7 @@ module.exports = {
       fecha_apertura: {
         type: Sequelize.DATE,
         allowNull: false,
-        defaultValue: Sequelize.literal('CURRENT_TIMESTAMP'),
+        defaultValue: Sequelize.NOW,
       },
       fecha_cierre: {
         type: Sequelize.DATE,

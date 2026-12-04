@@ -6,47 +6,68 @@ import {
   TrendingUp,
   Receipt,
   Users,
+  User,
+  UserPlus,
+  Bot,
+  ScanFace,
   LogOut,
-  ShieldCheck,
+  X,
 } from 'lucide-react';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '../../context/useAuth';
+import MargenVivoLogo from '../shared/MargenVivoLogo';
 
 const LINKS = [
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/inventario', label: 'Inventario CPP', icon: Package },
-  { to: '/compras', label: 'Compras', icon: ShoppingCart },
-  { to: '/ventas', label: 'Ventas', icon: TrendingUp },
-  { to: '/gastos', label: 'Gastos', icon: Receipt },
-  { to: '/contactos', label: 'Contactos', icon: Users },
+  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['Administrador', 'Colaborador', 'Auditor', 'Cliente'] },
+  { to: '/inventario', label: 'Inventario CPP', icon: Package, roles: ['Administrador', 'Colaborador', 'Auditor'] },
+  { to: '/compras', label: 'Compras', icon: ShoppingCart, roles: ['Administrador', 'Colaborador', 'Auditor'] },
+  { to: '/ventas', label: 'Ventas', icon: TrendingUp, roles: ['Administrador', 'Colaborador', 'Auditor'] },
+  { to: '/gastos', label: 'Gastos', icon: Receipt, roles: ['Administrador', 'Colaborador', 'Auditor'] },
+  { to: '/contactos', label: 'Contactos', icon: Users, roles: ['Administrador', 'Colaborador', 'Auditor'] },
+  { to: '/agentes-ia', label: 'Agentes IA', icon: Bot, roles: ['Administrador', 'Colaborador', 'Auditor', 'Cliente'] },
+  { to: '/reconocimiento-facial', label: 'Reconocimiento Facial', icon: ScanFace, roles: ['Administrador', 'Colaborador'] },
+  { to: '/usuarios', label: 'Usuarios', icon: UserPlus, roles: ['Administrador'] },
+  { to: '/perfil', label: 'Perfil y datos', icon: User, roles: ['Administrador', 'Colaborador', 'Auditor', 'Cliente'] },
 ];
 
-export default function Sidebar() {
+export default function Sidebar({ open = false, onClose = () => {} }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
-  const handleLogout = () => {
-    logout();
-    navigate('/login');
+  const handleLogout = async () => {
+    await logout();
+    navigate('/');
   };
 
+  const rolActual = user?.rol || 'Cliente';
+  const visibleLinks = LINKS.filter((l) => l.roles.includes(rolActual));
+
   return (
-    <aside className="w-64 bg-gradient-to-b from-[#081529] to-[#0F294A] text-slate-100 flex flex-col justify-between min-h-screen p-4 shrink-0 border-r border-blue-950">
+    <aside
+      id="sidebar-nav"
+      className={`fixed inset-y-0 left-0 z-50 w-64 bg-gradient-to-b from-[#090E1A] to-[#111827] text-[#F8FAFC] flex flex-col justify-between min-h-screen overflow-y-auto p-4 shrink-0 border-r border-slate-800 transition-transform duration-200 md:static md:z-auto md:translate-x-0 ${
+        open ? 'translate-x-0' : '-translate-x-full'
+      }`}
+    >
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label="Cerrar menú"
+        className="md:hidden self-end mb-2 p-2 rounded-lg text-blue-100 hover:bg-blue-800/50"
+      >
+        <X className="w-5 h-5" />
+      </button>
       <div>
-        <div className="flex items-center gap-2.5 px-2 py-3 mb-6 border-b border-blue-800/60">
-          <div className="p-2 rounded-lg bg-blue-600 text-white shadow-sm">
-            <ShieldCheck className="w-5 h-5" />
-          </div>
-          <div>
-            <span className="font-bold text-lg tracking-tight block leading-none">MargenVivo</span>
-            <span className="text-[11px] text-blue-300">Enterprise CR</span>
-          </div>
+        <div className="px-2 py-3 mb-6 border-b border-blue-800/60">
+          <MargenVivoLogo size={34} showWordmark />
+          <span className="text-[11px] text-blue-300 block mt-1.5">Enterprise CR</span>
         </div>
 
-        <nav className="space-y-1">
-          {LINKS.map(({ to, label, icon: Icon }) => (
+        <nav aria-label="Navegación principal" className="space-y-1">
+          {visibleLinks.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
+              onClick={onClose}
               className={({ isActive }) =>
                 `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
                   isActive

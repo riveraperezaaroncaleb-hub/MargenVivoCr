@@ -1,6 +1,7 @@
 'use strict';
 
 require('dotenv').config();
+const path = require('path');
 const express = require('express');
 const cookieParser = require('cookie-parser');
 const sequelize = require('./config/database');
@@ -19,16 +20,57 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.disable('x-powered-by');
-app.set('trust proxy', 1);
+app.set('trust proxy', process.env.TRUST_PROXY || false);
 
 app.use(helmetMiddleware);
 app.use(corsMiddleware);
 app.use(globalRateLimiter);
 app.use(cookieParser());
-app.use(express.json({ limit: '100kb' }));
+app.use(
+  express.json({
+    limit: '100kb',
+    verify: (req, _res, buf) => {
+      req.rawBody = buf.toString('utf8');
+    },
+  })
+);
 app.use(express.urlencoded({ extended: true, limit: '100kb' }));
 app.use(hppMiddleware);
 app.use(verifyCsrfToken);
+// Respuestas de la API (datos financieros, PII y sesión) nunca se cachean en navegador ni proxies.
+app.use('/api', (_req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
+
+// Landing pública modular (Frontend/public/landing) disponible en /landing
+const landingDir = path.join(__dirname, '..', 'Frontend', 'public', 'landing');
+app.use(
+  '/landing',
+  (_req, res, next) => {
+    res.setHeader(
+      'Content-Security-Policy',
+      [
+        "default-src 'self'",
+        "script-src 'self'",
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+        "font-src 'self' https://fonts.gstatic.com",
+        "img-src 'self' data:",
+        "connect-src 'self'",
+        "object-src 'none'",
+        "frame-ancestors 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+      ].join('; ')
+    );
+    res.removeHeader('Cross-Origin-Embedder-Policy');
+    next();
+  },
+  express.static(landingDir, {
+    extensions: ['html'],
+    maxAge: process.env.NODE_ENV === 'production' ? '1h' : 0,
+  })
+);
 
 // Lote 1: Auth, RBAC, Gobernanza Ley N.º 8968 y BCCR
 app.use('/api/auth', require('./routes/auth.routes'));
@@ -51,6 +93,25 @@ app.use('/api/composicion-items', require('./routes/composicionItem.routes'));
 app.use('/api/overrides-cambiarios', require('./routes/overrideCambiario.routes'));
 app.use('/api/documentos-rag', require('./routes/documentoRag.routes'));
 app.use('/api/ejecuciones-n8n', require('./routes/ejecucionN8n.routes'));
+app.use('/api/webhooks/n8n', require('./routes/n8nWebhook.routes'));
+app.use('/api/agentes-ia/ag01', require('./routes/ag01Factura.routes'));
+app.use('/api/agentes-ia/ag07', require('./routes/ag07Margenes.routes'));
+app.use('/api/agentes-ia', require('./routes/agenteIa.routes'));
+app.use('/api/reconocimiento-facial', require('./routes/reconocimientoFacial.routes'));
+
+app.use('/api/usuarios', require('./routes/usuarioRoutes'));
+app.use('/api/roles', require('./routes/rolRoutes'));
+app.use('/api/usuarios-roles', require('./routes/usuarioRolRoutes'));
+app.use('/api/empresas', require('./routes/empresaRoutes'));
+app.use('/api/consentimientos', require('./routes/consentimientoLegalRoutes'));
+app.use('/api/solicitudes-eliminacion', require('./routes/solicitudEliminacionDatosRoutes'));
+app.use('/api/solicitudes-registro', require('./routes/solicitudRegistro.routes'));
+app.use('/api/bitacora-accesos', require('./routes/bitacoraAuditoriaAccesoRoutes'));
+app.use('/api/indicadores-economicos', require('./routes/indicadorEconomicoRoutes'));
+app.use('/api/politicas-margen', require('./routes/politicaMargenCabysRoutes'));
+
+app.use('/api/health', require('./routes/health.routes'));
+app.use('/api/dashboard', require('./routes/dashboard.routes'));
 
 app.get('/', (_req, res) => {
   res.status(200).json({ message: 'MargenVivo API segura funcionando correctamente' });
@@ -62,16 +123,12 @@ app.use((_req, res) => {
 
 app.use((err, _req, res, _next) => {
   if (err && err.message && err.message.includes('CORS')) {
-    return res.status(403).json({ error: err.message });
+    return res.status(403).json({ error: 'Origen no permitido' });
   }
   if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
     return res.status(400).json({ error: 'JSON malformado' });
   }
-  const isProd = process.env.NODE_ENV === 'production';
-  return res.status(500).json({
-    error: 'Error interno del servidor',
-    ...(isProd ? {} : { detalle: err.message }),
-  });
+  return res.status(500).json({ error: 'Error interno del servidor' });
 });
 
 if (require.main === module) {

@@ -46,26 +46,43 @@ const corsMiddleware = cors({
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-CSRF-Token'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-CSRF-Token', 'X-N8N-Signature'],
 });
 
 const hppMiddleware = hpp();
 
+function enteroPositivo(nombre, defecto) {
+  const valor = Number(process.env[nombre]);
+  return Number.isFinite(valor) && valor > 0 ? Math.trunc(valor) : defecto;
+}
+
+const ventanaRateLimitMs = enteroPositivo('RATE_LIMIT_WINDOW_MIN', 15) * 60 * 1000;
+const maximoGlobal = enteroPositivo('GLOBAL_RATE_LIMIT_MAX', 500);
+const maximoAuth = enteroPositivo('AUTH_RATE_LIMIT_MAX', 20);
+
 const globalRateLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 100,
+  windowMs: ventanaRateLimitMs,
+  max: maximoGlobal,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Demasiadas solicitudes. Intente nuevamente más tarde.' },
 });
 
 const authRateLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 5,
+  windowMs: ventanaRateLimitMs,
+  max: maximoAuth,
   skipSuccessfulRequests: true,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { error: 'Demasiados intentos de autenticación fallidos. Espere 15 minutos.' },
+  message: { error: 'Demasiados intentos de autenticación fallidos. Espere unos minutos.' },
+});
+
+const haciendaRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Demasiadas consultas fiscales. Intente nuevamente más tarde.' },
 });
 
 module.exports = {
@@ -74,4 +91,5 @@ module.exports = {
   hppMiddleware,
   globalRateLimiter,
   authRateLimiter,
+  haciendaRateLimiter,
 };

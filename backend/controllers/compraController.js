@@ -9,11 +9,23 @@ exports.listar = async (req, res) => {
     const compras = await CompraProveedor.findAll({
       where: { id_empresa: req.user.id_empresa },
       include: [
-        { model: Tercero, as: 'proveedor', attributes: ['id_tercero', 'nombre_legal', 'identificacion'] },
+        {
+          model: Tercero,
+          as: 'proveedor',
+          where: { id_empresa: req.user.id_empresa },
+          attributes: ['id_tercero', 'nombre_legal'],
+        },
         {
           model: DetalleCompra,
           as: 'detalles',
-          include: [{ model: ItemCatalogo, as: 'item', attributes: ['id_item', 'sku', 'nombre'] }],
+          include: [
+            {
+              model: ItemCatalogo,
+              as: 'item',
+              where: { id_empresa: req.user.id_empresa },
+              attributes: ['id_item', 'sku', 'nombre'],
+            },
+          ],
         },
       ],
       order: [['fecha_emision', 'DESC']],
@@ -46,6 +58,11 @@ exports.crear = async (req, res) => {
       return res.status(400).json({ error: 'id_proveedor, numero_factura y lineas son obligatorios' });
     }
 
+    const proveedor = await Tercero.findOne({
+      where: { id_tercero: id_proveedor, id_empresa: req.user.id_empresa },
+    });
+    if (!proveedor) return res.status(404).json({ error: 'Proveedor no encontrado' });
+
     const compra = await procesarCompra({
       id_empresa: req.user.id_empresa,
       id_usuario: req.user.id_usuario,
@@ -63,9 +80,6 @@ exports.crear = async (req, res) => {
 
     return res.status(201).json(compra);
   } catch (err) {
-    if (err.message && err.message.includes('no encontrado')) {
-      return res.status(404).json({ error: err.message });
-    }
     return handleSequelizeError(res, err);
   }
 };

@@ -1,53 +1,56 @@
 'use strict';
 
-const crypto = require('crypto');
-const jwt = require('jsonwebtoken');
-const { Usuario, Empresa, Rol } = require('../models');
+const bcrypt = require('bcrypt');
+const sequelize = require('../config/database');
+const { Usuario, Empresa, Rol, UsuarioRol } = require('../models');
 const { handleSequelizeError } = require('../utils/handleError');
-const { getJwtSecret } = require('../middlewares/authMiddleware');
 const { logAccess } = require('../utils/auditLogger');
 
-function hashPassword(password) {
-  const salt = crypto.randomBytes(16).toString('hex');
-  const hash = crypto.scryptSync(password, salt, 64).toString('hex');
-  return `${salt}:${hash}`;
+const SALT_ROUNDS = 10;
+const ATRIBUTOS_USUARIO = [
+  'id_usuario',
+  'id_empresa',
+  'nombre_completo',
+  'correo',
+  'identificacion',
+  'estado',
+  'ultimo_acceso',
+  'creado_en',
+  'departamento_area',
+];
+
+function esAdmin(req) {
+  return Boolean(req.user && req.user.roles && req.user.roles.includes('Administrador'));
 }
 
-function verifyPassword(password, storedHash) {
-  const [salt, key] = storedHash.split(':');
-  if (!salt || !key) return false;
-  const derived = crypto.scryptSync(password, salt, 64);
-  return crypto.timingSafeEqual(Buffer.from(key, 'hex'), derived);
+function esAuditor(req) {
+  return Boolean(req.user && req.user.roles && req.user.roles.includes('Auditor'));
 }
 
-function getCookieOptions() {
-  const isSecure = process.env.COOKIE_SECURE === 'true' || process.env.NODE_ENV === 'production';
-  return {
-    httpOnly: true,
-    secure: isSecure,
-    sameSite: 'strict',
-    path: '/',
-    maxAge: 15 * 60 * 1000,
-  };
+function esPropio(req, idUsuario) {
+  return Number(req.user.id_usuario) === Number(idUsuario);
 }
 
 exports.getAll = async (req, res) => {
   try {
     const where = {};
-    if (req.user && !req.user.roles.includes('ADMIN')) {
-      where.empresa_id = req.user.empresa_id;
-    } else if (req.query.empresa_id) {
-      where.empresa_id = req.query.empresa_id;
+
+    if (esAdmin(req)) {
+      if (req.query.id_empresa) where.id_empresa = Number(req.query.id_empresa);
+    } else {
+      where.id_empresa = req.user.id_empresa;
     }
 
     const usuarios = await Usuario.findAll({
       where,
+      attributes: ATRIBUTOS_USUARIO,
       include: [
-        { model: Empresa, as: 'empresa', attributes: ['id', 'nombre'] },
-        { model: Rol, as: 'roles', attributes: ['id', 'nombre'], through: { attributes: [] } },
+        { model: Empresa, as: 'empresa', attributes: ['id_empresa', 'nombre_comercial', 'moneda_base'] },
+        { model: Rol, as: 'roles', attributes: ['id_rol', 'nombre_rol'], through: { attributes: [] } },
       ],
-      order: [['id', 'ASC']],
+      order: [['id_usuario', 'ASC']],
     });
+
     return res.status(200).json(usuarios);
   } catch (err) {
     return handleSequelizeError(res, err);
@@ -57,18 +60,20 @@ exports.getAll = async (req, res) => {
 exports.getById = async (req, res) => {
   try {
     const usuario = await Usuario.findByPk(req.params.id, {
+      attributes: ATRIBUTOS_USUARIO,
       include: [
-        { model: Empresa, as: 'empresa', attributes: ['id', 'nombre'] },
-        { model: Rol, as: 'roles', attributes: ['id', 'nombre'], through: { attributes: [] } },
+        { model: Empresa, as: 'empresa', attributes: ['id_empresa', 'nombre_comercial', 'moneda_base'] },
+        { model: Rol, as: 'roles', attributes: ['id_rol', 'nombre_rol'], through: { attributes: [] } },
       ],
     });
+
     if (!usuario) return res.status(404).json({ error: 'Usuario no encontrado' });
 
-    if (
-      req.user &&
-      !req.user.roles.includes('ADMIN') &&
-      Number(usuario.empresa_id) !== Number(req.user.empresa_id)
-    ) {
+    const mismaEmpresa = Number(usuario.id_empresa) === Number(req.user.id_empresa);
+    if (!esAdmin(req) && !mismaEmpresa) {
+      return res.status(403).json({ error: 'Acceso denegado a datos de otra empresa' });
+    }
+    if (!esAdmin(req) && !esAuditor(req) && !esPropio(req, usuario.id_usuario)) {
       return res.status(403).json({ error: 'Acceso denegado' });
     }
 
@@ -79,112 +84,106 @@ exports.getById = async (req, res) => {
 };
 
 exports.create = async (req, res) => {
-  try {
-    const { empresa_id, nombre, email, password, activo } = req.body;
-    const nuevo = await Usuario.create({
-      empresa_id,
-      nombre,
-      email,
-      password_hash: hashPassword(password),
-      activo,
-    });
-    await logAccess({
-      empresa_id: nuevo.empresa_id,
-      usuario_id: req.user?.id || null,
-      accion: 'USER_CREATED',
-      recurso: req.originalUrl,
-      resultado: 'EXITO',
-      req,
-      detalle: { target_usuario_id: nuevo.id },
-    });
-    const sinHash = await Usuario.findByPk(nuevo.id);
-    return res.status(201).json(sinHash);
-  } catch (err) {
-    return handleSequelizeError(res, err);
-  }
-};
+  const t = await sequelize.transaction();
 
-exports.login = async (req, res) => {
   try {
-    const { email, password } = req.body;
-    const usuario = await Usuario.scope('withPassword').findOne({
-      where: { email },
-      include: [{ model: Rol, as: 'roles', attributes: ['id', 'nombre'], through: { attributes: [] } }],
-    });
+    const {
+      id_empresa,
+      nombre_completo,
+      correo,
+      identificacion,
+      password,
+      estado,
+      departamento_area,
+      id_rol,
+      nombre_rol,
+    } = req.body;
 
-    if (!usuario || !verifyPassword(password, usuario.password_hash)) {
-      await logAccess({
-        usuario_id: usuario ? usuario.id : null,
-        empresa_id: usuario ? usuario.empresa_id : null,
-        accion: 'LOGIN_FAILED',
-        recurso: req.originalUrl,
-        resultado: 'DENEGADO',
-        req,
-      });
-      return res.status(401).json({ error: 'Credenciales inválidas' });
+    const empresaDestino = id_empresa ? Number(id_empresa) : Number(req.user.id_empresa);
+
+    const empresa = await Empresa.findByPk(empresaDestino, { transaction: t });
+    if (!empresa || empresa.estado !== 'ACTIVA') {
+      await t.rollback();
+      return res.status(404).json({ error: 'Empresa no encontrada o inactiva' });
     }
 
-    if (!usuario.activo) {
-      await logAccess({
-        usuario_id: usuario.id,
-        empresa_id: usuario.empresa_id,
-        accion: 'LOGIN_INACTIVE',
-        recurso: req.originalUrl,
-        resultado: 'DENEGADO',
-        req,
-      });
-      return res.status(403).json({ error: 'Usuario desactivado' });
-    }
+    const password_hash = await bcrypt.hash(password, SALT_ROUNDS);
 
-    await usuario.update({ ultimo_acceso: new Date() });
-
-    const roles = (usuario.roles || []).map((r) => r.nombre);
-    const token = jwt.sign(
-      { sub: usuario.id, empresa_id: usuario.empresa_id, roles },
-      getJwtSecret(),
+    const usuario = await Usuario.create(
       {
-        expiresIn: process.env.JWT_EXPIRES_IN || '15m',
-        issuer: 'margenvivo-api',
-        audience: 'margenvivo-client',
-      }
+        id_empresa: empresaDestino,
+        nombre_completo,
+        correo,
+        password_hash,
+        identificacion,
+        estado: estado || 'ACTIVO',
+        departamento_area: departamento_area || null,
+      },
+      { transaction: t }
     );
 
-    res.cookie('access_token', token, getCookieOptions());
+    let rolAsignado = null;
+    if (id_rol) {
+      const rol = await Rol.findByPk(id_rol, { transaction: t });
+      if (!rol) {
+        await t.rollback();
+        return res.status(404).json({ error: 'Rol no encontrado' });
+      }
+      rolAsignado = rol;
+    } else if (nombre_rol) {
+      const rol = await Rol.findOne({ where: { nombre_rol }, transaction: t });
+      if (!rol) {
+        await t.rollback();
+        return res.status(404).json({ error: 'Rol no encontrado' });
+      }
+      rolAsignado = rol;
+    } else {
+      rolAsignado = await Rol.findOne({ where: { nombre_rol: 'Cliente' }, transaction: t });
+    }
+
+    if (rolAsignado) {
+      await UsuarioRol.create(
+        {
+          id_usuario: usuario.id_usuario,
+          id_rol: rolAsignado.id_rol,
+          asignado_por_usuario: req.user.id_usuario,
+          asignado_en: new Date(),
+        },
+        { transaction: t }
+      );
+    }
+
+    await t.commit();
 
     await logAccess({
-      empresa_id: usuario.empresa_id,
-      usuario_id: usuario.id,
-      accion: 'LOGIN_SUCCESS',
-      recurso: req.originalUrl,
-      resultado: 'EXITO',
+      id_empresa: usuario.id_empresa,
+      id_usuario: req.user.id_usuario,
+      tipo_evento: 'USUARIO_CREADO',
       req,
+      detalle_cambio: {
+        id_usuario_creado: usuario.id_usuario,
+        rol: rolAsignado ? rolAsignado.nombre_rol : null,
+      },
     });
 
-    const data = usuario.toJSON();
-    delete data.password_hash;
-    return res.status(200).json({ message: 'Autenticación exitosa', usuario: data });
+    return res.status(201).json({
+      id_usuario: usuario.id_usuario,
+      id_empresa: usuario.id_empresa,
+      nombre_completo: usuario.nombre_completo,
+      correo: usuario.correo,
+      identificacion: usuario.identificacion,
+      estado: usuario.estado,
+      departamento_area: usuario.departamento_area,
+      rol: rolAsignado ? rolAsignado.nombre_rol : null,
+    });
   } catch (err) {
+    if (!t.finished) {
+      try {
+        await t.rollback();
+      } catch (_) {}
+    }
     return handleSequelizeError(res, err);
   }
-};
-
-exports.logout = async (req, res) => {
-  res.clearCookie('access_token', { path: '/' });
-  if (req.user) {
-    await logAccess({
-      empresa_id: req.user.empresa_id,
-      usuario_id: req.user.id,
-      accion: 'LOGOUT',
-      recurso: req.originalUrl,
-      resultado: 'EXITO',
-      req,
-    });
-  }
-  return res.status(200).json({ message: 'Sesión cerrada correctamente' });
-};
-
-exports.me = async (req, res) => {
-  return res.status(200).json({ usuario: req.user });
 };
 
 exports.update = async (req, res) => {
@@ -192,23 +191,35 @@ exports.update = async (req, res) => {
     const usuario = await Usuario.findByPk(req.params.id);
     if (!usuario) return res.status(404).json({ error: 'Usuario no encontrado' });
 
-    if (
-      req.user &&
-      !req.user.roles.includes('ADMIN') &&
-      Number(usuario.id) !== Number(req.user.id)
-    ) {
+    if (!esAdmin(req) && !esPropio(req, usuario.id_usuario)) {
       return res.status(403).json({ error: 'No tiene permisos para modificar otro usuario' });
     }
 
-    const { nombre, email, password, activo } = req.body;
-    const payload = { nombre, email };
-    if (req.user && req.user.roles.includes('ADMIN') && activo !== undefined) {
-      payload.activo = activo;
+    const payload = {};
+    const { nombre_completo, correo, identificacion, departamento_area, password, estado, id_empresa } = req.body;
+
+    if (nombre_completo !== undefined) payload.nombre_completo = nombre_completo;
+    if (correo !== undefined) payload.correo = correo;
+    if (identificacion !== undefined) payload.identificacion = identificacion;
+    if (departamento_area !== undefined) payload.departamento_area = departamento_area;
+    if (password) payload.password_hash = await bcrypt.hash(password, SALT_ROUNDS);
+
+    if (esAdmin(req)) {
+      if (estado !== undefined) payload.estado = estado;
+      if (id_empresa !== undefined) payload.id_empresa = Number(id_empresa);
     }
-    if (password) payload.password_hash = hashPassword(password);
 
     await usuario.update(payload);
-    const actualizado = await Usuario.findByPk(usuario.id);
+
+    await logAccess({
+      id_empresa: usuario.id_empresa,
+      id_usuario: req.user.id_usuario,
+      tipo_evento: 'USUARIO_ACTUALIZADO',
+      req,
+      detalle_cambio: { id_usuario_actualizado: usuario.id_usuario },
+    });
+
+    const actualizado = await Usuario.findByPk(usuario.id_usuario, { attributes: ATRIBUTOS_USUARIO });
     return res.status(200).json(actualizado);
   } catch (err) {
     return handleSequelizeError(res, err);
@@ -219,8 +230,22 @@ exports.remove = async (req, res) => {
   try {
     const usuario = await Usuario.findByPk(req.params.id);
     if (!usuario) return res.status(404).json({ error: 'Usuario no encontrado' });
-    await usuario.destroy();
-    return res.status(200).json({ message: 'Usuario eliminado correctamente' });
+
+    if (Number(usuario.id_usuario) === Number(req.user.id_usuario)) {
+      return res.status(400).json({ error: 'No puede desactivar su propia cuenta' });
+    }
+
+    await usuario.update({ estado: 'INACTIVO' });
+
+    await logAccess({
+      id_empresa: usuario.id_empresa,
+      id_usuario: req.user.id_usuario,
+      tipo_evento: 'USUARIO_DESACTIVADO',
+      req,
+      detalle_cambio: { id_usuario_afectado: usuario.id_usuario },
+    });
+
+    return res.status(200).json({ message: 'Usuario desactivado correctamente' });
   } catch (err) {
     return handleSequelizeError(res, err);
   }

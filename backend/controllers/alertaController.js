@@ -9,7 +9,15 @@ exports.listar = async (req, res) => {
     if (req.query.estado) where.estado = req.query.estado;
     const alertas = await AlertaAnomalia.findAll({
       where,
-      include: [{ model: ItemCatalogo, as: 'item', attributes: ['id_item', 'sku', 'nombre'] }],
+      include: [
+        {
+          model: ItemCatalogo,
+          as: 'item',
+          where: { id_empresa: req.user.id_empresa },
+          required: false,
+          attributes: ['id_item', 'sku', 'nombre'],
+        },
+      ],
       order: [['creada_en', 'DESC']],
     });
     return res.status(200).json(alertas);

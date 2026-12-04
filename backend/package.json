@@ -9,7 +9,8 @@
     "migrate": "npx sequelize-cli db:migrate",
     "migrate:undo": "npx sequelize-cli db:migrate:undo",
     "seed": "npx sequelize-cli db:seed:all",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "jest",
+    "test:coverage": "jest --coverage"
   },
   "keywords": [],
   "author": "",
@@ -31,7 +32,20 @@
     "sequelize": "^6.37.8"
   },
   "devDependencies": {
+    "jest": "30.5.2",
     "nodemon": "^3.1.14",
     "sequelize-cli": "^6.6.5"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "testMatch": [
+      "<rootDir>/tests/**/*.test.js"
+    ],
+    "collectCoverageFrom": [
+      "middlewares/**/*.js",
+      "controllers/**/*.js",
+      "services/**/*.js",
+      "utils/**/*.js"
+    ]
   }
 }

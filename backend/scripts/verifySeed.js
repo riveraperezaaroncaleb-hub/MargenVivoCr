@@ -4,8 +4,9 @@ require('dotenv').config();
 const bcrypt = require('bcrypt');
 const seeder = require('../seeders/20261127000001-seed-inicial');
 const { sequelize, Usuario, Rol } = require('../models');
+const { indiceCiego } = require('../utils/fieldCrypto');
 
-const PASSWORD_PLANO = 'MargenVivo#2026!';
+const PASSWORD_PLANO = process.env.SEED_PASSWORD_PLANO;
 
 async function main() {
   try {
@@ -21,7 +22,7 @@ async function main() {
     ];
 
     const usuarios = await Usuario.scope('withPassword').findAll({
-      where: { correo: correos },
+      where: { correo_hash: correos.map((correo) => indiceCiego(correo, 'email')) },
       include: [{ model: Rol, as: 'roles', attributes: ['nombre_rol'], through: { attributes: [] } }],
     });
 

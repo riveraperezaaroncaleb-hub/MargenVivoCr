@@ -2,3 +2,10 @@ node_modules/
 .env
 *.log
 npm-debug.log*
+credentials/
+*.pem
+*.key
+
+# Variables reales de producción (la plantilla .env.production.example sí se versiona)
+.env.production
+.env.*.local
