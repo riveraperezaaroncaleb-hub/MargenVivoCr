@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Accessibility, Contrast, RotateCcw, Type, Volume2, VolumeX, PauseCircle, AlignLeft } from 'lucide-react';
-import { useAccessibility } from '../../context/AccessibilityContext';
+import { useAccessibility } from '../../context/useAccessibility';
 
 export default function AccessibilityToolbar() {
   const {

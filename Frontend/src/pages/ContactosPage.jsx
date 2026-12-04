@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Pencil, Trash2 } from 'lucide-react';
 import {
@@ -47,7 +47,7 @@ export default function ContactosPage() {
     });
   };
 
-  const cargar = async () => {
+  const cargar = useCallback(async () => {
     setLoading(true);
     setErrorCarga('');
     try {
@@ -59,11 +59,12 @@ export default function ContactosPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    cargar();
-  }, []);
+    const id = window.setTimeout(cargar, 0);
+    return () => window.clearTimeout(id);
+  }, [cargar]);
 
   const handleHaciendaResolved = (res) => {
     if (res.validado) {

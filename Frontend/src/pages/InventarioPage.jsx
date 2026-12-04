@@ -89,7 +89,8 @@ export default function InventarioPage() {
   }, []);
 
   useEffect(() => {
-    cargar();
+    const id = window.setTimeout(cargar, 0);
+    return () => window.clearTimeout(id);
   }, [cargar]);
 
   const toggleSort = (campo) => {

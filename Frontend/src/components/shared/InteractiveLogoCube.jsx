@@ -11,6 +11,7 @@ const FACES = [
 
 export default function InteractiveLogoCube({ size = 240 }) {
   const [rotation, setRotation] = useState({ x: -18, y: 28 });
+  const [isDragging, setIsDragging] = useState(false);
   const draggingRef = useRef(false);
   const lastPosRef = useRef({ x: 0, y: 0 });
   const half = size / 2;
@@ -40,6 +41,7 @@ export default function InteractiveLogoCube({ size = 240 }) {
 
   const handlePointerDown = (e) => {
     draggingRef.current = true;
+    setIsDragging(true);
     lastPosRef.current = { x: e.clientX, y: e.clientY };
     e.currentTarget.setPointerCapture(e.pointerId);
   };
@@ -58,6 +60,7 @@ export default function InteractiveLogoCube({ size = 240 }) {
 
   const handlePointerUp = (e) => {
     draggingRef.current = false;
+    setIsDragging(false);
     if (e.currentTarget.hasPointerCapture(e.pointerId)) {
       e.currentTarget.releasePointerCapture(e.pointerId);
     }
@@ -99,7 +102,7 @@ export default function InteractiveLogoCube({ size = 240 }) {
           position: 'relative',
           transformStyle: 'preserve-3d',
           transform: `rotateX(${rotation.x}deg) rotateY(${rotation.y}deg)`,
-          transition: draggingRef.current ? 'none' : 'transform 0.04s linear',
+          transition: isDragging ? 'none' : 'transform 0.04s linear',
         }}
       >
         {FACES.map((face) => (

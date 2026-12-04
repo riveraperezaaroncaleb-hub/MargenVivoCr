@@ -56,12 +56,13 @@ export default function DashboardCharts({ ventas = [], compras = [], gastos = []
       .sort((a, b) => b.total - a.total)
       .slice(0, 5);
     const totalGastos = arr.reduce((a, b) => a + b.total, 0);
-    let offset = 0;
     const segmentos = arr.map((item, idx) => {
       const pct = totalGastos > 0 ? (item.total / totalGastos) * 100 : 0;
-      const seg = { ...item, pct, offset, color: DONUT_COLORS[idx % DONUT_COLORS.length] };
-      offset += pct;
-      return seg;
+      const offset = arr.slice(0, idx).reduce(
+        (sum, prev) => sum + (totalGastos > 0 ? (prev.total / totalGastos) * 100 : 0),
+        0
+      );
+      return { ...item, pct, offset, color: DONUT_COLORS[idx % DONUT_COLORS.length] };
     });
     return { totalGastos, segmentos };
   }, [gastos, tasaCambio]);
