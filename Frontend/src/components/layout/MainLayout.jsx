@@ -61,7 +61,7 @@ export default function MainLayout() {
         )}
         <Sidebar open={menuAbierto} onClose={() => setMenuAbierto(false)} />
         <div className="flex-1 flex flex-col min-w-0">
-          <header className="w-full max-w-[1600px] mx-auto bg-white/95 backdrop-blur-xs border-b border-blue-100 px-4 py-3 sm:px-6 flex items-center justify-between gap-4 shadow-2xs dark:bg-slate-900/95 dark:border-slate-700">
+          <header className="w-full max-w-[1600px] mx-auto bg-white/95 backdrop-blur-xs border-b border-[var(--mv-border)] px-4 py-3 sm:px-6 flex items-center justify-between gap-4 shadow-2xs dark:bg-slate-900/95 dark:border-slate-700">
             <div className="flex items-center gap-2 min-w-0">
               <button
                 ref={botonMenuRef}
@@ -70,15 +70,15 @@ export default function MainLayout() {
                 aria-label="Abrir menú de navegación"
                 aria-expanded={menuAbierto}
                 aria-controls="sidebar-nav"
-                className="md:hidden p-2 -ml-2 rounded-lg text-blue-950 hover:bg-blue-50 dark:text-blue-200 dark:hover:bg-slate-800"
+                className="md:hidden p-2 -ml-2 rounded-lg text-[var(--mv-navy)] hover:bg-[var(--mv-surface-soft)] dark:text-[var(--mv-lienzo)] dark:hover:bg-slate-800"
               >
                 <Menu className="w-5 h-5" />
               </button>
             <div className="text-sm text-slate-600 flex items-center gap-2 dark:text-slate-300 min-w-0">
               <span>Empresa</span>
-              <span className="font-semibold text-blue-950 dark:text-blue-200">#{user?.id_empresa ?? 1}</span>
+              <span className="font-semibold text-[var(--mv-navy)] dark:text-[var(--mv-lienzo)]">#{user?.id_empresa ?? 1}</span>
               {user?.rol && (
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800 border border-blue-200 dark:bg-blue-950 dark:text-blue-200 dark:border-blue-800">
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[var(--mv-surface-soft)] text-[var(--mv-sky)] border border-[var(--mv-border)] dark:bg-[var(--mv-navy)] dark:text-[var(--mv-lienzo)] dark:border-[var(--mv-border)]">
                   {user.rol}
                 </span>
               )}

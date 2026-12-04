@@ -83,13 +83,13 @@ describe('authController.loginFacial: validación de entrada', () => {
 });
 
 describe('authController.loginFacial: segundo factor de contraseña', () => {
-  test('400 si no llega la contraseña y no consulta la cuenta', async () => {
+  test('401 si no llega la contraseña y no consulta la cuenta', async () => {
     const res = crearRes();
     await authController.loginFacial(
       crearReq({ body: { correo: 'ana@empresa.cr', descriptor: DESCRIPTOR_VALIDO, liveness: LIVENESS_VALIDO } }),
       res
     );
-    expect(res.codigo).toBe(400);
+    expect(res.codigo).toBe(401);
     expect(models.Usuario.findOne).not.toHaveBeenCalled();
     expect(res.cookie).not.toHaveBeenCalled();
   });

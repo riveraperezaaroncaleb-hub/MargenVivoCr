@@ -27,6 +27,7 @@ import GastosPage from './pages/GastosPage';
 import ContactosPage from './pages/ContactosPage';
 import AgentesIaPage from './pages/AgentesIaPage';
 import UsuariosPage from './pages/UsuariosPage';
+import BitacoraPage from './pages/BitacoraPage';
 import ReconocimientoFacialPage from './pages/ReconocimientoFacialPage';
 
 const ROLES_GESTION = ['Administrador', 'Colaborador', 'Auditor'];
@@ -82,6 +83,7 @@ export default function App() {
             <Route path="/agentes-ia" element={<AgentesIaPage />} />
             <Route path="/reconocimiento-facial" element={<RoleRoute roles={['Administrador', 'Colaborador']}><ReconocimientoFacialPage /></RoleRoute>} />
             <Route path="/usuarios" element={<RoleRoute roles={['Administrador']}><UsuariosPage /></RoleRoute>} />
+            <Route path="/bitacora" element={<RoleRoute roles={['Administrador', 'Auditor']}><BitacoraPage /></RoleRoute>} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

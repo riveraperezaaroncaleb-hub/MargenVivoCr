@@ -332,7 +332,7 @@ exports.loginFacial = async (req, res) => {
     }
     // Segundo factor obligatorio: contraseña + rostro. Sin contraseña no se consulta la cuenta.
     if (typeof password !== 'string' || !password) {
-      return res.status(400).json({ error: 'Contraseña requerida para el inicio de sesión facial' });
+      return res.status(401).json({ error: 'Contraseña y rostro requeridos para el inicio de sesión facial' });
     }
     if (
       !Array.isArray(descriptor) ||

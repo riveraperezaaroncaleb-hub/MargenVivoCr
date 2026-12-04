@@ -104,6 +104,7 @@ app.use('/api/usuarios-roles', require('./routes/usuarioRolRoutes'));
 app.use('/api/empresas', require('./routes/empresaRoutes'));
 app.use('/api/consentimientos', require('./routes/consentimientoLegalRoutes'));
 app.use('/api/solicitudes-eliminacion', require('./routes/solicitudEliminacionDatosRoutes'));
+app.use('/api/perfil', require('./routes/perfil.routes'));
 app.use('/api/solicitudes-registro', require('./routes/solicitudRegistro.routes'));
 app.use('/api/bitacora-accesos', require('./routes/bitacoraAuditoriaAccesoRoutes'));
 app.use('/api/indicadores-economicos', require('./routes/indicadorEconomicoRoutes'));
