@@ -1,7 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from './context/AuthContext';
-import { useAuth } from './context/useAuth';
+import { ProtectedRoute, PublicOnlyRoute, RoleRoute } from './components/auth/RouteGuards';
 import { AccessibilityProvider } from './context/AccessibilityContext';
 import AccessibilityToolbar from './components/shared/AccessibilityToolbar';
 import SplashLoader from './components/shared/SplashLoader';
@@ -29,49 +29,7 @@ import AgentesIaPage from './pages/AgentesIaPage';
 import UsuariosPage from './pages/UsuariosPage';
 import ReconocimientoFacialPage from './pages/ReconocimientoFacialPage';
 
-function LoadingScreen() {
-  return (
-    <div className="min-h-screen flex items-center justify-center text-sm text-slate-500 dark:text-slate-400">
-      Cargando...
-    </div>
-  );
-}
-
-function ProtectedRoute({ children }) {
-  const { isAuthenticated, loading } = useAuth();
-  if (loading) {
-    return <LoadingScreen />;
-  }
-  if (!isAuthenticated) {
-    return <Navigate to="/" replace />;
-  }
-  return children;
-}
-
-// Guard de rol en frontend (UX). La autorización real la aplica el backend con authorizeRoles.
-function RoleRoute({ roles, children }) {
-  const { user, loading } = useAuth();
-  if (loading) {
-    return <LoadingScreen />;
-  }
-  if (!user || !roles.includes(user.rol)) {
-    return <Navigate to="/dashboard" replace />;
-  }
-  return children;
-}
-
 const ROLES_GESTION = ['Administrador', 'Colaborador', 'Auditor'];
-
-function PublicOnlyRoute({ children }) {
-  const { isAuthenticated, loading } = useAuth();
-  if (loading) {
-    return <LoadingScreen />;
-  }
-  if (isAuthenticated) {
-    return <Navigate to="/dashboard" replace />;
-  }
-  return children;
-}
 
 export default function App() {
   return (
