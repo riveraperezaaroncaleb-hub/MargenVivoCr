@@ -66,7 +66,7 @@ async function consultarModelo({ sistema, usuario }) {
           Authorization: `Bearer ${config.apiKey}`,
           'Content-Type': 'application/json',
         },
-        timeout: Number(process.env.IA_TIMEOUT_MS) || 15000,
+        timeout: Number(process.env.IA_TIMEOUT_MS) || 8000,
       }
     );
 
