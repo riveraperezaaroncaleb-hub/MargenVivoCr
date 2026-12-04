@@ -292,7 +292,7 @@ npm test
 node -e "require('./app'); console.log('APP_LOAD_OK')"
 ```
 
-Las pruebas actuales cubren RBAC, aislamiento por empresa, validación de errores, agentes y workflows n8n. No requieren una base de datos activa.
+Las **23 suites / 187 pruebas** actuales cubren RBAC, aislamiento multiempresa (IDOR), motor financiero (CPP, compras, ventas y gastos), cifrado PII e índices ciegos, CSRF, validación de errores, simulador de impacto, agentes IA, webhooks n8n y workflows. No requieren una base de datos activa.
 
 Frontend:
 
