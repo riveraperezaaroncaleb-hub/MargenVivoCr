@@ -44,7 +44,8 @@ export default function DashboardPage() {
   const [errorCarga, setErrorCarga] = useState('');
 
   useEffect(() => {
-    setVistaRol(rolReal);
+    const id = window.setTimeout(() => setVistaRol(rolReal), 0);
+    return () => window.clearTimeout(id);
   }, [rolReal]);
 
   const cargar = useCallback(async () => {
