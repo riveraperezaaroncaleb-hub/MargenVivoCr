@@ -331,7 +331,7 @@ Base URL: `/api`.
 | Inventario | `/api/catalogo`, `/api/composicion-items` | CPP y existencias |
 | Administración | `/api/usuarios`, `/api/roles`, `/api/empresas` | RBAC y multiempresa |
 | Gobernanza legal | `/api/consentimientos`, `/api/solicitudes-eliminacion`, `/api/bitacora-accesos` | Ley N.º 8968 y auditoría |
-| Indicadores | `/api/indicadores`, `/api/indicadores-economicos`, `/api/politicas-margen` | BCCR y márgenes CABYS |
+| Indicadores | `/api/indicadores-economicos`, `/api/politicas-margen` | BCCR (histórico) y márgenes CABYS |
 | Agentes IA | `/api/agentes-ia` | Catálogo, ejecución, AG-01 y bitácora |
 | n8n | `/api/ejecuciones-n8n` | Workflows exportados |
 | Webhooks n8n | `/api/webhooks/n8n` | Ingesta de facturas firmada con HMAC |

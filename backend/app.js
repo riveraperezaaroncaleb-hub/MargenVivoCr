@@ -75,7 +75,6 @@ app.use(
 // Lote 1: Auth, RBAC, Gobernanza Ley N.º 8968 y BCCR
 app.use('/api/auth', require('./routes/auth.routes'));
 app.use('/api/gobernanza', require('./routes/gobernanza.routes'));
-app.use('/api/indicadores', require('./routes/indicador.routes'));
 app.use('/api/integraciones', require('./routes/integracion.routes'));
 
 // Lote 2: Catálogo, Terceros, Compras, Ventas, Gastos y Alertas
