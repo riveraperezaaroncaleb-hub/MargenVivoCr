@@ -39,6 +39,8 @@ module.exports = (sequelize, DataTypes) => {
         defaultValue: 'ACTIVO',
       },
       ultimo_acceso: { type: DataTypes.DATE, allowNull: true },
+      // Versión de sesión: al cerrar sesión se incrementa y revoca los JWT emitidos antes.
+      token_version: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
       creado_en: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW },
       departamento_area: campoCifrado('departamento_area', { type: DataTypes.STRING(512), allowNull: true }),
     },
