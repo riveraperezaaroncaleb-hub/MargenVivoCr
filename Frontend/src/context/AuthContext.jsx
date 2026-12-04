@@ -35,8 +35,8 @@ export function AuthProvider({ children }) {
     return usuario;
   };
 
-  const loginFacial = async (descriptor, correo) => {
-    const { user: usuario } = await loginFacialRequest({ descriptor, correo });
+  const loginFacial = async (descriptor, correo, liveness) => {
+    const { user: usuario } = await loginFacialRequest({ descriptor, correo, liveness });
     setUser(usuario);
     return usuario;
   };

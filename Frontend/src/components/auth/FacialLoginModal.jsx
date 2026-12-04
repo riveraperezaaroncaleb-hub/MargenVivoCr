@@ -3,9 +3,9 @@ import { Camera, CameraOff, LoaderCircle, ScanFace, ShieldCheck, X } from 'lucid
 import toast from 'react-hot-toast';
 import { useAuth } from '../../context/useAuth';
 import {
+  capturarBiometriaConPruebaDeVida,
   cargarModelosFaciales,
   mensajeErrorCamara,
-  obtenerDescriptorUnico,
 } from '../../services/faceRecognition';
 
 export default function FacialLoginModal({ open, onClose, onAuthenticated }) {
@@ -21,6 +21,7 @@ export default function FacialLoginModal({ open, onClose, onAuthenticated }) {
 
   const videoRef = useRef(null);
   const streamRef = useRef(null);
+  const openRef = useRef(open);
 
   const detenerCamara = useCallback(() => {
     if (streamRef.current) {
@@ -34,6 +35,7 @@ export default function FacialLoginModal({ open, onClose, onAuthenticated }) {
   }, []);
 
   useEffect(() => {
+    openRef.current = open;
     if (!open) return undefined;
 
     let activo = true;
@@ -56,9 +58,15 @@ export default function FacialLoginModal({ open, onClose, onAuthenticated }) {
 
     const timeoutId = window.setTimeout(iniciar, 0);
 
+    const onVisibility = () => {
+      if (document.hidden) detenerCamara();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
     return () => {
       activo = false;
       window.clearTimeout(timeoutId);
+      document.removeEventListener('visibilitychange', onVisibility);
       detenerCamara();
     };
   }, [open, detenerCamara]);
@@ -71,11 +79,13 @@ export default function FacialLoginModal({ open, onClose, onAuthenticated }) {
         video: { facingMode: 'user', width: { ideal: 960 }, height: { ideal: 720 } },
         audio: false,
       });
-      streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play();
+      if (!openRef.current || !videoRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
       }
+      streamRef.current = stream;
+      videoRef.current.srcObject = stream;
+      await videoRef.current.play();
       setCamaraActiva(true);
       setEstado('Cámara activa. Coloca tu rostro al centro y presiona Continuar.');
     } catch (err) {
@@ -94,22 +104,23 @@ export default function FacialLoginModal({ open, onClose, onAuthenticated }) {
     }
     setProcesando(true);
     setError('');
-    setEstado('Analizando rostro...');
+    setEstado('Verificando prueba de vida... Parpadea o mueve levemente la cabeza.');
     try {
-      const descriptor = await obtenerDescriptorUnico(videoRef.current);
-      if (!descriptor) {
-        setError('No se detectó un rostro. Colócate frente a la cámara con buena iluminación.');
-        setEstado('No se detectó un rostro.');
-        return;
-      }
+      const { descriptor, liveness } = await capturarBiometriaConPruebaDeVida(videoRef.current, {
+        onProgreso: (actual, total) =>
+          setEstado(`Verificando prueba de vida (${actual}/${total})... Parpadea o mueve levemente la cabeza.`),
+      });
 
-      await loginFacial(descriptor, correoLimpio);
+      setEstado('Comparando vector biométrico...');
+      await loginFacial(descriptor, correoLimpio, liveness);
       toast.success('Bienvenido a MargenVivo');
       detenerCamara();
       if (onAuthenticated) onAuthenticated();
       if (onClose) onClose();
     } catch (err) {
-      if (!err.response || err.response.status >= 500) {
+      if (err?.message && !err.response && !err.request) {
+        setError(err.message);
+      } else if (!err.response || err.response.status >= 500) {
         setError('Backend no disponible (verifica conexión a MySQL y puerto 3000).');
       } else if (err.response.status === 429) {
         setError(err.response.data?.error || 'Demasiados intentos. Espera unos minutos.');

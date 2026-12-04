@@ -3,6 +3,7 @@
 const { PerfilFacial, Usuario } = require('../models');
 const { handleSequelizeError } = require('../utils/handleError');
 const { logAccess } = require('../utils/auditLogger');
+const { esPruebaVidaValida } = require('../utils/liveness');
 
 const ATRIBUTOS_PERFIL = [
   'id_perfil_facial',
@@ -38,6 +39,7 @@ exports.crear = async (req, res) => {
       consentimiento_biometrico,
       version_consentimiento = 'v1.0',
       id_usuario = null,
+      liveness,
     } = req.body;
 
     if (
@@ -46,6 +48,12 @@ exports.crear = async (req, res) => {
       !descriptor.every((valor) => Number.isFinite(valor))
     ) {
       return res.status(400).json({ error: 'Descriptor facial inválido' });
+    }
+
+    if (!esPruebaVidaValida(liveness)) {
+      return res.status(400).json({
+        error: 'Prueba de vida no superada: no se puede registrar una fotografía estática',
+      });
     }
 
     if (consentimiento_biometrico !== true) {

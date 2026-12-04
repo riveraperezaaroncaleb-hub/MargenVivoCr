@@ -1,6 +1,7 @@
 'use strict';
 
 const { body, param, validationResult } = require('express-validator');
+const { LIMITES_LIVENESS } = require('../utils/liveness');
 
 // Cédula CR: física (9 dígitos, con o sin guiones) o jurídica/DIMEX (10-12 dígitos)
 const CEDULA_CR_REGEX = /^(\d-?\d{4}-?\d{4}|\d-?\d{3}-?\d{6}|\d{10,12})$/;
@@ -66,12 +67,41 @@ const validateLogin = [
   handleValidationErrors,
 ];
 
+const reglasLiveness = [
+  body('liveness').isObject().withMessage('Se requiere verificación de prueba de vida'),
+  body('liveness.framesAnalizados')
+    .isInt({ min: LIMITES_LIVENESS.minFrames, max: LIMITES_LIVENESS.maxFrames })
+    .withMessage('Frames de prueba de vida insuficientes'),
+  body('liveness.duracionMs')
+    .isInt({ min: LIMITES_LIVENESS.minDurationMs, max: LIMITES_LIVENESS.maxDurationMs })
+    .withMessage('Duración de prueba de vida inválida'),
+  body('liveness.varianzaDescriptor')
+    .isFloat({ min: LIMITES_LIVENESS.minVariance, max: LIMITES_LIVENESS.maxVariance })
+    .withMessage('Varianza biométrica inválida'),
+  body('liveness.scoreMovimiento')
+    .isFloat({ min: LIMITES_LIVENESS.minMovementScore, max: LIMITES_LIVENESS.maxMovementScore })
+    .withMessage('Movimiento facial insuficiente'),
+  body('liveness.parpadeoDetectado').isBoolean().withMessage('parpadeoDetectado inválido'),
+  body('liveness.movimientoCabeza').isBoolean().withMessage('movimientoCabeza inválido'),
+  body('liveness.variacionProfundidad').isBoolean().withMessage('variacionProfundidad inválido'),
+  body('liveness')
+    .custom(
+      (valor) =>
+        valor &&
+        (valor.parpadeoDetectado === true ||
+          valor.movimientoCabeza === true ||
+          valor.variacionProfundidad === true)
+    )
+    .withMessage('No se detectaron micro-movimientos faciales reales'),
+];
+
 const validateLoginFacial = [
   body('correo').trim().isEmail().normalizeEmail().withMessage('Correo electrónico inválido'),
   body('descriptor')
     .isArray({ min: 128, max: 128 })
     .withMessage('El descriptor facial debe contener 128 valores'),
   body('descriptor.*').isFloat().withMessage('El descriptor facial contiene valores inválidos'),
+  ...reglasLiveness,
   handleValidationErrors,
 ];
 
@@ -169,6 +199,7 @@ const validateCreatePerfilFacial = [
     .isLength({ max: 30 })
     .withMessage('version_consentimiento inválida'),
   body('id_usuario').optional({ nullable: true }).isInt({ min: 1 }).withMessage('id_usuario inválido'),
+  ...reglasLiveness,
   handleValidationErrors,
 ];
 

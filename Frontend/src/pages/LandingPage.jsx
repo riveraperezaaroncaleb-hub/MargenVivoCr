@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import AnimatedOrbsBackground from '../components/shared/AnimatedOrbsBackground';
 import InteractiveLogoCube from '../components/shared/InteractiveLogoCube';
+import ScrollBillsShowcase from '../components/shared/ScrollBillsShowcase';
 import PublicNavbar from '../components/layout/PublicNavbar';
 import Footer from '../components/layout/Footer';
 import { useTheme } from '../context/ThemeContext';
@@ -96,9 +97,25 @@ export default function LandingPage() {
               <span className="block text-[#10B981]">Tus decisiones, en tiempo real.</span>
             </h1>
             <p className="mt-6 max-w-xl text-base leading-relaxed text-[#94A3B8] sm:text-lg">
-              MargenVivo reúne inventario, costos, compras, ventas y alertas en una sola plataforma pensada para la
-              realidad tributaria y financiera de Costa Rica.
+              MargenVivo ayuda a tu empresa a <strong className="text-[#F8FAFC]">ahorrar dinero cada mes</strong>{' '}
+              detectando fugas operativas, controlando compras en CRC/USD con tipo de cambio BCCR en vivo y protegiendo
+              tu margen real antes de que pierdas rentabilidad.
             </p>
+            <div className="mt-6 grid max-w-xl grid-cols-1 gap-2.5 sm:grid-cols-3">
+              {[
+                { titulo: 'Menos fugas', detalle: 'Detecta gastos fuera de presupuesto' },
+                { titulo: 'Compra inteligente', detalle: 'CPP real y tipo de cambio BCCR' },
+                { titulo: 'Cero merma oculta', detalle: 'Alertas tempranas de margen y stock' },
+              ].map((item) => (
+                <div
+                  key={item.titulo}
+                  className="rounded-xl border border-slate-800 bg-[#111827]/85 px-3.5 py-2.5 backdrop-blur-xs"
+                >
+                  <p className="text-xs font-bold text-[#10B981]">{item.titulo}</p>
+                  <p className="mt-0.5 text-[11px] leading-snug text-[#94A3B8]">{item.detalle}</p>
+                </div>
+              ))}
+            </div>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link
                 to="/login"
@@ -133,6 +150,8 @@ export default function LandingPage() {
           </div>
         </div>
       </section>
+
+      <ScrollBillsShowcase />
 
       <section id="capacidades" className="mx-auto max-w-7xl px-5 py-20 sm:px-8 dark:text-slate-100">
         <div className="max-w-2xl">
