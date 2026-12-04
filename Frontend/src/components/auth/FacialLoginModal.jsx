@@ -18,6 +18,7 @@ export default function FacialLoginModal({ open, onClose, onAuthenticated }) {
   const [error, setError] = useState('');
   const [estado, setEstado] = useState('Activa la cámara para reconocer tu rostro.');
   const [correo, setCorreo] = useState('');
+  const [password, setPassword] = useState('');
 
   const videoRef = useRef(null);
   const streamRef = useRef(null);
@@ -98,8 +99,8 @@ export default function FacialLoginModal({ open, onClose, onAuthenticated }) {
   const reconocer = async () => {
     if (!videoRef.current) return;
     const correoLimpio = correo.trim();
-    if (!correoLimpio) {
-      setError('Ingresa el correo de tu cuenta para verificar tu rostro.');
+    if (!correoLimpio || !password) {
+      setError('Ingresa el correo y la contraseña de tu cuenta para verificar tu rostro.');
       return;
     }
     setProcesando(true);
@@ -112,7 +113,8 @@ export default function FacialLoginModal({ open, onClose, onAuthenticated }) {
       });
 
       setEstado('Comparando vector biométrico...');
-      await loginFacial(descriptor, correoLimpio, liveness);
+      await loginFacial({ descriptor, correo: correoLimpio, password, liveness });
+      setPassword('');
       toast.success('Bienvenido a MargenVivo');
       detenerCamara();
       if (onAuthenticated) onAuthenticated();
@@ -197,6 +199,22 @@ export default function FacialLoginModal({ open, onClose, onAuthenticated }) {
               autoComplete="username"
               value={correo}
               onChange={(e) => setCorreo(e.target.value)}
+              disabled={procesando}
+              required
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="facial-login-password" className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+              Contraseña
+            </label>
+            <input
+              id="facial-login-password"
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
               disabled={procesando}
               required
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"

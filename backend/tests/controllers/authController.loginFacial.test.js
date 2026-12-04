@@ -4,7 +4,7 @@ process.env.JWT_SECRET = 'x'.repeat(40);
 
 jest.mock('../../config/database', () => ({}));
 jest.mock('../../models', () => ({
-  Usuario: { findOne: jest.fn() },
+  Usuario: { findOne: jest.fn(), scope: jest.fn() },
   Rol: {},
   UsuarioRol: {},
   Empresa: {},
@@ -17,6 +17,7 @@ jest.mock('../../utils/auditLogger', () => ({ logAccess: jest.fn().mockResolvedV
 jest.mock('../../utils/fieldCrypto', () => ({ indiceCiego: (valor) => `hash:${valor}` }));
 jest.mock('../../services/emailService', () => ({ sendPasswordResetEmail: jest.fn() }));
 
+const bcrypt = require('bcrypt');
 const models = require('../../models');
 const { logAccess } = require('../../utils/auditLogger');
 const authController = require('../../controllers/authController');
@@ -34,6 +35,9 @@ const LIVENESS_VALIDO = {
   scoreMovimiento: 0.055,
 };
 
+const CLAVE = 'ClaveSegura123';
+let HASH_CLAVE;
+
 function cuentaActiva(roles = ['Colaborador']) {
   return {
     id_usuario: 7,
@@ -41,12 +45,23 @@ function cuentaActiva(roles = ['Colaborador']) {
     nombre_completo: 'Ana Rojas',
     correo: 'ana@empresa.cr',
     estado: 'ACTIVO',
+    password_hash: HASH_CLAVE,
     roles: roles.map((nombre_rol) => ({ nombre_rol })),
     update: jest.fn().mockResolvedValue(undefined),
   };
 }
 
-beforeEach(() => jest.clearAllMocks());
+beforeAll(async () => {
+  HASH_CLAVE = await bcrypt.hash(CLAVE, 4);
+});
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  // authController usa Usuario.scope('withPassword').findOne(...)
+  models.Usuario.scope.mockImplementation(() => ({
+    findOne: (...args) => models.Usuario.findOne(...args),
+  }));
+});
 
 describe('authController.loginFacial: validación de entrada', () => {
   test('400 si no llega el correo y no consulta ninguna cuenta', async () => {
@@ -59,11 +74,63 @@ describe('authController.loginFacial: validación de entrada', () => {
   test('400 si el descriptor no tiene 128 valores numéricos', async () => {
     const res = crearRes();
     await authController.loginFacial(
-      crearReq({ body: { correo: 'ana@empresa.cr', descriptor: [1, 2, 3] } }),
+      crearReq({ body: { correo: 'ana@empresa.cr', password: CLAVE, descriptor: [1, 2, 3] } }),
       res
     );
     expect(res.codigo).toBe(400);
     expect(models.Usuario.findOne).not.toHaveBeenCalled();
+  });
+});
+
+describe('authController.loginFacial: segundo factor de contraseña', () => {
+  test('400 si no llega la contraseña y no consulta la cuenta', async () => {
+    const res = crearRes();
+    await authController.loginFacial(
+      crearReq({ body: { correo: 'ana@empresa.cr', descriptor: DESCRIPTOR_VALIDO, liveness: LIVENESS_VALIDO } }),
+      res
+    );
+    expect(res.codigo).toBe(400);
+    expect(models.Usuario.findOne).not.toHaveBeenCalled();
+    expect(res.cookie).not.toHaveBeenCalled();
+  });
+
+  test('contraseña incorrecta con rostro correcto: 401 y no se consulta el perfil facial', async () => {
+    models.Usuario.findOne.mockResolvedValue(cuentaActiva());
+    models.PerfilFacial.findOne.mockResolvedValue({ id_perfil_facial: 3, descriptor: DESCRIPTOR_VALIDO });
+    const res = crearRes();
+
+    await authController.loginFacial(
+      crearReq({
+        body: { correo: 'ana@empresa.cr', password: 'OtraClave999', descriptor: DESCRIPTOR_VALIDO, liveness: LIVENESS_VALIDO },
+      }),
+      res
+    );
+
+    expect(res.codigo).toBe(401);
+    expect(res.cuerpo).toEqual({ error: 'Credenciales inválidas' });
+    expect(models.PerfilFacial.findOne).not.toHaveBeenCalled();
+    expect(res.cookie).not.toHaveBeenCalled();
+    expect(logAccess).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tipo_evento: 'LOGIN_FACIAL_FALLIDO',
+        id_usuario: 7,
+        detalle_cambio: expect.objectContaining({ motivo: 'Contraseña incorrecta' }),
+      })
+    );
+  });
+
+  test('contraseña correcta con rostro que no coincide: 401 (el rostro también es obligatorio)', async () => {
+    models.Usuario.findOne.mockResolvedValue(cuentaActiva());
+    models.PerfilFacial.findOne.mockResolvedValue({ id_perfil_facial: 3, descriptor: DESCRIPTOR_VALIDO });
+    const res = crearRes();
+
+    await authController.loginFacial(
+      crearReq({ body: { correo: 'ana@empresa.cr', password: CLAVE, descriptor: DESCRIPTOR_AJENO, liveness: LIVENESS_VALIDO } }),
+      res
+    );
+
+    expect(res.codigo).toBe(401);
+    expect(res.cookie).not.toHaveBeenCalled();
   });
 });
 
@@ -73,7 +140,7 @@ describe('authController.loginFacial: aislamiento por cuenta (corrección cross-
     models.PerfilFacial.findOne.mockResolvedValue({ id_perfil_facial: 3, descriptor: DESCRIPTOR_VALIDO });
 
     await authController.loginFacial(
-      crearReq({ body: { correo: 'ana@empresa.cr', descriptor: DESCRIPTOR_VALIDO, liveness: LIVENESS_VALIDO } }),
+      crearReq({ body: { correo: 'ana@empresa.cr', password: CLAVE, descriptor: DESCRIPTOR_VALIDO, liveness: LIVENESS_VALIDO } }),
       crearRes()
     );
 
@@ -95,7 +162,7 @@ describe('authController.loginFacial: aislamiento por cuenta (corrección cross-
     const res = crearRes();
 
     await authController.loginFacial(
-      crearReq({ body: { correo: 'nadie@empresa.cr', descriptor: DESCRIPTOR_VALIDO, liveness: LIVENESS_VALIDO } }),
+      crearReq({ body: { correo: 'nadie@empresa.cr', password: CLAVE, descriptor: DESCRIPTOR_VALIDO, liveness: LIVENESS_VALIDO } }),
       res
     );
 
@@ -110,7 +177,7 @@ describe('authController.loginFacial: aislamiento por cuenta (corrección cross-
     const res = crearRes();
 
     await authController.loginFacial(
-      crearReq({ body: { correo: 'ana@empresa.cr', descriptor: DESCRIPTOR_VALIDO, liveness: LIVENESS_VALIDO } }),
+      crearReq({ body: { correo: 'ana@empresa.cr', password: CLAVE, descriptor: DESCRIPTOR_VALIDO, liveness: LIVENESS_VALIDO } }),
       res
     );
 
@@ -129,7 +196,7 @@ describe('authController.loginFacial: aislamiento por cuenta (corrección cross-
     const res = crearRes();
 
     await authController.loginFacial(
-      crearReq({ body: { correo: 'ana@empresa.cr', descriptor: DESCRIPTOR_AJENO, liveness: LIVENESS_VALIDO } }),
+      crearReq({ body: { correo: 'ana@empresa.cr', password: CLAVE, descriptor: DESCRIPTOR_AJENO, liveness: LIVENESS_VALIDO } }),
       res
     );
 
@@ -148,6 +215,7 @@ describe('authController.loginFacial: inicio de sesión exitoso', () => {
       crearReq({
         body: {
           correo: 'ana@empresa.cr',
+          password: CLAVE,
           descriptor: DESCRIPTOR_VALIDO,
           liveness: { ...LIVENESS_VALIDO, varianzaDescriptor: 0, parpadeoDetectado: false, movimientoCabeza: false },
         },
@@ -162,7 +230,7 @@ describe('authController.loginFacial: inicio de sesión exitoso', () => {
   test('rechaza liveness ausente con 401 sin consultar usuario', async () => {
     const res = crearRes();
     await authController.loginFacial(
-      crearReq({ body: { correo: 'ana@empresa.cr', descriptor: DESCRIPTOR_VALIDO } }),
+      crearReq({ body: { correo: 'ana@empresa.cr', password: CLAVE, descriptor: DESCRIPTOR_VALIDO } }),
       res
     );
     expect(res.codigo).toBe(401);
@@ -175,6 +243,7 @@ describe('authController.loginFacial: inicio de sesión exitoso', () => {
       crearReq({
         body: {
           correo: 'ana@empresa.cr',
+          password: CLAVE,
           descriptor: DESCRIPTOR_VALIDO,
           liveness: {
             ...LIVENESS_VALIDO,
@@ -196,7 +265,7 @@ describe('authController.loginFacial: inicio de sesión exitoso', () => {
     const res = crearRes();
 
     await authController.loginFacial(
-      crearReq({ body: { correo: 'ana@empresa.cr', descriptor: DESCRIPTOR_VALIDO, liveness: LIVENESS_VALIDO } }),
+      crearReq({ body: { correo: 'ana@empresa.cr', password: CLAVE, descriptor: DESCRIPTOR_VALIDO, liveness: LIVENESS_VALIDO } }),
       res
     );
 
