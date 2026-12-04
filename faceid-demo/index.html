@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark" />
+  <title>Face ID · MediaPipe Face Landmarker</title>
+
+  <style>
+    /* ------------------------------------------------------------------
+       Tema visual. Todo el CSS vive aquí para que el demo se ejecute con
+       sólo dos archivos: index.html + app.js.
+    ------------------------------------------------------------------ */
+    :root {
+      --bg: #060b16;
+      --bg-soft: #0b1424;
+      --panel: #101d31;
+      --panel-2: #14243c;
+      --line: #233856;
+      --text: #e6eefc;
+      --muted: #8ea4c4;
+      --accent: #38bdf8;
+      --accent-2: #2dd4bf;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --error: #fb7185;
+      --shadow: 0 24px 70px rgba(0, 0, 0, 0.45);
+      --radius: 18px;
+      font-family: "Segoe UI", Inter, system-ui, -apple-system, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { min-height: 100%; }
+
+    body {
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(1100px 600px at 12% -10%, rgba(56, 189, 248, 0.16), transparent 60%),
+        radial-gradient(900px 500px at 95% 8%, rgba(45, 212, 191, 0.12), transparent 55%),
+        linear-gradient(180deg, #060b16 0%, #071021 55%, #060b16 100%);
+    }
+
+    .app {
+      width: min(1220px, 100% - 32px);
+      margin: 0 auto;
+      padding: 28px 0 48px;
+    }
+
+    header.hero {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 14px; }
+
+    .brand-mark {
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      font-size: 25px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(45, 212, 191, 0.18));
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      box-shadow: 0 0 30px rgba(56, 189, 248, 0.18);
+    }
+
+    h1 { margin: 0; font-size: clamp(1.25rem, 2.2vw, 1.7rem); letter-spacing: -0.02em; }
+
+    .brand p { margin: 3px 0 0; color: var(--muted); font-size: 0.85rem; }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(16, 29, 49, 0.72);
+      color: var(--muted);
+      font-size: 0.78rem;
+      white-space: nowrap;
+    }
+
+    .chip .dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--warn);
+      box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.12);
+    }
+
+    .chip[data-state="ready"] .dot { background: var(--ok); box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.14); }
+    .chip[data-state="off"] .dot { background: #64748b; box-shadow: none; }
+    .chip[data-state="busy"] .dot { background: var(--accent); box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.16); }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.55fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .stage {
+      position: relative;
+      border-radius: var(--radius);
+      border: 1px solid var(--line);
+      background: #03060d;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      aspect-ratio: 4 / 3;
+    }
+
+    .stage video,
+    .stage canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      transform: scaleX(-1); /* efecto espejo tipo selfie */
+    }
+
+    .stage video { object-fit: cover; background: #000; }
+
+    .stage canvas { pointer-events: none; }
+
+    .placeholder {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-content: center;
+      text-align: center;
+      gap: 10px;
+      padding: 24px;
+      background:
+        radial-gradient(400px 200px at 50% 40%, rgba(56, 189, 248, 0.12), transparent 70%),
+        #03060d;
+      color: var(--muted);
+      z-index: 2;
+    }
+
+    .placeholder[hidden] { display: none; }
+    .placeholder .big { font-size: 44px; }
+    .placeholder strong { color: var(--text); font-size: 1rem; }
+
+    .scanline {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(180deg, transparent 0%, rgba(56, 189, 248, 0.06) 50%, transparent 100%);
+      background-size: 100% 220%;
+      animation: scan 4.5s linear infinite;
+      mix-blend-mode: screen;
+      opacity: 0.5;
+      z-index: 1;
+    }
+
+    @keyframes scan {
+      0% { background-position: 0 -120%; }
+      100% { background-position: 0 220%; }
+    }
+
+    .stage-badge {
+      position: absolute;
+      left: 14px;
+      bottom: 14px;
+      z-index: 3;
+      padding: 7px 11px;
+      border-radius: 999px;
+      background: rgba(3, 6, 13, 0.72);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      color: #cfe8ff;
+      font-size: 0.74rem;
+      letter-spacing: 0.02em;
+      backdrop-filter: blur(8px);
+    }
+
+    .side { display: grid; gap: 14px; }
+
+    .card {
+      border-radius: var(--radius);
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, rgba(18, 32, 54, 0.92), rgba(13, 24, 41, 0.92));
+      padding: 16px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.22);
+    }
+
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 0.72rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .status {
+      margin: 0;
+      min-height: 2.6em;
+      line-height: 1.35;
+      font-size: 0.92rem;
+      color: var(--text);
+    }
+
+    .status[data-tone="ok"] { color: var(--ok); }
+    .status[data-tone="warn"] { color: var(--warn); }
+    .status[data-tone="error"] { color: var(--error); }
+    .status[data-tone="info"] { color: var(--text); }
+
+    .blink-row {
+      display: grid;
+      grid-template-columns: 74px 1fr 44px;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .bar {
+      height: 9px;
+      border-radius: 999px;
+      background: #0a1526;
+      border: 1px solid var(--line);
+      overflow: hidden;
+    }
+
+    .bar > i {
+      display: block;
+      height: 100%;
+      width: 0%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width 80ms linear;
+    }
+
+    .blink-row output { text-align: right; color: var(--text); font-variant-numeric: tabular-nums; }
+
+    .hint { margin: 10px 0 0; color: var(--muted); font-size: 0.78rem; line-height: 1.5; }
+
+    .metrics { display: grid; gap: 8px; font-size: 0.86rem; }
+
+    .metric {
+      display: flex; justify-content: space-between; gap: 10px;
+      padding: 9px 11px;
+      border-radius: 12px;
+      background: rgba(8, 16, 29, 0.62);
+      border: 1px solid var(--line);
+    }
+
+    .metric span { color: var(--muted); }
+    .metric strong { font-variant-numeric: tabular-nums; }
+
+    .threshold {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 12px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .threshold input {
+      width: 92px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: #0a1526;
+      color: var(--text);
+      font: inherit;
+      text-align: right;
+    }
+
+    .buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .buttons .wide { grid-column: 1 / -1; }
+
+    button {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: #0e1b2d;
+      color: var(--text);
+      font: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: 11px 12px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: transform 120ms ease, border-color 120ms ease, background 120ms ease, opacity 120ms ease;
+    }
+
+    button:hover:not(:disabled) { border-color: rgba(56, 189, 248, 0.55); background: #12233a; }
+    button:active:not(:disabled) { transform: translateY(1px); }
+    button:disabled { opacity: 0.42; cursor: not-allowed; }
+
+    button.primary {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.26), rgba(45, 212, 191, 0.2));
+      border-color: rgba(56, 189, 248, 0.55);
+    }
+
+    button.ok {
+      background: linear-gradient(135deg, rgba(52, 211, 153, 0.24), rgba(45, 212, 191, 0.16));
+      border-color: rgba(52, 211, 153, 0.5);
+    }
+
+    button.danger { color: #ffd8de; border-color: rgba(251, 113, 133, 0.4); }
+
+    footer {
+      margin-top: 22px;
+      color: var(--muted);
+      font-size: 0.76rem;
+      line-height: 1.6;
+      text-align: center;
+    }
+
+    code {
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      padding: 1px 6px;
+      border-radius: 6px;
+      color: #bfe9ff;
+    }
+
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+    }
+  </style>
+</head>
+
+<body>
+  <main class="app">
+    <header class="hero">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">◎</div>
+        <div>
+          <h1>Face ID · MediaPipe Face Landmarker</h1>
+          <p>Registro geométrico local + prueba de vida por parpadeo</p>
+        </div>
+      </div>
+      <div id="modelChip" class="chip" data-state="off">
+        <span class="dot" aria-hidden="true"></span>
+        <span id="modelChipText">Modelo sin cargar</span>
+      </div>
+    </header>
+
+    <section class="layout">
+      <!-- Escenario de cámara: video + malla facial superpuesta -->
+      <div class="stage" id="stage">
+        <video id="video" autoplay playsinline muted aria-label="Video de la cámara"></video>
+        <canvas id="overlay" aria-hidden="true"></canvas>
+        <div class="scanline" aria-hidden="true"></div>
+        <div id="cameraPlaceholder" class="placeholder">
+          <div class="big" aria-hidden="true">◎</div>
+          <strong>Cámara apagada</strong>
+          <span>Pulsa “Activar cámara” para comenzar.</span>
+        </div>
+        <div class="stage-badge" id="faceBadge">Sin rostro</div>
+      </div>
+
+      <aside class="side">
+        <!-- Estado general del flujo -->
+        <div class="card">
+          <h2>Estado</h2>
+          <p id="status" class="status" data-tone="info" role="status" aria-live="polite">
+            Listo. Activa la cámara para comenzar.
+          </p>
+        </div>
+
+        <!-- Indicadores de blendshapes usados para detectar el parpadeo -->
+        <div class="card">
+          <h2>Prueba de vida · Parpadeo</h2>
+          <div class="blink-row">
+            <span>Ojo izquierdo</span>
+            <span class="bar"><i id="blinkLeftBar"></i></span>
+            <output id="blinkLeftVal">—</output>
+          </div>
+          <div class="blink-row">
+            <span>Ojo derecho</span>
+            <span class="bar"><i id="blinkRightBar"></i></span>
+            <output id="blinkRightVal">—</output>
+          </div>
+          <p class="hint" id="livenessHint">
+            La verificación exige un parpadeo natural. Una fotografía estática no puede superar esta prueba.
+          </p>
+        </div>
+
+        <!-- Resultado numérico de la comparación -->
+        <div class="card">
+          <h2>Comparación biométrica</h2>
+          <div class="metrics">
+            <div class="metric"><span>Similitud coseno</span><strong id="cosineVal">—</strong></div>
+            <div class="metric"><span>Distancia euclidiana</span><strong id="distanceVal">—</strong></div>
+            <div class="metric"><span>Vector almacenado</span><strong id="storedInfo">Sin registro</strong></div>
+          </div>
+          <label class="threshold" for="threshold">
+            <span>Umbral de coincidencia</span>
+            <input id="threshold" type="number" min="0.50" max="0.999" step="0.01" value="0.90" />
+          </label>
+        </div>
+
+        <!-- Controles principales -->
+        <div class="card">
+          <h2>Controles</h2>
+          <div class="buttons">
+            <button id="btnStart" class="primary wide" type="button">Activar cámara</button>
+            <button id="btnStop" type="button" disabled>Detener cámara</button>
+            <button id="btnDelete" class="danger" type="button" disabled>Borrar registro</button>
+            <button id="btnRegister" class="wide" type="button" disabled>Registrar rostro</button>
+            <button id="btnVerify" class="ok wide" type="button" disabled>Verificar identidad</button>
+          </div>
+          <p class="hint">
+            El vector facial se guarda sólo en <code>localStorage</code>. No se envían imágenes ni biometría a ningún servidor.
+          </p>
+        </div>
+      </aside>
+    </section>
+
+    <footer>
+      Demo educativo. El descriptor geométrico se calcula con distancias 3D normalizadas entre landmarks.
+      Para producción se recomienda un modelo de embeddings dedicado, cifrado en reposo y validación en backend.
+      Ejecuta este demo desde <code>http://localhost</code> o HTTPS: los navegadores bloquean la cámara en <code>file://</code>.
+    </footer>
+  </main>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

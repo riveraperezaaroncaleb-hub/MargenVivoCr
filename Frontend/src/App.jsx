@@ -4,6 +4,7 @@ import { AuthProvider } from './context/AuthContext';
 import { useAuth } from './context/useAuth';
 import { AccessibilityProvider } from './context/AccessibilityContext';
 import AccessibilityToolbar from './components/shared/AccessibilityToolbar';
+import SplashLoader from './components/shared/SplashLoader';
 import ThemeProvider from './context/ThemeProvider';
 import MainLayout from './components/layout/MainLayout';
 import LoginPage from './pages/LoginPage';
@@ -80,6 +81,7 @@ export default function App() {
           <a href="#contenido-principal" className="skip-link">
             Saltar al contenido principal
           </a>
+          <SplashLoader />
           <Toaster position="top-right" />
           <AccessibilityToolbar />
           <BrowserRouter>

@@ -1,7 +1,7 @@
 'use strict';
 
 const bcrypt = require('bcrypt');
-const { Usuario, SolicitudEliminacionDatos } = require('../models');
+const { Usuario } = require('../models');
 const {
   anonimizarUsuario,
   notificarConstanciaBaja,
@@ -56,30 +56,3 @@ exports.solicitudBaja = async (req, res) => {
   }
 };
 
-exports.listarSolicitudes = async (req, res) => {
-  try {
-    const solicitudes = await SolicitudEliminacionDatos.findAll({
-      attributes: [
-        'id_solicitud',
-        'id_usuario',
-        'estado',
-        'datos_anonimizados',
-        'fecha_solicitud',
-        'fecha_resolucion',
-        'retencion_legal_contable',
-      ],
-      include: [
-        {
-          model: Usuario,
-          as: 'usuario',
-          where: { id_empresa: req.user.id_empresa },
-          attributes: ['id_usuario', 'estado'],
-        },
-      ],
-      order: [['fecha_solicitud', 'DESC']],
-    });
-    return res.status(200).json(solicitudes);
-  } catch (err) {
-    return handleSequelizeError(res, err);
-  }
-};

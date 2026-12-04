@@ -23,7 +23,16 @@ const authController = require('../../controllers/authController');
 const { crearRes, crearReq } = require('../helpers/mockHttp');
 
 const DESCRIPTOR_VALIDO = Array(128).fill(0.1);
-const DESCRIPTOR_AJENO = Array(128).fill(0.9);
+const DESCRIPTOR_AJENO = Array(128).fill(0.9).map((v, i) => (i % 2 === 0 ? v : -v));
+const LIVENESS_VALIDO = {
+  framesAnalizados: 6,
+  duracionMs: 850,
+  parpadeoDetectado: true,
+  movimientoCabeza: true,
+  variacionProfundidad: false,
+  varianzaDescriptor: 0.032,
+  scoreMovimiento: 0.055,
+};
 
 function cuentaActiva(roles = ['Colaborador']) {
   return {
@@ -64,7 +73,7 @@ describe('authController.loginFacial: aislamiento por cuenta (corrección cross-
     models.PerfilFacial.findOne.mockResolvedValue({ id_perfil_facial: 3, descriptor: DESCRIPTOR_VALIDO });
 
     await authController.loginFacial(
-      crearReq({ body: { correo: 'ana@empresa.cr', descriptor: DESCRIPTOR_VALIDO } }),
+      crearReq({ body: { correo: 'ana@empresa.cr', descriptor: DESCRIPTOR_VALIDO, liveness: LIVENESS_VALIDO } }),
       crearRes()
     );
 
@@ -74,6 +83,7 @@ describe('authController.loginFacial: aislamiento por cuenta (corrección cross-
     });
     expect(models.PerfilFacial.findOne.mock.calls[0][0].where).toEqual({
       id_usuario: 7,
+      id_empresa: 1,
       consentimiento_biometrico: true,
     });
     // Nunca debe listar perfiles de todas las cuentas.
@@ -85,7 +95,7 @@ describe('authController.loginFacial: aislamiento por cuenta (corrección cross-
     const res = crearRes();
 
     await authController.loginFacial(
-      crearReq({ body: { correo: 'nadie@empresa.cr', descriptor: DESCRIPTOR_VALIDO } }),
+      crearReq({ body: { correo: 'nadie@empresa.cr', descriptor: DESCRIPTOR_VALIDO, liveness: LIVENESS_VALIDO } }),
       res
     );
 
@@ -100,11 +110,16 @@ describe('authController.loginFacial: aislamiento por cuenta (corrección cross-
     const res = crearRes();
 
     await authController.loginFacial(
-      crearReq({ body: { correo: 'ana@empresa.cr', descriptor: DESCRIPTOR_VALIDO } }),
+      crearReq({ body: { correo: 'ana@empresa.cr', descriptor: DESCRIPTOR_VALIDO, liveness: LIVENESS_VALIDO } }),
       res
     );
 
     expect(res.codigo).toBe(401);
+    expect(models.PerfilFacial.findOne).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id_usuario: 7, id_empresa: 1, consentimiento_biometrico: true },
+      })
+    );
     expect(logAccess).toHaveBeenCalledWith(expect.objectContaining({ tipo_evento: 'LOGIN_FACIAL_FALLIDO' }));
   });
 
@@ -114,7 +129,7 @@ describe('authController.loginFacial: aislamiento por cuenta (corrección cross-
     const res = crearRes();
 
     await authController.loginFacial(
-      crearReq({ body: { correo: 'ana@empresa.cr', descriptor: DESCRIPTOR_AJENO } }),
+      crearReq({ body: { correo: 'ana@empresa.cr', descriptor: DESCRIPTOR_AJENO, liveness: LIVENESS_VALIDO } }),
       res
     );
 
@@ -127,13 +142,61 @@ describe('authController.loginFacial: aislamiento por cuenta (corrección cross-
 });
 
 describe('authController.loginFacial: inicio de sesión exitoso', () => {
+  test('rechaza foto estática (sin prueba de vida o varianza nula) con 401 sin consultar usuario', async () => {
+    const res = crearRes();
+    await authController.loginFacial(
+      crearReq({
+        body: {
+          correo: 'ana@empresa.cr',
+          descriptor: DESCRIPTOR_VALIDO,
+          liveness: { ...LIVENESS_VALIDO, varianzaDescriptor: 0, parpadeoDetectado: false, movimientoCabeza: false },
+        },
+      }),
+      res
+    );
+    expect(res.codigo).toBe(401);
+    expect(models.Usuario.findOne).not.toHaveBeenCalled();
+    expect(logAccess).toHaveBeenCalledWith(expect.objectContaining({ tipo_evento: 'LOGIN_FACIAL_FALLIDO' }));
+  });
+
+  test('rechaza liveness ausente con 401 sin consultar usuario', async () => {
+    const res = crearRes();
+    await authController.loginFacial(
+      crearReq({ body: { correo: 'ana@empresa.cr', descriptor: DESCRIPTOR_VALIDO } }),
+      res
+    );
+    expect(res.codigo).toBe(401);
+    expect(models.Usuario.findOne).not.toHaveBeenCalled();
+  });
+
+  test('no acepta banderas de liveness con valores truthy no booleanos', async () => {
+    const res = crearRes();
+    await authController.loginFacial(
+      crearReq({
+        body: {
+          correo: 'ana@empresa.cr',
+          descriptor: DESCRIPTOR_VALIDO,
+          liveness: {
+            ...LIVENESS_VALIDO,
+            parpadeoDetectado: 'true',
+            movimientoCabeza: 1,
+            variacionProfundidad: 'si',
+          },
+        },
+      }),
+      res
+    );
+    expect(res.codigo).toBe(401);
+    expect(models.Usuario.findOne).not.toHaveBeenCalled();
+  });
+
   test('emite cookie HttpOnly y responde con el rol de mayor privilegio', async () => {
     models.Usuario.findOne.mockResolvedValue(cuentaActiva(['Cliente', 'Administrador']));
     models.PerfilFacial.findOne.mockResolvedValue({ id_perfil_facial: 3, descriptor: DESCRIPTOR_VALIDO });
     const res = crearRes();
 
     await authController.loginFacial(
-      crearReq({ body: { correo: 'ana@empresa.cr', descriptor: DESCRIPTOR_VALIDO } }),
+      crearReq({ body: { correo: 'ana@empresa.cr', descriptor: DESCRIPTOR_VALIDO, liveness: LIVENESS_VALIDO } }),
       res
     );
 

@@ -20,8 +20,8 @@ export async function loginRequest({ email, password }) {
   return { user: normalizarUsuario(data.user || data.usuario || {}) };
 }
 
-export async function loginFacialRequest({ descriptor, correo }) {
-  const { data } = await axiosClient.post('/auth/login-facial', { correo, descriptor });
+export async function loginFacialRequest({ descriptor, correo, liveness }) {
+  const { data } = await axiosClient.post('/auth/login-facial', { correo, descriptor, liveness });
   return { user: normalizarUsuario(data.user || data.usuario || {}) };
 }
 

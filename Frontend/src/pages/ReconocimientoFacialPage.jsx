@@ -14,6 +14,7 @@ import toast from 'react-hot-toast';
 import axiosClient from '../api/axiosClient';
 import { useAuth } from '../context/useAuth';
 import {
+  capturarBiometriaConPruebaDeVida,
   cargarModelosFaciales,
   DETECTOR_OPTIONS,
   faceapi,
@@ -45,8 +46,10 @@ export default function ReconocimientoFacialPage() {
   const perfilesRef = useRef([]);
   const aprendizajeRef = useRef({ activo: false, nombre: '', consentimiento: false, vincularCuenta: false });
   const ultimoRegistroRef = useRef(0);
+  const montadoRef = useRef(true);
 
   const puedeUsar = user?.rol === 'Administrador' || user?.rol === 'Colaborador';
+  const userId = user?.id ?? user?.id_usuario;
 
   const cargarPerfiles = useCallback(async () => {
     try {
@@ -87,6 +90,13 @@ export default function ReconocimientoFacialPage() {
   }, [perfiles]);
 
   useEffect(() => {
+    montadoRef.current = true;
+    return () => {
+      montadoRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
     aprendizajeRef.current = {
       activo: modoAprendizaje,
       nombre: nombreNuevo,
@@ -121,11 +131,15 @@ export default function ReconocimientoFacialPage() {
   }, []);
 
   useEffect(() => {
-    return () => {
-      if (intervalRef.current) window.clearInterval(intervalRef.current);
-      if (streamRef.current) streamRef.current.getTracks().forEach((track) => track.stop());
+    const onVisibility = () => {
+      if (document.hidden) detenerCamara();
     };
-  }, []);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      detenerCamara();
+    };
+  }, [detenerCamara]);
 
   useEffect(() => {
     if (!camaraActiva || !modelosListos) return undefined;
@@ -213,12 +227,15 @@ export default function ReconocimientoFacialPage() {
           ultimoRegistroRef.current = Date.now();
           guardandoRef.current = true;
           try {
+            setEstado('Verificando prueba de vida para registro biométrico...');
+            const biometria = await capturarBiometriaConPruebaDeVida(video);
             await axiosClient.post('/reconocimiento-facial/perfiles', {
               nombre: config.nombre.trim(),
-              descriptor: analizados[0].descriptor,
+              descriptor: biometria.descriptor,
+              liveness: biometria.liveness,
               consentimiento_biometrico: true,
               version_consentimiento: 'v1.0',
-              id_usuario: config.vincularCuenta ? user?.id_usuario : undefined,
+              id_usuario: config.vincularCuenta ? userId : undefined,
             });
             toast.success(
               config.vincularCuenta
@@ -232,7 +249,7 @@ export default function ReconocimientoFacialPage() {
             );
             await cargarPerfiles();
           } catch (err) {
-            toast.error(err.response?.data?.error || 'No se pudo registrar el rostro');
+            toast.error(err.response?.data?.error || err.message || 'No se pudo registrar el rostro');
           } finally {
             guardandoRef.current = false;
           }
@@ -252,7 +269,7 @@ export default function ReconocimientoFacialPage() {
         intervalRef.current = null;
       }
     };
-  }, [camaraActiva, modelosListos, cargarPerfiles, user?.id_usuario]);
+  }, [camaraActiva, modelosListos, cargarPerfiles, userId]);
 
   const iniciarCamara = async () => {
     setIniciandoCamara(true);
@@ -279,7 +296,7 @@ export default function ReconocimientoFacialPage() {
   const vincularPerfil = async (perfil) => {
     try {
       await axiosClient.patch(`/reconocimiento-facial/perfiles/${perfil.id_perfil_facial}/vincular`, {
-        id_usuario: user?.id_usuario,
+        id_usuario: userId,
       });
       toast.success('Rostro vinculado a tu cuenta para login facial');
       await cargarPerfiles();
@@ -420,7 +437,7 @@ export default function ReconocimientoFacialPage() {
                 </label>
               </div>
 
-              {user?.id_usuario && (
+              {userId && (
                 <label className="flex items-start gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
                   <input
                     type="checkbox"
@@ -430,7 +447,7 @@ export default function ReconocimientoFacialPage() {
                     className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-700 disabled:opacity-60"
                   />
                   <span>
-                    Vincular este rostro a mi cuenta ({user.nombre_completo}) para iniciar sesión con el rostro.
+                    Vincular este rostro a mi cuenta ({user?.nombre ?? user?.nombre_completo}) para iniciar sesión con el rostro.
                   </span>
                 </label>
               )}
@@ -507,7 +524,7 @@ export default function ReconocimientoFacialPage() {
                           {perfil.creado_en ? new Date(perfil.creado_en).toLocaleString('es-CR') : 'Sin fecha'}
                           {perfil.id_usuario ? (
                             <span className="badge badge-ok ml-2">
-                              {Number(perfil.id_usuario) === Number(user?.id_usuario)
+                              {Number(perfil.id_usuario) === Number(userId)
                                 ? 'Mi rostro (login habilitado)'
                                 : 'Cuenta vinculada'}
                             </span>

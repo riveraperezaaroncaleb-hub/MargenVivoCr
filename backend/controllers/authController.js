@@ -19,6 +19,7 @@ const { handleSequelizeError } = require('../utils/handleError');
 const { logAccess } = require('../utils/auditLogger');
 const { indiceCiego } = require('../utils/fieldCrypto');
 const { sendPasswordResetEmail } = require('../services/emailService');
+const { esPruebaVidaValida } = require('../utils/liveness');
 
 const SALT_ROUNDS = 10;
 const PASSWORD_RESET_EXPIRES_MIN = 30;
@@ -62,10 +63,34 @@ function distanciaEuclidiana(a, b) {
   return Math.sqrt(suma);
 }
 
+function similitudCoseno(a, b) {
+  if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length || a.length === 0) {
+    return -1;
+  }
+  let dot = 0;
+  let normA = 0;
+  let normB = 0;
+  for (let i = 0; i < a.length; i += 1) {
+    const va = Number(a[i]);
+    const vb = Number(b[i]);
+    dot += va * vb;
+    normA += va * va;
+    normB += vb * vb;
+  }
+  if (normA === 0 || normB === 0) return -1;
+  return dot / (Math.sqrt(normA) * Math.sqrt(normB));
+}
+
 function umbralFacial() {
   const configurado = Number(process.env.FACE_MATCH_THRESHOLD);
-  if (!Number.isFinite(configurado) || configurado <= 0) return 0.52;
-  return Math.min(Math.max(configurado, 0.3), 0.7);
+  if (!Number.isFinite(configurado) || configurado <= 0) return 0.48;
+  return Math.min(Math.max(configurado, 0.3), 0.65);
+}
+
+function umbralCosenoFacial() {
+  const configurado = Number(process.env.FACE_COSINE_THRESHOLD);
+  if (!Number.isFinite(configurado) || configurado <= 0) return 0.88;
+  return Math.min(Math.max(configurado, 0.75), 0.99);
 }
 
 async function emitirSesion(usuario, req, res, { tipoEvento = 'LOGIN_EXITOSO', detalleCambio = {} } = {}) {
@@ -299,7 +324,7 @@ exports.loginFacial = async (req, res) => {
   };
 
   try {
-    const { correo, descriptor } = req.body;
+    const { correo, descriptor, liveness } = req.body;
 
     if (typeof correo !== 'string' || !correo.trim()) {
       return res.status(400).json({ error: 'Correo requerido para el inicio de sesión facial' });
@@ -310,6 +335,11 @@ exports.loginFacial = async (req, res) => {
       !descriptor.every((valor) => Number.isFinite(valor))
     ) {
       return res.status(400).json({ error: 'Descriptor facial inválido' });
+    }
+    if (!esPruebaVidaValida(liveness)) {
+      return rechazar('Prueba de vida no superada (posible imagen estática)', {
+        detalle: { liveness_rechazado: true },
+      });
     }
 
     // La cuenta se identifica por correo (índice ciego) y el rostro se compara SOLO contra
@@ -323,7 +353,11 @@ exports.loginFacial = async (req, res) => {
     }
 
     const perfil = await PerfilFacial.findOne({
-      where: { id_usuario: usuario.id_usuario, consentimiento_biometrico: true },
+      where: {
+        id_usuario: usuario.id_usuario,
+        id_empresa: usuario.id_empresa,
+        consentimiento_biometrico: true,
+      },
       attributes: ['id_perfil_facial', 'descriptor'],
     });
     const ids = { id_empresa: usuario.id_empresa, id_usuario: usuario.id_usuario };
@@ -332,10 +366,18 @@ exports.loginFacial = async (req, res) => {
     }
 
     const distancia = distanciaEuclidiana(descriptor, perfil.descriptor);
-    if (!Number.isFinite(distancia) || distancia > umbralFacial()) {
+    const coseno = similitudCoseno(descriptor, perfil.descriptor);
+    if (
+      !Number.isFinite(distancia) ||
+      distancia > umbralFacial() ||
+      coseno < umbralCosenoFacial()
+    ) {
       return rechazar('Rostro sin coincidencia', {
         ...ids,
-        detalle: { distancia: Number.isFinite(distancia) ? Number(distancia.toFixed(4)) : null },
+        detalle: {
+          distancia: Number.isFinite(distancia) ? Number(distancia.toFixed(4)) : null,
+          similitud_coseno: Number.isFinite(coseno) ? Number(coseno.toFixed(4)) : null,
+        },
       });
     }
 
@@ -344,6 +386,8 @@ exports.loginFacial = async (req, res) => {
       detalleCambio: {
         id_perfil_facial: perfil.id_perfil_facial,
         distancia: Number(distancia.toFixed(4)),
+        similitud_coseno: Number(coseno.toFixed(4)),
+        liveness_score: Number(Number(liveness.scoreMovimiento).toFixed(4)),
       },
     });
   } catch (err) {
