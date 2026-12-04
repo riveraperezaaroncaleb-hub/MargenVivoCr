@@ -97,6 +97,7 @@ const reglasLiveness = [
 
 const validateLoginFacial = [
   body('correo').trim().isEmail().normalizeEmail().withMessage('Correo electrónico inválido'),
+  body('password').isString().notEmpty().withMessage('Contraseña requerida'),
   body('descriptor')
     .isArray({ min: 128, max: 128 })
     .withMessage('El descriptor facial debe contener 128 valores'),

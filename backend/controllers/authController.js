@@ -314,21 +314,25 @@ exports.login = async (req, res) => {
 };
 
 exports.loginFacial = async (req, res) => {
-  const rechazar = async (motivo, ids = {}) => {
+  const rechazar = async (motivo, ids = {}, mensaje = 'Rostro no reconocido') => {
     await logAccess({
       ...ids,
       tipo_evento: 'LOGIN_FACIAL_FALLIDO',
       req,
       detalle_cambio: { motivo, ...(ids.detalle || {}) },
     });
-    return res.status(401).json({ error: 'Rostro no reconocido' });
+    return res.status(401).json({ error: mensaje });
   };
 
   try {
-    const { correo, descriptor, liveness } = req.body;
+    const { correo, password, descriptor, liveness } = req.body;
 
     if (typeof correo !== 'string' || !correo.trim()) {
       return res.status(400).json({ error: 'Correo requerido para el inicio de sesión facial' });
+    }
+    // Segundo factor obligatorio: contraseña + rostro. Sin contraseña no se consulta la cuenta.
+    if (typeof password !== 'string' || !password) {
+      return res.status(400).json({ error: 'Contraseña requerida para el inicio de sesión facial' });
     }
     if (
       !Array.isArray(descriptor) ||
@@ -345,7 +349,7 @@ exports.loginFacial = async (req, res) => {
 
     // La cuenta se identifica por correo (índice ciego) y el rostro se compara SOLO contra
     // el perfil de esa cuenta. Nunca se busca un rostro entre perfiles de otras cuentas o empresas.
-    const usuario = await Usuario.findOne({
+    const usuario = await Usuario.scope('withPassword').findOne({
       where: { correo_hash: indiceCiego(correo.trim(), 'email'), estado: 'ACTIVO' },
       include: [{ model: Rol, as: 'roles', attributes: ['id_rol', 'nombre_rol'], through: { attributes: [] } }],
     });
@@ -353,6 +357,17 @@ exports.loginFacial = async (req, res) => {
       return rechazar('Cuenta no encontrada o inactiva');
     }
 
+    // Factor 1: contraseña (verificada en el servidor).
+    const passwordValido = await bcrypt.compare(password, usuario.password_hash);
+    if (!passwordValido) {
+      return rechazar(
+        'Contraseña incorrecta',
+        { id_empresa: usuario.id_empresa, id_usuario: usuario.id_usuario },
+        'Credenciales inválidas'
+      );
+    }
+
+    // Factor 2: rostro, comparado solo contra el perfil de esta cuenta.
     const perfil = await PerfilFacial.findOne({
       where: {
         id_usuario: usuario.id_usuario,

@@ -20,8 +20,9 @@ export async function loginRequest({ email, password }) {
   return { user: normalizarUsuario(data.user || data.usuario || {}) };
 }
 
-export async function loginFacialRequest({ descriptor, correo, liveness }) {
-  const { data } = await axiosClient.post('/auth/login-facial', { correo, descriptor, liveness });
+// Segundo factor: contraseña + rostro. La prueba de vida también se valida en el backend.
+export async function loginFacialRequest({ descriptor, correo, password, liveness }) {
+  const { data } = await axiosClient.post('/auth/login-facial', { correo, password, descriptor, liveness });
   return { user: normalizarUsuario(data.user || data.usuario || {}) };
 }
 
