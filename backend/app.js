@@ -75,7 +75,6 @@ app.use(
 // Lote 1: Auth, RBAC, Gobernanza Ley N.º 8968 y BCCR
 app.use('/api/auth', require('./routes/auth.routes'));
 app.use('/api/gobernanza', require('./routes/gobernanza.routes'));
-app.use('/api/indicadores', require('./routes/indicador.routes'));
 app.use('/api/integraciones', require('./routes/integracion.routes'));
 
 // Lote 2: Catálogo, Terceros, Compras, Ventas, Gastos y Alertas
@@ -105,6 +104,7 @@ app.use('/api/usuarios-roles', require('./routes/usuarioRolRoutes'));
 app.use('/api/empresas', require('./routes/empresaRoutes'));
 app.use('/api/consentimientos', require('./routes/consentimientoLegalRoutes'));
 app.use('/api/solicitudes-eliminacion', require('./routes/solicitudEliminacionDatosRoutes'));
+app.use('/api/perfil', require('./routes/perfil.routes'));
 app.use('/api/solicitudes-registro', require('./routes/solicitudRegistro.routes'));
 app.use('/api/bitacora-accesos', require('./routes/bitacoraAuditoriaAccesoRoutes'));
 app.use('/api/indicadores-economicos', require('./routes/indicadorEconomicoRoutes'));

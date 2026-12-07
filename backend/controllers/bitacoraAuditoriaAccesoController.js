@@ -9,12 +9,8 @@ function esAdmin(req) {
 
 exports.getAll = async (req, res) => {
   try {
-    const where = {};
-    if (esAdmin(req)) {
-      if (req.query.id_empresa) where.id_empresa = Number(req.query.id_empresa);
-    } else {
-      where.id_empresa = req.user.id_empresa;
-    }
+    // La empresa siempre viene del token; nunca de la query (anti-IDOR), tambien para Administrador.
+    const where = { id_empresa: req.user.id_empresa };
     if (req.query.id_usuario) where.id_usuario = Number(req.query.id_usuario);
     if (req.query.tipo_evento) where.tipo_evento = req.query.tipo_evento;
 
@@ -59,14 +55,15 @@ exports.getById = async (req, res) => {
 
 exports.create = async (req, res) => {
   try {
-    const { id_empresa, id_usuario, tipo_evento, ip_origen, detalle_cambio } = req.body;
+    // id_empresa del body se ignora: el evento pertenece a la empresa del token.
+    const { id_usuario, tipo_evento, ip_origen, detalle_cambio } = req.body;
 
     if (!tipo_evento || typeof tipo_evento !== 'string' || tipo_evento.length > 80) {
       return res.status(400).json({ error: 'tipo_evento es obligatorio y debe tener máximo 80 caracteres' });
     }
 
     const evento = await BitacoraAuditoriaAcceso.create({
-      id_empresa: id_empresa !== undefined ? Number(id_empresa) : Number(req.user.id_empresa),
+      id_empresa: Number(req.user.id_empresa),
       id_usuario: id_usuario !== undefined ? Number(id_usuario) : Number(req.user.id_usuario),
       tipo_evento,
       ip_origen: ip_origen || req.ip || null,

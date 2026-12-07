@@ -142,6 +142,31 @@ ejecutan heurísticas locales deterministas (`heuristica-local`).
 
 Los 3 workflows usan `X-N8N-Signature`; `BACKEND_BEARER_TOKEN` ya no es necesario.
 
+## Inicio de sesión facial y datos biométricos (Ley N.º 8968)
+
+`POST /api/auth/login-facial` exige **dos factores**: contraseña y rostro. El servidor verifica primero la
+contraseña (bcrypt) y solo después compara el descriptor contra el perfil facial de **esa** cuenta. Un fallo de
+cualquiera de los dos factores responde 401 y queda en la bitácora como `LOGIN_FACIAL_FALLIDO`.
+
+Tratamiento de los datos biométricos:
+
+- **Qué se almacena:** un descriptor numérico de 128 valores derivado del rostro, no la imagen. Se guarda en
+  `perfiles_faciales.descriptor` cifrado en reposo (AES-256-GCM, `campoCifradoJson`), junto con el nombre cifrado,
+  `consentimiento_biometrico` y `version_consentimiento`.
+- **Finalidad:** verificar la identidad del titular como segundo factor al iniciar sesión. No se usa para
+  perfilado ni se comparte con terceros.
+- **Base de licitud:** consentimiento expreso del titular. Si `consentimiento_biometrico` es `false`, el perfil no
+  se compara.
+- **Prueba de vida:** el servidor valida que las métricas reportadas (parpadeo, movimiento de cabeza, varianza del
+  descriptor, número de cuadros y duración) estén dentro de rangos plausibles (`utils/liveness.js`).
+  **Limitación:** esas métricas se calculan en el navegador. El servidor no recibe los cuadros de video, así que
+  esta validación no sustituye una prueba de vida con desafío del lado del servidor ni protege frente a un
+  atacante que falsifique el cliente.
+- **Conservación y supresión:** la baja con anonimización (`services/gobernanzaService.js`) elimina los perfiles
+  faciales de la cuenta.
+- **Pendiente:** esta sección es documentación técnica. La revisión jurídica del tratamiento de datos biométricos
+  y del aviso de privacidad debe hacerla la persona responsable antes de producción.
+
 ## Variables de entorno (.env)
 
 ```env
@@ -172,7 +197,7 @@ OPENAI_API_KEY=
 OPENAI_MODEL=gpt-4o-mini
 OPENAI_BASE_URL=https://api.openai.com/v1
 IA_MAX_TOKENS=600
-IA_TIMEOUT_MS=15000
+IA_TIMEOUT_MS=8000
 
 # n8n (firma HMAC de webhooks)
 API_BASE_URL=http://localhost:3000

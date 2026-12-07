@@ -1,6 +1,6 @@
 export default function MargenVivoLogo({ size = 36, showWordmark = true, darkText = false }) {
   return (
-    <div className="inline-flex items-center gap-2.5 select-none">
+    <div className="inline-flex items-center gap-2.5 select-none" data-no-translate>
       <svg
         width={size}
         height={size}

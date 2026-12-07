@@ -45,10 +45,10 @@ export default function RegisterPage() {
   return (
     <main className="relative min-h-screen bg-gradient-to-br from-[#081529] via-[#0F294A] to-[#1E3A8A] flex items-center justify-center p-4 overflow-hidden">
       <AnimatedOrbsBackground variant="dark" />
-      <div className="relative z-10 w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-blue-900/30 p-8">
+      <div className="relative z-10 w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-[var(--mv-border)] p-8">
         <div className="flex items-center justify-between mb-5">
           <MargenVivoLogo size={36} showWordmark darkText />
-          <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-100 text-blue-800">
+          <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[var(--mv-surface-soft)] text-[var(--mv-sky)]">
             Ley N.º 8968
           </span>
         </div>
@@ -63,7 +63,7 @@ export default function RegisterPage() {
             </p>
             <Link
               to="/login"
-              className="inline-block px-5 py-2.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold"
+              className="inline-block px-5 py-2.5 rounded-lg bg-[var(--mv-emerald-dark)] hover:bg-[var(--mv-emerald-dark)] text-white text-sm font-semibold"
             >
               Ir al Login
             </Link>
@@ -72,7 +72,7 @@ export default function RegisterPage() {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <h1 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-                <UserPlus className="w-5 h-5 text-blue-700" />
+                <UserPlus className="w-5 h-5 text-[var(--mv-sky)]" />
                 Solicitar Acceso al Sistema
               </h1>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -145,7 +145,7 @@ export default function RegisterPage() {
                   onChange={(e) => setForm({ ...form, acepto_terminos: e.target.checked })}
                 />
                 <span>
-                  Acepto los <Link to="/terminos" className="text-blue-700 underline">Términos de Uso</Link>
+                  Acepto los <Link to="/terminos" className="text-[var(--mv-sky)] underline">Términos de Uso</Link>
                 </span>
               </label>
               <label className="flex items-center gap-2 cursor-pointer">
@@ -155,7 +155,7 @@ export default function RegisterPage() {
                   onChange={(e) => setForm({ ...form, acepto_privacidad: e.target.checked })}
                 />
                 <span>
-                  Acepto la <Link to="/privacidad" className="text-blue-700 underline">Política de Privacidad (Ley N.º 8968)</Link>
+                  Acepto la <Link to="/privacidad" className="text-[var(--mv-sky)] underline">Política de Privacidad (Ley N.º 8968)</Link>
                 </span>
               </label>
             </div>
@@ -163,14 +163,14 @@ export default function RegisterPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-2.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold cursor-pointer disabled:opacity-50"
+              className="w-full py-2.5 rounded-lg bg-[var(--mv-emerald-dark)] hover:bg-[var(--mv-emerald-dark)] text-white text-sm font-semibold cursor-pointer disabled:opacity-50"
             >
               {submitting ? 'Enviando solicitud...' : 'Enviar Solicitud de Cuenta'}
             </button>
 
             <p className="text-xs text-center text-slate-500">
               ¿Ya tienes cuenta?{' '}
-              <Link to="/login" className="text-blue-700 font-semibold hover:underline">
+              <Link to="/login" className="text-[var(--mv-sky)] font-semibold hover:underline">
                 Inicia sesión
               </Link>
             </p>

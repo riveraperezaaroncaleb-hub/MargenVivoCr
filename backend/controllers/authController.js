@@ -103,6 +103,7 @@ async function emitirSesion(usuario, req, res, { tipoEvento = 'LOGIN_EXITOSO', d
     {
       id_usuario: usuario.id_usuario,
       id_empresa: usuario.id_empresa,
+      tv: usuario.token_version ?? 0,
     },
     getJwtSecret(),
     {
@@ -313,21 +314,25 @@ exports.login = async (req, res) => {
 };
 
 exports.loginFacial = async (req, res) => {
-  const rechazar = async (motivo, ids = {}) => {
+  const rechazar = async (motivo, ids = {}, mensaje = 'Rostro no reconocido') => {
     await logAccess({
       ...ids,
       tipo_evento: 'LOGIN_FACIAL_FALLIDO',
       req,
       detalle_cambio: { motivo, ...(ids.detalle || {}) },
     });
-    return res.status(401).json({ error: 'Rostro no reconocido' });
+    return res.status(401).json({ error: mensaje });
   };
 
   try {
-    const { correo, descriptor, liveness } = req.body;
+    const { correo, password, descriptor, liveness } = req.body;
 
     if (typeof correo !== 'string' || !correo.trim()) {
       return res.status(400).json({ error: 'Correo requerido para el inicio de sesión facial' });
+    }
+    // Segundo factor obligatorio: contraseña + rostro. Sin contraseña no se consulta la cuenta.
+    if (typeof password !== 'string' || !password) {
+      return res.status(401).json({ error: 'Contraseña y rostro requeridos para el inicio de sesión facial' });
     }
     if (
       !Array.isArray(descriptor) ||
@@ -344,7 +349,7 @@ exports.loginFacial = async (req, res) => {
 
     // La cuenta se identifica por correo (índice ciego) y el rostro se compara SOLO contra
     // el perfil de esa cuenta. Nunca se busca un rostro entre perfiles de otras cuentas o empresas.
-    const usuario = await Usuario.findOne({
+    const usuario = await Usuario.scope('withPassword').findOne({
       where: { correo_hash: indiceCiego(correo.trim(), 'email'), estado: 'ACTIVO' },
       include: [{ model: Rol, as: 'roles', attributes: ['id_rol', 'nombre_rol'], through: { attributes: [] } }],
     });
@@ -352,6 +357,17 @@ exports.loginFacial = async (req, res) => {
       return rechazar('Cuenta no encontrada o inactiva');
     }
 
+    // Factor 1: contraseña (verificada en el servidor).
+    const passwordValido = await bcrypt.compare(password, usuario.password_hash);
+    if (!passwordValido) {
+      return rechazar(
+        'Contraseña incorrecta',
+        { id_empresa: usuario.id_empresa, id_usuario: usuario.id_usuario },
+        'Credenciales inválidas'
+      );
+    }
+
+    // Factor 2: rostro, comparado solo contra el perfil de esta cuenta.
     const perfil = await PerfilFacial.findOne({
       where: {
         id_usuario: usuario.id_usuario,
@@ -549,13 +565,29 @@ exports.resetPassword = async (req, res) => {
   }
 };
 
-exports.logout = async (_req, res) => {
+exports.logout = async (req, res) => {
   const opciones = {
     httpOnly: true,
     secure: process.env.COOKIE_SECURE === 'true' || process.env.NODE_ENV === 'production',
     sameSite: 'strict',
     path: '/',
   };
+  try {
+    // Revocación real: incrementar la versión invalida el JWT actual y cualquier copia previa.
+    // Efecto: cierra la sesión en todos los dispositivos del usuario.
+    if (req.user?.id_usuario) {
+      await Usuario.increment('token_version', { by: 1, where: { id_usuario: req.user.id_usuario } });
+      await logAccess({
+        id_empresa: req.user.id_empresa,
+        id_usuario: req.user.id_usuario,
+        tipo_evento: 'LOGOUT',
+        req,
+        detalle_cambio: { sesiones_revocadas: true },
+      });
+    }
+  } catch (err) {
+    return handleSequelizeError(res, err);
+  }
   res.clearCookie('access_token', opciones);
   res.clearCookie('csrf_token', opciones);
   return res.status(200).json({ message: 'Sesión cerrada' });

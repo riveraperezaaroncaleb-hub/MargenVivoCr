@@ -1,7 +1,8 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from './context/AuthContext';
-import { useAuth } from './context/useAuth';
+import { LanguageProvider } from './context/LanguageProvider';
+import { ProtectedRoute, PublicOnlyRoute, RoleRoute } from './components/auth/RouteGuards';
 import { AccessibilityProvider } from './context/AccessibilityContext';
 import AccessibilityToolbar from './components/shared/AccessibilityToolbar';
 import SplashLoader from './components/shared/SplashLoader';
@@ -27,57 +28,17 @@ import GastosPage from './pages/GastosPage';
 import ContactosPage from './pages/ContactosPage';
 import AgentesIaPage from './pages/AgentesIaPage';
 import UsuariosPage from './pages/UsuariosPage';
+import BitacoraPage from './pages/BitacoraPage';
 import ReconocimientoFacialPage from './pages/ReconocimientoFacialPage';
 
-function LoadingScreen() {
-  return (
-    <div className="min-h-screen flex items-center justify-center text-sm text-slate-500 dark:text-slate-400">
-      Cargando...
-    </div>
-  );
-}
-
-function ProtectedRoute({ children }) {
-  const { isAuthenticated, loading } = useAuth();
-  if (loading) {
-    return <LoadingScreen />;
-  }
-  if (!isAuthenticated) {
-    return <Navigate to="/" replace />;
-  }
-  return children;
-}
-
-// Guard de rol en frontend (UX). La autorización real la aplica el backend con authorizeRoles.
-function RoleRoute({ roles, children }) {
-  const { user, loading } = useAuth();
-  if (loading) {
-    return <LoadingScreen />;
-  }
-  if (!user || !roles.includes(user.rol)) {
-    return <Navigate to="/dashboard" replace />;
-  }
-  return children;
-}
-
 const ROLES_GESTION = ['Administrador', 'Colaborador', 'Auditor'];
-
-function PublicOnlyRoute({ children }) {
-  const { isAuthenticated, loading } = useAuth();
-  if (loading) {
-    return <LoadingScreen />;
-  }
-  if (isAuthenticated) {
-    return <Navigate to="/dashboard" replace />;
-  }
-  return children;
-}
 
 export default function App() {
   return (
     <ThemeProvider>
       <AccessibilityProvider>
-        <AuthProvider>
+        <LanguageProvider>
+          <AuthProvider>
           <a href="#contenido-principal" className="skip-link">
             Saltar al contenido principal
           </a>
@@ -124,12 +85,14 @@ export default function App() {
             <Route path="/agentes-ia" element={<AgentesIaPage />} />
             <Route path="/reconocimiento-facial" element={<RoleRoute roles={['Administrador', 'Colaborador']}><ReconocimientoFacialPage /></RoleRoute>} />
             <Route path="/usuarios" element={<RoleRoute roles={['Administrador']}><UsuariosPage /></RoleRoute>} />
+            <Route path="/bitacora" element={<RoleRoute roles={['Administrador', 'Auditor']}><BitacoraPage /></RoleRoute>} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         </BrowserRouter>
         </AuthProvider>
+        </LanguageProvider>
       </AccessibilityProvider>
     </ThemeProvider>
   );

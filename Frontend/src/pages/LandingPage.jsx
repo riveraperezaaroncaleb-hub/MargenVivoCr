@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { useRef } from 'react';
 import {
   ArrowRight,
   BarChart3,
@@ -21,6 +22,8 @@ import ScrollBillsShowcase from '../components/shared/ScrollBillsShowcase';
 import PublicNavbar from '../components/layout/PublicNavbar';
 import Footer from '../components/layout/Footer';
 import { useTheme } from '../context/ThemeContext';
+import { useLanguage } from '../context/useLanguage';
+import { usePageTranslation } from '../hooks/usePageTranslation';
 
 const CAPACIDADES = [
   {
@@ -75,14 +78,18 @@ const PASOS = [
 
 export default function LandingPage() {
   const { isDark } = useTheme();
+  const { lang } = useLanguage();
+  const mainRef = useRef(null);
+  usePageTranslation(mainRef, lang);
 
   return (
     <main
+      ref={mainRef}
       id="contenido-principal"
       tabIndex={-1}
       className="min-h-screen bg-[#F8FAFC] text-slate-900 dark:bg-[#090E1A] dark:text-[#F8FAFC]"
     >
-      <PublicNavbar />
+      <PublicNavbar showLanguageToggle />
 
       <section className="relative isolate overflow-hidden bg-gradient-to-br from-[#090E1A] via-[#111827] to-[#1E293B]">
         <AnimatedOrbsBackground variant={isDark ? 'dark' : 'light'} />
