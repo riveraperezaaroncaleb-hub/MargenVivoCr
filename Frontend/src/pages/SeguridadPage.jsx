@@ -51,7 +51,7 @@ export default function SeguridadPage() {
           <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">
             Protección de Datos, Auditoría y Cumplimiento Normativo
           </h1>
-          <p className="mt-3 max-w-3xl text-sm sm:text-base text-blue-100/85">
+          <p className="mt-3 max-w-3xl text-sm sm:text-base text-slate-300">
             Arquitectura diseñada bajo estándares OWASP Top 10 y la Ley de Protección de la Persona frente al
             Tratamiento de sus Datos Personales de Costa Rica.
           </p>
@@ -59,11 +59,11 @@ export default function SeguridadPage() {
 
         <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {CONTROLES.map(({ icon: Icon, titulo, detalle }) => (
-            <article key={titulo} className="bg-white rounded-xl border border-blue-100 border-t-4 border-t-blue-700 p-6 shadow-2xs dark:bg-slate-900 dark:border-slate-800">
-              <div className="inline-flex p-2.5 rounded-lg bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+            <article key={titulo} className="bg-white rounded-xl border border-slate-200 border-t-4 border-t-[#059669] p-6 shadow-2xs dark:bg-slate-900 dark:border-slate-800">
+              <div className="inline-flex p-2.5 rounded-lg bg-[#F8FAFC] text-[#0284C7] dark:bg-[#0F172A] dark:text-[#38BDF8]">
                 <Icon className="w-5 h-5" />
               </div>
-              <h2 className="mt-4 text-base font-bold text-blue-950 dark:text-slate-100">{titulo}</h2>
+              <h2 className="mt-4 text-base font-bold text-[#0F172A] dark:text-slate-100">{titulo}</h2>
               <p className="mt-2 text-xs text-slate-600 leading-relaxed dark:text-slate-300">{detalle}</p>
             </article>
           ))}

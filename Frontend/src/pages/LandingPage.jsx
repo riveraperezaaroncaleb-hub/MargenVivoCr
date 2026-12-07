@@ -178,7 +178,7 @@ export default function LandingPage() {
               key={title}
               className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm transition-shadow hover:shadow-md dark:border-slate-700 dark:bg-slate-900 dark:hover:border-slate-600"
             >
-              <span className="inline-flex rounded-lg bg-blue-50 p-2.5 text-blue-800 dark:bg-blue-950 dark:text-blue-200">
+              <span className="inline-flex rounded-lg bg-[#F8FAFC] p-2.5 text-[#0F172A] dark:bg-[#0F172A] dark:text-slate-200">
                 <Icon className="h-5 w-5" aria-hidden="true" />
               </span>
               <h3 className="mt-4 text-base font-bold text-slate-900 dark:text-slate-100">{title}</h3>
@@ -202,7 +202,7 @@ export default function LandingPage() {
                 key={title}
                 className="relative rounded-xl border border-slate-200 bg-slate-50 p-6 dark:border-slate-700 dark:bg-slate-900"
               >
-                <span className="text-5xl font-bold text-blue-100 dark:text-blue-400/30">0{indice + 1}</span>
+                <span className="text-5xl font-bold text-slate-200 dark:text-[#38BDF8]/30">0{indice + 1}</span>
                 <Icon className="-mt-3 h-6 w-6 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />
                 <h3 className="mt-3 text-base font-bold text-slate-900 dark:text-slate-100">{title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">{text}</p>
@@ -219,11 +219,11 @@ export default function LandingPage() {
               <LockKeyhole className="h-6 w-6 text-emerald-300" aria-hidden="true" />
             </span>
             <h2 className="mt-5 text-3xl font-bold">Información protegida y bajo tu control</h2>
-            <p className="mt-4 text-sm leading-relaxed text-blue-100/85">
+            <p className="mt-4 text-sm leading-relaxed text-slate-300">
               El acceso se organiza por empresa y por rol. Cada ingreso y cada cambio sensible quedan registrados para
               que sepas quién hizo qué y cuándo.
             </p>
-            <ul className="mt-6 space-y-3 text-sm text-blue-100/90">
+            <ul className="mt-6 space-y-3 text-sm text-slate-300">
               {[
                 'Acceso corporativo con credenciales autorizadas',
                 'Permisos por Administrador, Colaborador, Auditor y Cliente',
@@ -249,7 +249,7 @@ export default function LandingPage() {
               >
                 <Icon className="h-5 w-5 text-emerald-300" aria-hidden="true" />
                 <p className="mt-3 text-sm font-bold">{titulo}</p>
-                <p className="mt-1 text-xs text-blue-100/70">{detalle}</p>
+                <p className="mt-1 text-xs text-slate-300">{detalle}</p>
               </div>
             ))}
           </div>
@@ -257,14 +257,14 @@ export default function LandingPage() {
       </section>
 
       <section className="px-5 pb-20 sm:px-8">
-        <div className="mx-auto max-w-7xl rounded-2xl bg-gradient-to-r from-emerald-700 to-blue-800 px-8 py-12 text-center text-white sm:px-12 dark:from-emerald-800 dark:to-blue-950">
+        <div className="mx-auto max-w-7xl rounded-2xl bg-gradient-to-r from-[#059669] to-[#0F172A] px-8 py-12 text-center text-white sm:px-12 dark:from-[#059669] dark:to-[#0F172A]">
           <h2 className="text-3xl font-bold">Empieza a ver tu negocio con claridad</h2>
-          <p className="mx-auto mt-3 max-w-xl text-sm text-blue-100/90">
+          <p className="mx-auto mt-3 max-w-xl text-sm text-slate-300">
             Ingresa con tu cuenta corporativa y consulta márgenes, inventario y alertas en tiempo real.
           </p>
           <Link
             to="/login"
-            className="mt-7 inline-flex items-center gap-2 rounded-lg bg-white px-6 py-3 text-sm font-bold text-blue-900 transition-colors hover:bg-blue-50 dark:bg-slate-100 dark:text-blue-950 dark:hover:bg-white"
+            className="mt-7 inline-flex items-center gap-2 rounded-lg bg-white px-6 py-3 text-sm font-bold text-[#0F172A] transition-colors hover:bg-slate-100 dark:bg-slate-100 dark:text-[#0F172A] dark:hover:bg-white"
           >
             Iniciar sesión
             <ArrowRight className="h-4 w-4" aria-hidden="true" />

@@ -122,21 +122,21 @@ export default function DashboardPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-blue-950 dark:text-blue-200">
+          <h1 className="text-2xl font-bold text-[#0F172A] dark:text-slate-200">
             {vistaRol === 'Administrador' && 'Dashboard Ejecutivo (Administrador)'}
             {vistaRol === 'Colaborador' && 'Panel Operativo (Colaborador)'}
             {vistaRol === 'Auditor' && 'Panel de Cumplimiento y Auditoría (Auditor)'}
             {vistaRol === 'Cliente' && 'Portal de Cliente (MK-06)'}
           </h1>
           {loading && (
-            <span role="status" aria-live="polite" className="text-xs text-blue-600 font-medium dark:text-blue-300">
+            <span role="status" aria-live="polite" className="text-xs text-[#0284C7] font-medium dark:text-[#38BDF8]">
               Sincronizando datos...
             </span>
           )}
         </div>
 
         {rolReal === 'Administrador' && (
-          <div className="inline-flex flex-wrap rounded-xl border border-blue-200 bg-white p-1 shadow-2xs dark:bg-slate-900 dark:border-slate-700">
+          <div className="inline-flex flex-wrap rounded-xl border border-slate-200 bg-white p-1 shadow-2xs dark:bg-slate-900 dark:border-slate-700">
             {ROLES_VISTA.map((r) => (
               <button
                 key={r}
@@ -144,8 +144,8 @@ export default function DashboardPage() {
                 onClick={() => setVistaRol(r)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                   vistaRol === r
-                    ? 'bg-blue-700 text-white'
-                    : 'text-slate-600 hover:bg-blue-50 dark:text-slate-300 dark:hover:bg-slate-800'
+                    ? 'bg-[#059669] text-white'
+                    : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
                 }`}
               >
                 {r}
@@ -167,8 +167,8 @@ export default function DashboardPage() {
             tcVenta={bccr?.venta ?? null}
           />
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <div className="lg:col-span-7 bg-white rounded-xl border border-blue-100 overflow-hidden shadow-2xs dark:bg-slate-900 dark:border-slate-800">
-            <div className="bg-[#0F294A] text-white px-5 py-3 flex items-center gap-2">
+          <div className="lg:col-span-7 bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs dark:bg-slate-900 dark:border-slate-800">
+            <div className="bg-[#0F172A] text-white px-5 py-3 flex items-center gap-2">
               <Bot className="w-4 h-4 text-emerald-400" />
               <h2 className="text-sm font-bold uppercase tracking-wide">Asistente RAG del Negocio (AG-02)</h2>
             </div>
@@ -186,13 +186,13 @@ export default function DashboardPage() {
                 />
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold cursor-pointer"
+                  className="px-4 py-2 rounded-lg bg-[#059669] hover:bg-[#047857] text-white text-sm font-semibold cursor-pointer"
                 >
                   Consultar
                 </button>
               </div>
               {ragRespuesta && (
-                <div className="rounded-lg bg-blue-50 border border-blue-100 p-3.5 text-sm text-slate-800 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100">
+                <div className="rounded-lg bg-[#F8FAFC] border border-slate-200 p-3.5 text-sm text-slate-800 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100">
                   {ragRespuesta}
                 </div>
               )}
@@ -200,14 +200,14 @@ export default function DashboardPage() {
           </div>
 
           <div className="lg:col-span-5 space-y-4">
-            <div className="bg-white rounded-xl border border-blue-100 p-5 shadow-2xs space-y-3 dark:bg-slate-900 dark:border-slate-800">
-              <h2 className="text-sm font-bold text-blue-950 uppercase dark:text-blue-200">Accesos del Portal</h2>
+            <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs space-y-3 dark:bg-slate-900 dark:border-slate-800">
+              <h2 className="text-sm font-bold text-[#0F172A] uppercase dark:text-slate-200">Accesos del Portal</h2>
               <div className="grid gap-2.5">
-                <Link to="/agentes-ia" className="flex items-center gap-2.5 p-3 rounded-lg border border-blue-100 hover:bg-blue-50 text-sm font-medium dark:border-slate-700 dark:hover:bg-slate-800">
-                  <Bot className="w-4 h-4 text-blue-700" /> Atención y Soporte IA (AG-02 / AG-06)
+                <Link to="/agentes-ia" className="flex items-center gap-2.5 p-3 rounded-lg border border-slate-200 hover:bg-slate-100 text-sm font-medium dark:border-slate-700 dark:hover:bg-slate-800">
+                  <Bot className="w-4 h-4 text-[#0284C7]" /> Atención y Soporte IA (AG-02 / AG-06)
                 </Link>
-                <Link to="/perfil" className="flex items-center gap-2.5 p-3 rounded-lg border border-blue-100 hover:bg-blue-50 text-sm font-medium dark:border-slate-700 dark:hover:bg-slate-800">
-                  <User className="w-4 h-4 text-blue-700" /> Mi Perfil y Privacidad (Ley N.º 8968)
+                <Link to="/perfil" className="flex items-center gap-2.5 p-3 rounded-lg border border-slate-200 hover:bg-slate-100 text-sm font-medium dark:border-slate-700 dark:hover:bg-slate-800">
+                  <User className="w-4 h-4 text-[#0284C7]" /> Mi Perfil y Privacidad (Ley N.º 8968)
                 </Link>
               </div>
             </div>
@@ -219,21 +219,21 @@ export default function DashboardPage() {
       {/* PANEL COLABORADOR: Accesos rápidos operativos */}
       {vistaRol === 'Colaborador' && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <Link to="/ventas" className="bg-white rounded-xl border border-blue-100 p-4 flex items-center gap-3 hover:bg-blue-50/50 dark:bg-slate-900 dark:border-slate-800">
-            <TrendingUp className="w-5 h-5 text-blue-700" />
+          <Link to="/ventas" className="bg-white rounded-xl border border-slate-200 p-4 flex items-center gap-3 hover:bg-slate-100 dark:bg-slate-900 dark:border-slate-800">
+            <TrendingUp className="w-5 h-5 text-[#0284C7]" />
             <div>
               <p className="text-sm font-bold text-slate-900 dark:text-slate-100">Registrar Venta</p>
               <p className="text-xs text-slate-500">Facturación CRC/USD con margen</p>
             </div>
           </Link>
-          <Link to="/compras" className="bg-white rounded-xl border border-blue-100 p-4 flex items-center gap-3 hover:bg-blue-50/50 dark:bg-slate-900 dark:border-slate-800">
+          <Link to="/compras" className="bg-white rounded-xl border border-slate-200 p-4 flex items-center gap-3 hover:bg-slate-100 dark:bg-slate-900 dark:border-slate-800">
             <ShoppingCart className="w-5 h-5 text-emerald-600" />
             <div>
               <p className="text-sm font-bold text-slate-900 dark:text-slate-100">Registrar Compra</p>
               <p className="text-xs text-slate-500">Actualiza stock y recalcula CPP</p>
             </div>
           </Link>
-          <Link to="/inventario" className="bg-white rounded-xl border border-blue-100 p-4 flex items-center gap-3 hover:bg-blue-50/50 dark:bg-slate-900 dark:border-slate-800">
+          <Link to="/inventario" className="bg-white rounded-xl border border-slate-200 p-4 flex items-center gap-3 hover:bg-slate-100 dark:bg-slate-900 dark:border-slate-800">
             <Package className="w-5 h-5 text-amber-600" />
             <div>
               <p className="text-sm font-bold text-slate-900 dark:text-slate-100">Ver Inventario</p>
@@ -246,8 +246,8 @@ export default function DashboardPage() {
       {/* PANEL AUDITOR: Bitácoras de acceso y agentes IA */}
       {vistaRol === 'Auditor' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <div className="bg-white rounded-xl border border-blue-100 overflow-hidden shadow-2xs dark:bg-slate-900 dark:border-slate-800">
-            <div className="bg-[#0F294A] text-white px-5 py-3 flex items-center gap-2">
+          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs dark:bg-slate-900 dark:border-slate-800">
+            <div className="bg-[#0F172A] text-white px-5 py-3 flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-emerald-400" />
               <h2 className="text-sm font-bold uppercase tracking-wide">Últimos Eventos de Auditoría</h2>
             </div>
@@ -265,9 +265,9 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="bg-white rounded-xl border border-blue-100 overflow-hidden shadow-2xs dark:bg-slate-900 dark:border-slate-800">
-            <div className="bg-[#0F294A] text-white px-5 py-3 flex items-center gap-2">
-              <FileCheck2 className="w-4 h-4 text-blue-300" />
+          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs dark:bg-slate-900 dark:border-slate-800">
+            <div className="bg-[#0F172A] text-white px-5 py-3 flex items-center gap-2">
+              <FileCheck2 className="w-4 h-4 text-[#38BDF8]" />
               <h2 className="text-sm font-bold uppercase tracking-wide">Bitácora de Agentes IA</h2>
             </div>
             <div className="p-4 space-y-2 text-xs">
@@ -325,40 +325,40 @@ export default function DashboardPage() {
             </div>
           )}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white rounded-xl border border-blue-100 border-t-4 border-t-blue-700 p-5 shadow-2xs dark:bg-slate-900 dark:border-slate-800 dark:border-t-blue-400">
-          <p className="text-xs font-semibold text-blue-900/70 uppercase dark:text-slate-400">Ventas Totales</p>
+        <div className="bg-white rounded-xl border border-slate-200 border-t-4 border-t-[#059669] p-5 shadow-2xs dark:bg-slate-900 dark:border-slate-800 dark:border-t-[#10B981]">
+          <p className="text-xs font-semibold text-[#475569] uppercase dark:text-slate-400">Ventas Totales</p>
           <p className="text-2xl font-bold text-slate-900 tabular-nums mt-1 dark:text-slate-100">
             {formatCurrency(totalVentas, 'CRC')}
           </p>
         </div>
 
-        <div className="bg-white rounded-xl border border-blue-100 border-t-4 border-t-blue-500 p-5 shadow-2xs dark:bg-slate-900 dark:border-slate-800 dark:border-t-blue-300">
-          <p className="text-xs font-semibold text-blue-900/70 uppercase dark:text-slate-400">Margen Neto Promedio</p>
-          <p className="text-2xl font-bold text-blue-700 tabular-nums mt-1 dark:text-blue-300">
+        <div className="bg-white rounded-xl border border-slate-200 border-t-4 border-t-[#0284C7] p-5 shadow-2xs dark:bg-slate-900 dark:border-slate-800 dark:border-t-[#38BDF8]">
+          <p className="text-xs font-semibold text-[#475569] uppercase dark:text-slate-400">Margen Neto Promedio</p>
+          <p className="text-2xl font-bold text-[#0284C7] tabular-nums mt-1 dark:text-[#38BDF8]">
             {formatNumber(margenPromedio, 2)}%
           </p>
         </div>
 
-        <div className="bg-white rounded-xl border border-blue-100 border-t-4 border-t-amber-500 p-5 shadow-2xs dark:bg-slate-900 dark:border-slate-800 dark:border-t-amber-400">
-          <p className="text-xs font-semibold text-blue-900/70 uppercase dark:text-slate-400">Cobertura &lt; 7 días</p>
+        <div className="bg-white rounded-xl border border-slate-200 border-t-4 border-t-amber-500 p-5 shadow-2xs dark:bg-slate-900 dark:border-slate-800 dark:border-t-amber-400">
+          <p className="text-xs font-semibold text-[#475569] uppercase dark:text-slate-400">Cobertura &lt; 7 días</p>
           <p className={`text-2xl font-bold tabular-nums mt-1 ${itemsBajoRunway > 0 ? 'text-amber-600 dark:text-amber-300' : 'text-slate-900 dark:text-slate-100'}`}>
             {itemsBajoRunway} ítems
           </p>
         </div>
 
-        <div className="bg-white rounded-xl border border-blue-100 border-t-4 border-t-rose-500 p-5 shadow-2xs dark:bg-slate-900 dark:border-slate-800 dark:border-t-rose-400">
-          <p className="text-xs font-semibold text-blue-900/70 uppercase dark:text-slate-400">Alertas Activas</p>
-          <p className={`text-2xl font-bold tabular-nums mt-1 ${alertas.length > 0 ? 'text-rose-600 dark:text-rose-300' : 'text-blue-700 dark:text-blue-300'}`}>
+        <div className="bg-white rounded-xl border border-slate-200 border-t-4 border-t-rose-500 p-5 shadow-2xs dark:bg-slate-900 dark:border-slate-800 dark:border-t-rose-400">
+          <p className="text-xs font-semibold text-[#475569] uppercase dark:text-slate-400">Alertas Activas</p>
+          <p className={`text-2xl font-bold tabular-nums mt-1 ${alertas.length > 0 ? 'text-rose-600 dark:text-rose-300' : 'text-[#0284C7] dark:text-[#38BDF8]'}`}>
             {alertas.length}
           </p>
         </div>
       </div>
 
       {/* Feed de Alertas */}
-      <div className="bg-white rounded-xl border border-blue-100 overflow-hidden shadow-2xs dark:bg-slate-900 dark:border-slate-800">
-        <div className="bg-[#0F294A] text-white px-5 py-3 flex items-center justify-between">
+      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs dark:bg-slate-900 dark:border-slate-800">
+        <div className="bg-[#0F172A] text-white px-5 py-3 flex items-center justify-between">
           <h2 className="text-sm font-bold uppercase tracking-wide">Feed de Anomalías (AlertaAnomalia)</h2>
-          <span className="text-xs text-blue-200">{alertas.length} activas</span>
+          <span className="text-xs text-slate-200">{alertas.length} activas</span>
         </div>
         <div className="p-5 dark:bg-slate-950">
           {alertas.length === 0 ? (
@@ -368,7 +368,7 @@ export default function DashboardPage() {
               {alertas.map((a) => (
                 <div
                   key={a.id}
-                  className="flex flex-col md:flex-row md:items-center justify-between gap-3 p-3.5 rounded-lg border border-blue-100 bg-blue-50/40 dark:border-slate-800 dark:bg-slate-900"
+                  className="flex flex-col md:flex-row md:items-center justify-between gap-3 p-3.5 rounded-lg border border-slate-200 bg-[#F8FAFC] dark:border-slate-800 dark:bg-slate-900"
                 >
                   <div className="space-y-1">
                     <AlertaBadge tipo={a.tipo_alerta} severidad={a.severidad} estado={a.estado} />
@@ -390,7 +390,7 @@ export default function DashboardPage() {
                     <button
                       type="button"
                       onClick={() => handleResolver(a.id)}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold cursor-pointer dark:bg-blue-600 dark:hover:bg-blue-500"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#059669] hover:bg-[#047857] text-white text-xs font-semibold cursor-pointer dark:bg-[#059669] dark:hover:bg-emerald-500"
                     >
                       <CheckCircle2 aria-hidden="true" className="w-3.5 h-3.5" />
                       Resolver
@@ -404,14 +404,14 @@ export default function DashboardPage() {
       </div>
 
       {/* Tabla de Catálogo */}
-      <div className="bg-white rounded-xl border border-blue-100 overflow-hidden shadow-2xs dark:bg-slate-900 dark:border-slate-800">
-        <div className="bg-[#0F294A] text-white px-5 py-3">
+      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs dark:bg-slate-900 dark:border-slate-800">
+        <div className="bg-[#0F172A] text-white px-5 py-3">
           <h2 className="text-sm font-bold uppercase tracking-wide">Catálogo e Inventario CPP</h2>
         </div>
         <div className="p-5 overflow-x-auto dark:bg-slate-950">
           <table className="w-full text-sm text-left dark:text-slate-300">
             <thead>
-              <tr className="border-b border-blue-100 text-xs text-blue-900/70 uppercase dark:border-slate-800 dark:text-slate-400">
+              <tr className="border-b border-slate-200 text-xs text-[#475569] uppercase dark:border-slate-800 dark:text-slate-400">
                 <th scope="col" className="py-2.5 pr-4">SKU</th>
                 <th scope="col" className="py-2.5 pr-4">Ítem</th>
                 <th scope="col" className="py-2.5 pr-4 text-right">Stock</th>
@@ -422,7 +422,7 @@ export default function DashboardPage() {
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {items.map((it) => (
-                <tr key={it.id} className="hover:bg-blue-50/30 dark:hover:bg-slate-800">
+                <tr key={it.id} className="hover:bg-slate-100 dark:hover:bg-slate-800">
                   <td className="py-2.5 pr-4 font-mono text-xs text-slate-600 dark:text-slate-400">{it.sku}</td>
                   <td className="py-2.5 pr-4 font-medium text-slate-900 dark:text-slate-100">{it.nombre}</td>
                   <td className="py-2.5 pr-4 text-right tabular-nums">{formatNumber(it.stock_actual, 2)}</td>
@@ -433,7 +433,7 @@ export default function DashboardPage() {
                       className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
                         it.dias_cobertura_estimados < 7
                           ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-200'
-                          : 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-200'
+                          : 'bg-sky-50 text-[#0F172A] dark:bg-[#0F172A] dark:text-slate-200'
                       }`}
                     >
                       {it.dias_cobertura_estimados} días
