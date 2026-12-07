@@ -46,7 +46,54 @@ function obtenerConfiguracionModelo() {
   };
 }
 
-async function consultarModelo({ sistema, usuario }) {
+async function cargarMemoriaAgente({ id_empresa, id_usuario = null, numero_agente, limite = 5 }) {
+  if (!BitacoraAgenteIA || typeof BitacoraAgenteIA.findAll !== 'function' || !id_empresa || !numero_agente) {
+    return [];
+  }
+
+  try {
+    const where = {
+      id_empresa,
+      numero_agente: Number(numero_agente),
+      estado_ejecucion: ['EXITOSA', 'PARCIAL'],
+    };
+    if (id_usuario) {
+      where.id_usuario = id_usuario;
+    }
+
+    const previas = await BitacoraAgenteIA.findAll({
+      where,
+      attributes: ['resumen_entrada', 'resumen_salida', 'ejecutada_en'],
+      order: [['ejecutada_en', 'DESC']],
+      limit: Math.min(Math.max(Number(limite) || 5, 1), 10),
+    });
+
+    if (!Array.isArray(previas) || previas.length === 0) return [];
+
+    const turnos = [];
+    for (const row of [...previas].reverse()) {
+      let entradaTexto = String(row.resumen_entrada || '').trim();
+      let salidaTexto = String(row.resumen_salida || '').trim();
+      try {
+        const parsedOut = JSON.parse(salidaTexto);
+        if (parsedOut?.diagnostico) salidaTexto = String(parsedOut.diagnostico);
+      } catch {
+        // Mantener texto plano si el JSON fue truncado
+      }
+      if (entradaTexto) {
+        turnos.push({ role: 'user', content: entradaTexto.slice(0, 800) });
+      }
+      if (salidaTexto) {
+        turnos.push({ role: 'assistant', content: salidaTexto.slice(0, 800) });
+      }
+    }
+    return turnos;
+  } catch {
+    return [];
+  }
+}
+
+async function consultarModelo({ sistema, usuario, historial = [] }) {
   const config = obtenerConfiguracionModelo();
   if (!config.apiKey) {
     const err = new Error(`Falta API key configurada para el proveedor IA (${config.etiqueta}).`);
@@ -56,10 +103,15 @@ async function consultarModelo({ sistema, usuario }) {
     throw err;
   }
 
+  const turnosValidos = Array.isArray(historial)
+    ? historial.filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
+    : [];
+
   const cuerpo = {
     model: config.modelo,
     messages: [
       { role: 'system', content: sistema },
+      ...turnosValidos.map((m) => ({ role: m.role, content: m.content })),
       { role: 'user', content: usuario },
     ],
     temperature: 0.2,
@@ -75,7 +127,13 @@ async function consultarModelo({ sistema, usuario }) {
         `${config.baseUrl}/models/${encodeURIComponent(config.modelo)}:generateContent`,
         {
           systemInstruction: { parts: [{ text: sistema }] },
-          contents: [{ role: 'user', parts: [{ text: usuario }] }],
+          contents: [
+            ...turnosValidos.map((m) => ({
+              role: m.role === 'assistant' ? 'model' : 'user',
+              parts: [{ text: m.content }],
+            })),
+            { role: 'user', parts: [{ text: usuario }] },
+          ],
           generationConfig: {
             temperature: 0.2,
             maxOutputTokens: Number(process.env.IA_MAX_TOKENS) || 600,
@@ -172,4 +230,4 @@ async function registrarEjecucion({
   });
 }
 
-module.exports = { resumenSeguro, obtenerConfiguracionModelo, consultarModelo, registrarEjecucion };
+module.exports = { resumenSeguro, obtenerConfiguracionModelo, cargarMemoriaAgente, consultarModelo, registrarEjecucion };

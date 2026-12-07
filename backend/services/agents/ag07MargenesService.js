@@ -9,7 +9,7 @@ const {
   MovimientoInventario,
 } = require('../../models');
 const { logAccess } = require('../../utils/auditLogger');
-const { consultarModelo, registrarEjecucion } = require('./shared/iaModeloService');
+const { cargarMemoriaAgente, consultarModelo, registrarEjecucion } = require('./shared/iaModeloService');
 
 const AG07 = Object.freeze({
   numero: 7,
@@ -141,9 +141,14 @@ async function ejecutarDiagnostico({ id_empresa, id_usuario = null }) {
   const inicio = Date.now();
   const { datos, fallback } = await analizarMargenes({ id_empresa });
 
+  const historial =
+    typeof cargarMemoriaAgente === 'function'
+      ? await cargarMemoriaAgente({ id_empresa, id_usuario, numero_agente: AG07.numero })
+      : [];
   const respuesta = await consultarModelo({
     sistema: `Eres ${AG07.nombre} (${AG07.codigo}) de MargenVivoCR. ${AG07.proposito} Responde en español, de forma ejecutiva y priorizada, sin inventar datos.`,
     usuario: JSON.stringify(datos),
+    historial,
     fallback,
   });
 

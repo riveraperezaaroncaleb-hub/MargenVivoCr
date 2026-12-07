@@ -26,7 +26,7 @@ function hashIp(ip) {
     .digest('hex');
 }
 
-async function responderChatPublico({ pregunta, ip }) {
+async function responderChatPublico({ pregunta, ip, historial = [] }) {
   const preguntaLimpia = eliminarContactoPii(String(pregunta || '').trim());
   const terminos = tokenizarConsulta(preguntaLimpia);
   const ipHash = hashIp(ip);
@@ -84,9 +84,20 @@ async function responderChatPublico({ pregunta, ip }) {
 
   const promptUsuario = `${contextoFragmentos}\n\n<pregunta_usuario>${preguntaLimpia}</pregunta_usuario>`;
 
+  const historialSeguro = Array.isArray(historial)
+    ? historial
+        .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
+        .slice(-6)
+        .map((m) => ({
+          role: m.role,
+          content: eliminarContactoPii(m.content).slice(0, 300),
+        }))
+    : [];
+
   const respuestaModelo = await consultarModelo({
     sistema: SYSTEM_PROMPT_PUBLICO,
     usuario: promptUsuario,
+    historial: historialSeguro,
   });
 
   await registrarEjecucion({

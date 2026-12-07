@@ -16,6 +16,7 @@ exports.chat = async (req, res) => {
     const resultado = await responderChatPublico({
       pregunta,
       ip: req.ip || req.socket?.remoteAddress || '0.0.0.0',
+      historial: Array.isArray(req.body?.historial) ? req.body.historial : [],
     });
     return res.status(200).json(resultado);
   } catch (err) {
