@@ -1,15 +1,5 @@
-import { createContext, useContext, useEffect, useState } from 'react';
-
-const STORAGE_KEY = 'mv_a11y_prefs';
-
-const DEFAULT_PREFS = {
-  fontScale: 100, // 100 | 115 | 130
-  highContrast: false,
-  reducedMotion: false,
-  readableSpacing: false,
-};
-
-const AccessibilityContext = createContext(null);
+import { useEffect, useState } from 'react';
+import { AccessibilityContext, DEFAULT_PREFS, STORAGE_KEY } from './useAccessibility';
 
 export function AccessibilityProvider({ children }) {
   const [prefs, setPrefs] = useState(() => {
@@ -55,10 +45,4 @@ export function AccessibilityProvider({ children }) {
       {children}
     </AccessibilityContext.Provider>
   );
-}
-
-export function useAccessibility() {
-  const ctx = useContext(AccessibilityContext);
-  if (!ctx) throw new Error('useAccessibility debe usarse dentro de AccessibilityProvider');
-  return ctx;
 }

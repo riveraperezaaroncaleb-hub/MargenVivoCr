@@ -8,6 +8,7 @@ import {
   Users,
   User,
   UserPlus,
+  ScrollText,
   Bot,
   ScanFace,
   LogOut,
@@ -26,6 +27,7 @@ const LINKS = [
   { to: '/agentes-ia', label: 'Agentes IA', icon: Bot, roles: ['Administrador', 'Colaborador', 'Auditor', 'Cliente'] },
   { to: '/reconocimiento-facial', label: 'Reconocimiento Facial', icon: ScanFace, roles: ['Administrador', 'Colaborador'] },
   { to: '/usuarios', label: 'Usuarios', icon: UserPlus, roles: ['Administrador'] },
+  { to: '/bitacora', label: 'Bitácora', icon: ScrollText, roles: ['Administrador', 'Auditor'] },
   { to: '/perfil', label: 'Perfil y datos', icon: User, roles: ['Administrador', 'Colaborador', 'Auditor', 'Cliente'] },
 ];
 
@@ -52,14 +54,14 @@ export default function Sidebar({ open = false, onClose = () => {} }) {
         type="button"
         onClick={onClose}
         aria-label="Cerrar menú"
-        className="md:hidden self-end mb-2 p-2 rounded-lg text-blue-100 hover:bg-blue-800/50"
+        className="md:hidden self-end mb-2 p-2 rounded-lg text-[var(--mv-lienzo)] hover:bg-[var(--mv-emerald-dark)]"
       >
         <X className="w-5 h-5" />
       </button>
       <div>
-        <div className="px-2 py-3 mb-6 border-b border-blue-800/60">
+        <div className="px-2 py-3 mb-6 border-b border-[var(--mv-border)]">
           <MargenVivoLogo size={34} showWordmark />
-          <span className="text-[11px] text-blue-300 block mt-1.5">Enterprise CR</span>
+          <span className="text-[11px] text-[var(--mv-lienzo)] block mt-1.5">Enterprise CR</span>
         </div>
 
         <nav aria-label="Navegación principal" className="space-y-1">
@@ -71,8 +73,8 @@ export default function Sidebar({ open = false, onClose = () => {} }) {
               className={({ isActive }) =>
                 `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
                   isActive
-                    ? 'bg-blue-600 text-white shadow-sm'
-                    : 'text-blue-100/80 hover:bg-blue-800/50 hover:text-white'
+                    ? 'bg-[var(--mv-emerald-dark)] text-white shadow-sm'
+                    : 'text-[var(--mv-lienzo)] hover:bg-[var(--mv-emerald-dark)] hover:text-white'
                 }`
               }
             >
@@ -83,15 +85,15 @@ export default function Sidebar({ open = false, onClose = () => {} }) {
         </nav>
       </div>
 
-      <div className="pt-4 border-t border-blue-800/60 space-y-3">
-        <div className="px-2 py-2 rounded-lg bg-blue-950/60 border border-blue-800/40">
+      <div className="pt-4 border-t border-[var(--mv-border)] space-y-3">
+        <div className="px-2 py-2 rounded-lg bg-[var(--mv-navy)] border border-[var(--mv-border)]">
           <p className="text-xs font-semibold text-white truncate">{user?.nombre || 'Usuario'}</p>
-          <p className="text-[11px] text-blue-300 truncate">{user?.email}</p>
+          <p className="text-[11px] text-[var(--mv-lienzo)] truncate">{user?.email}</p>
         </div>
         <button
           type="button"
           onClick={handleLogout}
-          className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-blue-100 hover:bg-rose-600/20 hover:text-rose-200 transition-colors cursor-pointer"
+          className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-[var(--mv-lienzo)] hover:bg-rose-600/20 hover:text-rose-200 transition-colors cursor-pointer"
         >
           <LogOut className="w-4 h-4" />
           Cerrar sesión

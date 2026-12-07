@@ -398,8 +398,47 @@ async function evaluarAlertaGasto(gasto) {
   return null;
 }
 
+/**
+ * Regla de gasto atípico: un gasto que supera en más de 25 % el promedio histórico
+ * de su categoría (misma empresa, excluyendo el gasto actual) genera una alerta.
+ * Se registra como FUGA/ALTA para no requerir cambios de esquema (enum de tipo_alerta).
+ */
+const UMBRAL_GASTO_ATIPICO_PCT = 25;
+
+function esGastoAtipico(monto, promedioHistorico, umbralPct = UMBRAL_GASTO_ATIPICO_PCT) {
+  const montoNum = Number(monto);
+  const promedio = Number(promedioHistorico);
+  if (!Number.isFinite(montoNum) || !Number.isFinite(promedio) || promedio <= 0) return false;
+  return montoNum > promedio * (1 + umbralPct / 100);
+}
+
+async function evaluarGastoAtipico(gasto) {
+  const where = { id_empresa: gasto.id_empresa, id_categoria: gasto.id_categoria };
+  if (gasto.id_gasto) where.id_gasto = { [Op.ne]: gasto.id_gasto };
+
+  const historial = await GastoOperativo.findAll({ where, attributes: ['monto'], raw: true });
+  if (!historial.length) return null;
+
+  const promedio = historial.reduce((suma, g) => suma + Number(g.monto), 0) / historial.length;
+  if (!esGastoAtipico(gasto.monto, promedio)) return null;
+
+  return AlertaAnomalia.create({
+    id_empresa: gasto.id_empresa,
+    id_gasto: gasto.id_gasto,
+    tipo_alerta: 'FUGA',
+    severidad: 'ALTA',
+    impacto_economico_estimado: Number(gasto.monto) - promedio,
+    diagnostico_detalle: `Gasto atípico: ₡${Number(gasto.monto).toFixed(2)} supera en más de ${UMBRAL_GASTO_ATIPICO_PCT}% el promedio histórico de la categoría ₡${promedio.toFixed(2)}`,
+    estado: 'ABIERTA',
+    creada_en: new Date(),
+  });
+}
+
 module.exports = {
   procesarCompra,
   procesarVenta,
   evaluarAlertaGasto,
+  evaluarGastoAtipico,
+  esGastoAtipico,
+  UMBRAL_GASTO_ATIPICO_PCT,
 };

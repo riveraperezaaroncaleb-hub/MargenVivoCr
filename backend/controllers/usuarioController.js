@@ -33,13 +33,8 @@ function esPropio(req, idUsuario) {
 
 exports.getAll = async (req, res) => {
   try {
-    const where = {};
-
-    if (esAdmin(req)) {
-      if (req.query.id_empresa) where.id_empresa = Number(req.query.id_empresa);
-    } else {
-      where.id_empresa = req.user.id_empresa;
-    }
+    // La empresa sale del token, nunca de la query (anti-IDOR), tambien para Administrador.
+    const where = { id_empresa: req.user.id_empresa };
 
     const usuarios = await Usuario.findAll({
       where,
@@ -69,9 +64,9 @@ exports.getById = async (req, res) => {
 
     if (!usuario) return res.status(404).json({ error: 'Usuario no encontrado' });
 
-    const mismaEmpresa = Number(usuario.id_empresa) === Number(req.user.id_empresa);
-    if (!esAdmin(req) && !mismaEmpresa) {
-      return res.status(403).json({ error: 'Acceso denegado a datos de otra empresa' });
+    // Anti-IDOR: un usuario de otra empresa no existe para este token (404 para todos los roles).
+    if (Number(usuario.id_empresa) !== Number(req.user.id_empresa)) {
+      return res.status(404).json({ error: 'Usuario no encontrado' });
     }
     if (!esAdmin(req) && !esAuditor(req) && !esPropio(req, usuario.id_usuario)) {
       return res.status(403).json({ error: 'Acceso denegado' });
@@ -88,7 +83,6 @@ exports.create = async (req, res) => {
 
   try {
     const {
-      id_empresa,
       nombre_completo,
       correo,
       identificacion,
@@ -99,7 +93,8 @@ exports.create = async (req, res) => {
       nombre_rol,
     } = req.body;
 
-    const empresaDestino = id_empresa ? Number(id_empresa) : Number(req.user.id_empresa);
+    // La empresa del nuevo usuario siempre es la del token (anti-IDOR); no se acepta id_empresa del body.
+    const empresaDestino = Number(req.user.id_empresa);
 
     const empresa = await Empresa.findByPk(empresaDestino, { transaction: t });
     if (!empresa || empresa.estado !== 'ACTIVA') {
@@ -189,14 +184,17 @@ exports.create = async (req, res) => {
 exports.update = async (req, res) => {
   try {
     const usuario = await Usuario.findByPk(req.params.id);
-    if (!usuario) return res.status(404).json({ error: 'Usuario no encontrado' });
+    if (!usuario || Number(usuario.id_empresa) !== Number(req.user.id_empresa)) {
+      return res.status(404).json({ error: 'Usuario no encontrado' });
+    }
 
     if (!esAdmin(req) && !esPropio(req, usuario.id_usuario)) {
       return res.status(403).json({ error: 'No tiene permisos para modificar otro usuario' });
     }
 
     const payload = {};
-    const { nombre_completo, correo, identificacion, departamento_area, password, estado, id_empresa } = req.body;
+    // id_empresa del body se ignora: un usuario no puede moverse a otra empresa (anti-IDOR).
+    const { nombre_completo, correo, identificacion, departamento_area, password, estado } = req.body;
 
     if (nombre_completo !== undefined) payload.nombre_completo = nombre_completo;
     if (correo !== undefined) payload.correo = correo;
@@ -204,9 +202,8 @@ exports.update = async (req, res) => {
     if (departamento_area !== undefined) payload.departamento_area = departamento_area;
     if (password) payload.password_hash = await bcrypt.hash(password, SALT_ROUNDS);
 
-    if (esAdmin(req)) {
-      if (estado !== undefined) payload.estado = estado;
-      if (id_empresa !== undefined) payload.id_empresa = Number(id_empresa);
+    if (esAdmin(req) && estado !== undefined) {
+      payload.estado = estado;
     }
 
     await usuario.update(payload);
@@ -229,7 +226,9 @@ exports.update = async (req, res) => {
 exports.remove = async (req, res) => {
   try {
     const usuario = await Usuario.findByPk(req.params.id);
-    if (!usuario) return res.status(404).json({ error: 'Usuario no encontrado' });
+    if (!usuario || Number(usuario.id_empresa) !== Number(req.user.id_empresa)) {
+      return res.status(404).json({ error: 'Usuario no encontrado' });
+    }
 
     if (Number(usuario.id_usuario) === Number(req.user.id_usuario)) {
       return res.status(400).json({ error: 'No puede desactivar su propia cuenta' });
