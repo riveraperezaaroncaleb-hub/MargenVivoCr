@@ -11,6 +11,16 @@ function resumenSeguro(valor) {
 
 function obtenerConfiguracionModelo() {
   const proveedor = (process.env.IA_PROVIDER || 'openai').toLowerCase();
+  if (proveedor === 'gemini') {
+    return {
+      apiKey: process.env.GEMINI_API_KEY,
+      baseUrl: (process.env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/$/, ''),
+      modelo: process.env.GEMINI_MODEL || 'gemini-2.0-flash',
+      etiqueta: 'gemini',
+      esDeepSeek: false,
+      esGemini: true,
+    };
+  }
   if (proveedor === 'deepseek') {
     return {
       apiKey: process.env.DEEPSEEK_API_KEY || process.env.OPENAI_API_KEY,
@@ -22,6 +32,7 @@ function obtenerConfiguracionModelo() {
       modelo: process.env.DEEPSEEK_MODEL || process.env.OPENAI_MODEL || 'deepseek-chat',
       etiqueta: 'deepseek',
       esDeepSeek: true,
+      esGemini: false,
     };
   }
 
@@ -31,6 +42,7 @@ function obtenerConfiguracionModelo() {
     modelo: process.env.OPENAI_MODEL || 'gpt-4o-mini',
     etiqueta: 'openai',
     esDeepSeek: false,
+    esGemini: false,
   };
 }
 
@@ -58,6 +70,43 @@ async function consultarModelo({ sistema, usuario }) {
   }
 
   try {
+    if (config.esGemini) {
+      const { data } = await axios.post(
+        `${config.baseUrl}/models/${encodeURIComponent(config.modelo)}:generateContent`,
+        {
+          systemInstruction: { parts: [{ text: sistema }] },
+          contents: [{ role: 'user', parts: [{ text: usuario }] }],
+          generationConfig: {
+            temperature: 0.2,
+            maxOutputTokens: Number(process.env.IA_MAX_TOKENS) || 600,
+          },
+        },
+        {
+          headers: {
+            'x-goog-api-key': config.apiKey,
+            'Content-Type': 'application/json',
+          },
+          timeout: Number(process.env.IA_TIMEOUT_MS) || 8000,
+        }
+      );
+
+      const texto = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+      if (!texto) {
+        const emptyErr = new Error(`El proveedor ${config.etiqueta} (${config.modelo}) devolvió una respuesta vacía.`);
+        emptyErr.code = 'IA_RESPUESTA_VACIA';
+        emptyErr.status = 502;
+        emptyErr.proveedor = `${config.etiqueta}:${config.modelo}`;
+        throw emptyErr;
+      }
+
+      return {
+        texto,
+        tokens: Number(data?.usageMetadata?.totalTokenCount) || 0,
+        proveedor: `${config.etiqueta}:${config.modelo}`,
+        parcial: false,
+      };
+    }
+
     const { data } = await axios.post(
       `${config.baseUrl}/chat/completions`,
       cuerpo,
