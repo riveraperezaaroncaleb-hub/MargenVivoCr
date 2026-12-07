@@ -1,0 +1,79 @@
+# Blueprint de despliegue para Render (https://render.com/docs/blueprint-spec)
+# Nota sobre MySQL: Render no incluye MySQL administrado nativo en Blueprints (solo PostgreSQL).
+# Crea una instancia MySQL 8 administrada externa (ej. Railway MySQL, Aiven for MySQL o AWS RDS)
+# y carga DB_HOST, DB_PORT, DB_NAME, DB_USER y DB_PASSWORD en el Web Service del backend.
+
+services:
+  - type: web
+    name: margenvivo-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000
+      - key: TRUST_PROXY
+        value: 1
+      - key: COOKIE_SECURE
+        value: true
+      - key: DB_DIALECT
+        value: mysql
+      - key: DB_PORT
+        value: 3306
+      - key: DB_HOST
+        sync: false
+      - key: DB_NAME
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_EXPIRES_IN
+        value: 8h
+      - key: DATA_ENCRYPTION_KEY
+        sync: false
+      - key: DATA_HASH_KEY
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: IA_PROVIDER
+        value: deepseek
+      - key: IA_TIMEOUT_MS
+        value: 8000
+      - key: DEEPSEEK_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: N8N_WEBHOOK_SECRET
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        value: no-reply@example.com
+
+  - type: web
+    name: margenvivo-web
+    runtime: static
+    rootDir: Frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_URL
+        sync: false
+      - key: VITE_TRANSLATION_API_URL
+        value: https://api.mymemory.translated.net/get
