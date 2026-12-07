@@ -6,6 +6,13 @@ const { IndicadorEconomico } = require('../models');
 const BCCR_TIMEOUT_MS = 6000;
 const DEFAULT_BCCR_URL =
   'https://gee.bccr.fi.cr/Indicadores/Suscripciones/WS/wsindicadoreseconomicos.asmx/ObtenerIndicadoresEconomicosXML';
+const FX_FALLBACK_URL = process.env.FX_FALLBACK_URL || 'https://open.er-api.com/v6/latest/USD';
+const FX_CACHE_TTL_MS = 5 * 60 * 1000;
+const INDICADOR_TBP = Number(process.env.BCCR_TBP_INDICADOR) || 423;
+const TBP_CACHE_TTL_MS = 60 * 60 * 1000;
+
+let fxCache = { data: null, expiraEn: 0 };
+let tbpCache = { data: null, expiraEn: 0 };
 
 function formatearFechaBccr(date) {
   const d = String(date.getDate()).padStart(2, '0');
@@ -19,6 +26,35 @@ function extraerValorXml(xmlString) {
   if (!match) return null;
   const valor = Number(match[1].replace(',', '.'));
   return Number.isFinite(valor) && valor > 0 ? valor : null;
+}
+
+/**
+ * Fuente alterna real y verificable (open.er-api.com) para cuando no hay
+ * credenciales BCCR o la API oficial no responde. No inventa valores:
+ * devuelve el tipo de cambio de mercado publicado o null.
+ */
+async function consultarTipoCambioAlternativo() {
+  if (fxCache.data && fxCache.expiraEn > Date.now()) {
+    return fxCache.data;
+  }
+
+  const { data } = await axios.get(FX_FALLBACK_URL, {
+    timeout: BCCR_TIMEOUT_MS,
+    headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' },
+  });
+
+  const tasa = Number(data?.rates?.CRC);
+  if (!Number.isFinite(tasa) || tasa <= 0) return null;
+
+  const resultado = {
+    compra: tasa,
+    venta: tasa,
+    fuente: 'open.er-api.com',
+    actualizado_en: data?.time_last_update_utc || null,
+  };
+
+  fxCache = { data: resultado, expiraEn: Date.now() + FX_CACHE_TTL_MS };
+  return resultado;
 }
 
 async function consultarIndicadorBccr(codigoIndicador, fechaBccr, email, token, url) {
@@ -39,7 +75,7 @@ async function consultarIndicadorBccr(codigoIndicador, fechaBccr, email, token, 
 
 /**
  * Consulta indicadores 317 (compra) y 318 (venta) del BCCR y guarda en indicadores_economicos.
- * Fallback obligatorio al último registro válido en BD o valor seguro si falla red/credenciales.
+ * Si la API falla, usa el último registro real guardado en BD. Nunca inventa un tipo de cambio.
  */
 async function obtenerTipoCambioHoy(idEmpresa = null) {
   const ahora = new Date();
@@ -50,7 +86,7 @@ async function obtenerTipoCambioHoy(idEmpresa = null) {
   const token = process.env.BCCR_TOKEN;
   const url = process.env.BCCR_URL || DEFAULT_BCCR_URL;
 
-  if (email && token) {
+  if (email && token && idEmpresa) {
     try {
       const [compra, venta] = await Promise.all([
         consultarIndicadorBccr(317, fechaBccr, email, token, url),
@@ -58,10 +94,11 @@ async function obtenerTipoCambioHoy(idEmpresa = null) {
       ]);
 
       if (compra && venta) {
-        const existente = await IndicadorEconomico.findOne({ where: { fecha_referencia: hoyIso } });
+        const existente = await IndicadorEconomico.findOne({
+          where: { fecha_referencia: hoyIso, id_empresa: idEmpresa },
+        });
         if (existente) {
           return await existente.update({
-            id_empresa: idEmpresa ?? existente.id_empresa,
             fuente: 'BCCR',
             tipo_cambio_compra: compra,
             tipo_cambio_venta: venta,
@@ -81,35 +118,105 @@ async function obtenerTipoCambioHoy(idEmpresa = null) {
         });
       }
     } catch {
-      // Continúa hacia el fallback obligatorio sin lanzar error fatal
+      // Continúa hacia las fuentes alternas sin lanzar error fatal
     }
   }
 
-  const ultimo = await IndicadorEconomico.findOne({
-    order: [['fecha_referencia', 'DESC']],
-  });
+  // Primer respaldo: el último tipo de cambio real guardado en indicadores_economicos.
+  const ultimo = idEmpresa
+    ? await IndicadorEconomico.findOne({
+        where: { id_empresa: idEmpresa },
+        order: [['fecha_referencia', 'DESC']],
+      })
+    : null;
   if (ultimo) {
     const plain = ultimo.toJSON();
     return {
       ...plain,
-      fuente: plain.fecha_referencia === hoyIso ? plain.fuente : 'FALLBACK',
+      fuente: plain.fecha_referencia === hoyIso ? plain.fuente : 'ULTIMO_REGISTRO',
     };
+  }
+
+  // Segundo respaldo (solo si la base no tiene ningún registro): fuente externa alterna.
+  try {
+    const alterno = await consultarTipoCambioAlternativo();
+    if (alterno) {
+      return {
+        id_indicador: null,
+        id_empresa: idEmpresa,
+        fuente: alterno.fuente,
+        fecha_referencia: hoyIso,
+        tipo_cambio_compra: alterno.compra,
+        tipo_cambio_venta: alterno.venta,
+        es_override_manual: false,
+        estado_sincronizacion: 'SINCRONIZADO',
+        consultado_en: ahora,
+      };
+    }
+  } catch {
+    // Sin fuente alterna disponible
   }
 
   return {
     id_indicador: null,
     id_empresa: idEmpresa,
-    fuente: 'FALLBACK',
+    fuente: 'SIN_DATOS',
     fecha_referencia: hoyIso,
-    tipo_cambio_compra: 510.0,
-    tipo_cambio_venta: 518.0,
+    tipo_cambio_compra: null,
+    tipo_cambio_venta: null,
     es_override_manual: false,
     estado_sincronizacion: 'ERROR',
     consultado_en: ahora,
   };
 }
 
+/**
+ * Consulta la Tasa Básica Pasiva (indicador oficial 423) del BCCR.
+ * Devuelve null si no hay credenciales o el dato aún no está publicado.
+ */
+async function obtenerTasaBasicaPasiva() {
+  if (tbpCache.data && tbpCache.expiraEn > Date.now()) {
+    return tbpCache.data;
+  }
+
+  const email = process.env.BCCR_EMAIL;
+  const token = process.env.BCCR_TOKEN;
+  if (!email || !token) return null;
+
+  const url = process.env.BCCR_URL || DEFAULT_BCCR_URL;
+  const ahora = new Date();
+
+  for (let diasAtras = 0; diasAtras < 4; diasAtras++) {
+    const fecha = new Date(ahora);
+    fecha.setDate(ahora.getDate() - diasAtras);
+    try {
+      const valor = await consultarIndicadorBccr(
+        INDICADOR_TBP,
+        formatearFechaBccr(fecha),
+        email,
+        token,
+        url,
+      );
+      if (valor) {
+        const resultado = {
+          valor,
+          fecha: fecha.toISOString().slice(0, 10),
+          indicador: INDICADOR_TBP,
+          fuente: 'BCCR',
+        };
+        tbpCache = { data: resultado, expiraEn: Date.now() + TBP_CACHE_TTL_MS };
+        return resultado;
+      }
+    } catch {
+      // Intenta con el día anterior
+    }
+  }
+
+  return null;
+}
+
 module.exports = {
   obtenerTipoCambioHoy,
   obtenerTipoCambioActual: obtenerTipoCambioHoy,
+  obtenerTasaBasicaPasiva,
 };

@@ -8,7 +8,14 @@ exports.listar = async (req, res) => {
   try {
     const lista = await OverrideCambiario.findAll({
       where: { id_empresa: req.user.id_empresa },
-      include: [{ model: IndicadorEconomico, as: 'indicador', attributes: ['id_indicador', 'fecha_referencia', 'fuente'] }],
+      include: [
+        {
+          model: IndicadorEconomico,
+          as: 'indicador',
+          where: { id_empresa: req.user.id_empresa },
+          attributes: ['id_indicador', 'fecha_referencia', 'fuente'],
+        },
+      ],
       order: [['creado_en', 'DESC']],
     });
     return res.status(200).json(lista);
@@ -24,7 +31,9 @@ exports.crear = async (req, res) => {
       return res.status(400).json({ error: 'id_indicador, tc_override_venta y motivo son obligatorios' });
     }
 
-    const indicador = await IndicadorEconomico.findByPk(id_indicador);
+    const indicador = await IndicadorEconomico.findOne({
+      where: { id_indicador, id_empresa: req.user.id_empresa },
+    });
     if (!indicador) return res.status(404).json({ error: 'Indicador económico no encontrado' });
 
     const tcOficial = Number(indicador.tipo_cambio_venta);

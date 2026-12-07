@@ -1,6 +1,7 @@
 'use strict';
 
 const { Model } = require('sequelize');
+const { campoCifrado, indiceCiego } = require('../utils/fieldCrypto');
 
 module.exports = (sequelize, DataTypes) => {
   class Empresa extends Model {
@@ -20,10 +21,11 @@ module.exports = (sequelize, DataTypes) => {
   Empresa.init(
     {
       id_empresa: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-      cedula_juridica: { type: DataTypes.STRING(30), allowNull: false, unique: true },
-      razon_social: { type: DataTypes.STRING(150), allowNull: false },
-      nombre_comercial: { type: DataTypes.STRING(150), allowNull: false },
-      rubro_negocio: { type: DataTypes.STRING(100), allowNull: true },
+      cedula_juridica: campoCifrado('cedula_juridica', { type: DataTypes.STRING(512), allowNull: false }),
+      cedula_juridica_hash: { type: DataTypes.STRING(64), allowNull: true, unique: true },
+      razon_social: campoCifrado('razon_social', { type: DataTypes.STRING(512), allowNull: false }),
+      nombre_comercial: campoCifrado('nombre_comercial', { type: DataTypes.STRING(512), allowNull: false }),
+      rubro_negocio: campoCifrado('rubro_negocio', { type: DataTypes.STRING(512), allowNull: true }),
       regimen_tributario_dgt: {
         type: DataTypes.ENUM('TRADICIONAL', 'SIMPLIFICADO', 'EXENTO'),
         allowNull: false,
@@ -41,6 +43,14 @@ module.exports = (sequelize, DataTypes) => {
       tableName: 'empresas',
       timestamps: false,
       underscored: true,
+      defaultScope: { attributes: { exclude: ['cedula_juridica_hash'] } },
+      hooks: {
+        beforeSave(empresa) {
+          if (empresa.cedula_juridica) {
+            empresa.cedula_juridica_hash = indiceCiego(empresa.cedula_juridica, 'identificacion');
+          }
+        },
+      },
     }
   );
 

@@ -1,6 +1,6 @@
 'use strict';
 
-const { Tercero } = require('../models');
+const { Tercero, CompraProveedor, Venta, GastoOperativo } = require('../models');
 const { consultarContribuyente } = require('../services/haciendaService');
 const { handleSequelizeError } = require('../utils/handleError');
 
@@ -8,7 +8,7 @@ exports.listar = async (req, res) => {
   try {
     const where = { id_empresa: req.user.id_empresa };
     if (req.query.tipo_tercero) where.tipo_tercero = req.query.tipo_tercero;
-    const terceros = await Tercero.findAll({ where, order: [['nombre_legal', 'ASC']] });
+    const terceros = await Tercero.findAll({ where, order: [['id_tercero', 'ASC']] });
     return res.status(200).json(terceros);
   } catch (err) {
     return handleSequelizeError(res, err);
@@ -46,10 +46,50 @@ exports.crear = async (req, res) => {
   }
 };
 
-exports.validarHacienda = async (req, res) => {
+exports.actualizar = async (req, res) => {
   try {
-    const resultado = await consultarContribuyente(req.params.identificacion);
-    return res.status(200).json(resultado);
+    const tercero = await Tercero.findOne({
+      where: { id_tercero: req.params.id, id_empresa: req.user.id_empresa },
+    });
+    if (!tercero) return res.status(404).json({ error: 'Contacto no encontrado' });
+
+    const { nombre_legal, actividad_hacienda, estado_tributario, correo, telefono, validado_hacienda } = req.body;
+    await tercero.update({
+      nombre_legal: nombre_legal !== undefined ? String(nombre_legal).trim() : tercero.nombre_legal,
+      actividad_hacienda: actividad_hacienda !== undefined ? actividad_hacienda : tercero.actividad_hacienda,
+      estado_tributario: estado_tributario !== undefined ? estado_tributario : tercero.estado_tributario,
+      correo: correo !== undefined ? correo || null : tercero.correo,
+      telefono: telefono !== undefined ? telefono || null : tercero.telefono,
+      validado_hacienda: validado_hacienda !== undefined ? Boolean(validado_hacienda) : tercero.validado_hacienda,
+    });
+    return res.status(200).json(tercero);
+  } catch (err) {
+    return handleSequelizeError(res, err);
+  }
+};
+
+exports.eliminar = async (req, res) => {
+  try {
+    const tercero = await Tercero.findOne({
+      where: { id_tercero: req.params.id, id_empresa: req.user.id_empresa },
+    });
+    if (!tercero) return res.status(404).json({ error: 'Contacto no encontrado' });
+
+    const [compras, ventas, gastos] = await Promise.all([
+      CompraProveedor.count({ where: { id_proveedor: tercero.id_tercero, id_empresa: req.user.id_empresa } }),
+      Venta.count({ where: { id_cliente: tercero.id_tercero, id_empresa: req.user.id_empresa } }),
+      GastoOperativo.count({ where: { id_proveedor: tercero.id_tercero, id_empresa: req.user.id_empresa } }),
+    ]);
+
+    const totalReferencias = compras + ventas + gastos;
+    if (totalReferencias > 0) {
+      return res.status(409).json({
+        error: `No se puede eliminar porque tiene ${compras} compra(s), ${ventas} venta(s) y ${gastos} gasto(s) asociados.`,
+      });
+    }
+
+    await tercero.destroy();
+    return res.status(200).json({ message: 'Contacto eliminado correctamente' });
   } catch (err) {
     return handleSequelizeError(res, err);
   }

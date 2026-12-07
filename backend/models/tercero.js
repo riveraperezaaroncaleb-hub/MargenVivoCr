@@ -1,6 +1,7 @@
 'use strict';
 
 const { Model } = require('sequelize');
+const { campoCifrado, indiceCiego } = require('../utils/fieldCrypto');
 
 module.exports = (sequelize, DataTypes) => {
   class Tercero extends Model {
@@ -17,12 +18,16 @@ module.exports = (sequelize, DataTypes) => {
       id_tercero: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
       id_empresa: { type: DataTypes.INTEGER, allowNull: false },
       tipo_tercero: { type: DataTypes.ENUM('CLIENTE', 'PROVEEDOR'), allowNull: false },
-      identificacion: { type: DataTypes.STRING(30), allowNull: false },
-      nombre_legal: { type: DataTypes.STRING(180), allowNull: false },
-      actividad_hacienda: { type: DataTypes.STRING(255), allowNull: true },
-      estado_tributario: { type: DataTypes.STRING(60), allowNull: true },
-      correo: { type: DataTypes.STRING(150), allowNull: true },
-      telefono: { type: DataTypes.STRING(30), allowNull: true },
+      identificacion: campoCifrado('identificacion', { type: DataTypes.STRING(512), allowNull: false }),
+      identificacion_hash: { type: DataTypes.STRING(64), allowNull: true },
+      nombre_legal: campoCifrado('nombre_legal', { type: DataTypes.STRING(512), allowNull: false }),
+      actividad_hacienda: campoCifrado('actividad_hacienda', {
+        type: DataTypes.STRING(512),
+        allowNull: true,
+      }),
+      estado_tributario: campoCifrado('estado_tributario', { type: DataTypes.STRING(512), allowNull: true }),
+      correo: campoCifrado('correo', { type: DataTypes.STRING(512), allowNull: true }),
+      telefono: campoCifrado('telefono', { type: DataTypes.STRING(512), allowNull: true }),
       validado_hacienda: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
       ultima_consulta_atv: { type: DataTypes.DATE, allowNull: true },
     },
@@ -32,6 +37,14 @@ module.exports = (sequelize, DataTypes) => {
       tableName: 'terceros',
       timestamps: false,
       underscored: true,
+      defaultScope: { attributes: { exclude: ['identificacion_hash'] } },
+      hooks: {
+        beforeSave(tercero) {
+          if (tercero.identificacion) {
+            tercero.identificacion_hash = indiceCiego(tercero.identificacion, 'identificacion');
+          }
+        },
+      },
     }
   );
 

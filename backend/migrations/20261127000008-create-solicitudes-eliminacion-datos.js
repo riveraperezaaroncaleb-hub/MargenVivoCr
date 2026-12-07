@@ -39,7 +39,7 @@ module.exports = {
       fecha_solicitud: {
         type: Sequelize.DATE,
         allowNull: false,
-        defaultValue: Sequelize.literal('CURRENT_TIMESTAMP'),
+        defaultValue: Sequelize.NOW,
       },
       fecha_resolucion: {
         type: Sequelize.DATE,

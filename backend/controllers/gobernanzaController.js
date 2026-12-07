@@ -1,73 +1,38 @@
 'use strict';
 
 const bcrypt = require('bcrypt');
-const sequelize = require('../config/database');
-const { Usuario, SolicitudEliminacionDatos, BitacoraAuditoriaAcceso } = require('../models');
+const { Usuario } = require('../models');
+const {
+  anonimizarUsuario,
+  notificarConstanciaBaja,
+  DATOS_CONSERVADOS,
+} = require('../services/gobernanzaService');
 const { handleSequelizeError } = require('../utils/handleError');
 
 exports.solicitudBaja = async (req, res) => {
-  const t = await sequelize.transaction();
   try {
     const { password, motivo } = req.body;
     const idUsuario = req.user.id_usuario;
 
-    const usuario = await Usuario.scope('withPassword').findByPk(idUsuario, { transaction: t });
-    if (!usuario) {
-      await t.rollback();
-      return res.status(404).json({ error: 'Usuario no encontrado' });
-    }
+    const usuario = await Usuario.scope('withPassword').findByPk(idUsuario);
+    if (!usuario) return res.status(404).json({ error: 'Usuario no encontrado' });
 
     const passwordValido = await bcrypt.compare(password, usuario.password_hash);
-    if (!passwordValido) {
-      await t.rollback();
-      return res.status(401).json({ error: 'Contraseña actual incorrecta' });
-    }
+    if (!passwordValido) return res.status(401).json({ error: 'Contraseña actual incorrecta' });
 
-    const ahora = new Date();
-    const marcaTiempo = Date.now();
-    const correoAnonimo = `anon_${idUsuario}_${marcaTiempo}@anonimizado.local`;
+    const { solicitud, correo, perfiles_faciales_eliminados } = await anonimizarUsuario({
+      id_usuario: idUsuario,
+      motivo,
+      ip_origen: req.ip || null,
+      verificado_por: 'PASSWORD',
+    });
 
-    await usuario.update(
-      {
-        nombre_completo: `Usuario Anonimizado #${idUsuario}`,
-        correo: correoAnonimo,
-        identificacion: `ANON-${idUsuario}`,
-        estado: 'ANONIMIZADO',
-      },
-      { transaction: t }
-    );
+    // La constancia se envía al correo original, después de confirmar la anonimización.
+    const notificacion = await notificarConstanciaBaja({
+      correo,
+      id_solicitud: solicitud.id_solicitud,
+    });
 
-    const solicitud = await SolicitudEliminacionDatos.create(
-      {
-        id_usuario: idUsuario,
-        motivo,
-        estado: 'COMPLETADA',
-        datos_anonimizados: true,
-        retencion_legal_contable:
-          'Retención fiscal y contable obligatoria por 5 años según normativa tributaria (DGT Costa Rica) y Ley N.º 8968',
-        fecha_solicitud: ahora,
-        fecha_resolucion: ahora,
-      },
-      { transaction: t }
-    );
-
-    await BitacoraAuditoriaAcceso.create(
-      {
-        id_empresa: usuario.id_empresa,
-        id_usuario: idUsuario,
-        tipo_evento: 'LEY_8968_SOLICITUD_BAJA_ANONIMIZACION',
-        ip_origen: req.ip || null,
-        detalle_cambio: {
-          id_solicitud: solicitud.id_solicitud,
-          estado_usuario: 'ANONIMIZADO',
-          retencion_anos: 5,
-        },
-        ocurrido_en: ahora,
-      },
-      { transaction: t }
-    );
-
-    await t.commit();
     res.clearCookie('access_token', { path: '/' });
 
     return res.status(200).json({
@@ -79,21 +44,15 @@ exports.solicitudBaja = async (req, res) => {
         retencion_legal_contable: solicitud.retencion_legal_contable,
         fecha_resolucion: solicitud.fecha_resolucion,
       },
+      perfiles_faciales_eliminados,
+      datos_conservados: DATOS_CONSERVADOS,
+      notificacion: notificacion.proveedor,
     });
   } catch (err) {
-    await t.rollback();
+    if (err.code === 'YA_ANONIMIZADO') {
+      return res.status(409).json({ error: err.message });
+    }
     return handleSequelizeError(res, err);
   }
 };
 
-exports.listarSolicitudes = async (req, res) => {
-  try {
-    const solicitudes = await SolicitudEliminacionDatos.findAll({
-      include: [{ model: Usuario, as: 'usuario', attributes: ['id_usuario', 'id_empresa', 'estado'] }],
-      order: [['fecha_solicitud', 'DESC']],
-    });
-    return res.status(200).json(solicitudes);
-  } catch (err) {
-    return handleSequelizeError(res, err);
-  }
-};

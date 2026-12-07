@@ -1,7 +1,7 @@
 'use strict';
 
 const { GastoOperativo, CategoriaOperativa, Tercero } = require('../models');
-const { evaluarAlertaGasto } = require('../services/financeEngineService');
+const { evaluarAlertaGasto, evaluarGastoAtipico } = require('../services/financeEngineService');
 const { handleSequelizeError } = require('../utils/handleError');
 
 exports.listar = async (req, res) => {
@@ -9,8 +9,19 @@ exports.listar = async (req, res) => {
     const gastos = await GastoOperativo.findAll({
       where: { id_empresa: req.user.id_empresa },
       include: [
-        { model: CategoriaOperativa, as: 'categoria', attributes: ['id_categoria', 'nombre'] },
-        { model: Tercero, as: 'proveedor', attributes: ['id_tercero', 'nombre_legal'] },
+        {
+          model: CategoriaOperativa,
+          as: 'categoria',
+          where: { id_empresa: req.user.id_empresa },
+          attributes: ['id_categoria', 'nombre'],
+        },
+        {
+          model: Tercero,
+          as: 'proveedor',
+          where: { id_empresa: req.user.id_empresa },
+          required: false,
+          attributes: ['id_tercero', 'nombre_legal'],
+        },
       ],
       order: [['fecha_gasto', 'DESC']],
     });
@@ -37,6 +48,17 @@ exports.crear = async (req, res) => {
       return res.status(400).json({ error: 'id_categoria, descripcion, monto y fecha_gasto son obligatorios' });
     }
 
+    const categoria = await CategoriaOperativa.findOne({
+      where: { id_categoria, id_empresa: req.user.id_empresa },
+    });
+    if (!categoria) return res.status(404).json({ error: 'Categoría no encontrada' });
+    if (id_proveedor) {
+      const proveedor = await Tercero.findOne({
+        where: { id_tercero: id_proveedor, id_empresa: req.user.id_empresa },
+      });
+      if (!proveedor) return res.status(404).json({ error: 'Proveedor no encontrado' });
+    }
+
     const gasto = await GastoOperativo.create({
       id_empresa: req.user.id_empresa,
       id_categoria,
@@ -51,7 +73,8 @@ exports.crear = async (req, res) => {
     });
 
     const alerta = await evaluarAlertaGasto(gasto);
-    return res.status(201).json({ gasto, alerta_generada: alerta });
+    const alertaAtipica = await evaluarGastoAtipico(gasto);
+    return res.status(201).json({ gasto, alerta_generada: alerta, alerta_atipica_generada: alertaAtipica });
   } catch (err) {
     return handleSequelizeError(res, err);
   }

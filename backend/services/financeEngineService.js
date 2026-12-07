@@ -14,6 +14,8 @@ const {
   CategoriaOperativa,
   GastoOperativo,
   AlertaAnomalia,
+  Tercero,
+  TurnoCaja,
 } = require('../models');
 
 /**
@@ -38,13 +40,23 @@ async function procesarCompra({
     const empresa = await Empresa.findByPk(id_empresa, { transaction: t });
     if (!empresa) throw new Error('Empresa no encontrada');
 
+    const proveedor = await Tercero.findOne({
+      where: { id_tercero: id_proveedor, id_empresa },
+      transaction: t,
+    });
+    if (!proveedor) throw new Error('Proveedor no encontrado');
+
     let tc = 1;
     if (moneda === 'USD') {
       if (tipo_cambio && Number(tipo_cambio) > 0) {
         tc = Number(tipo_cambio);
       } else {
         const ind = await obtenerTipoCambioHoy(id_empresa);
-        tc = Number(ind.tipo_cambio_venta);
+        const tcVenta = Number(ind.tipo_cambio_venta);
+        if (!Number.isFinite(tcVenta) || tcVenta <= 0) {
+          throw new Error('No hay tipo de cambio BCCR disponible. Registre el tipo de cambio manualmente.');
+        }
+        tc = tcVenta;
       }
     }
 
@@ -172,10 +184,29 @@ async function procesarVenta({
     const empresa = await Empresa.findByPk(id_empresa, { transaction: t });
     if (!empresa) throw new Error('Empresa no encontrada');
 
+    if (id_cliente) {
+      const cliente = await Tercero.findOne({
+        where: { id_tercero: id_cliente, id_empresa },
+        transaction: t,
+      });
+      if (!cliente) throw new Error('Cliente no encontrado');
+    }
+    if (turno_caja) {
+      const turno = await TurnoCaja.findOne({
+        where: { id_turno: turno_caja, id_empresa },
+        transaction: t,
+      });
+      if (!turno) throw new Error('Turno de caja no encontrado');
+    }
+
     let tc = 1;
     if (moneda === 'USD') {
       const indicador = await obtenerTipoCambioHoy(id_empresa);
-      tc = Number(indicador.tipo_cambio_compra);
+      const tcCompra = Number(indicador.tipo_cambio_compra);
+      if (!Number.isFinite(tcCompra) || tcCompra <= 0) {
+        throw new Error('No hay tipo de cambio BCCR disponible. Registre el tipo de cambio manualmente.');
+      }
+      tc = tcCompra;
     }
 
     const factorDesc = 1 - Number(descuento_pct) / 100;
@@ -330,18 +361,24 @@ async function procesarVenta({
  * y crea automáticamente una AlertaAnomalia tipo FUGA.
  */
 async function evaluarAlertaGasto(gasto) {
-  const categoria = await CategoriaOperativa.findByPk(gasto.id_categoria);
+  const categoria = await CategoriaOperativa.findOne({
+    where: { id_categoria: gasto.id_categoria, id_empresa: gasto.id_empresa },
+  });
   if (!categoria || Number(categoria.presupuesto_mensual) <= 0) return null;
 
-  const inicioMes = new Date(gasto.fecha_gasto);
-  inicioMes.setDate(1);
-  const inicioStr = inicioMes.toISOString().slice(0, 10);
+  const fechaGasto = new Date(gasto.fecha_gasto);
+  const inicioStr = new Date(Date.UTC(fechaGasto.getUTCFullYear(), fechaGasto.getUTCMonth(), 1))
+    .toISOString()
+    .slice(0, 10);
+  const finStr = new Date(Date.UTC(fechaGasto.getUTCFullYear(), fechaGasto.getUTCMonth() + 1, 0))
+    .toISOString()
+    .slice(0, 10);
 
   const acumulado = await GastoOperativo.sum('monto', {
     where: {
       id_empresa: gasto.id_empresa,
       id_categoria: gasto.id_categoria,
-      fecha_gasto: { [Op.gte]: inicioStr },
+      fecha_gasto: { [Op.between]: [inicioStr, finStr] },
     },
   });
 
@@ -361,8 +398,47 @@ async function evaluarAlertaGasto(gasto) {
   return null;
 }
 
+/**
+ * Regla de gasto atípico: un gasto que supera en más de 25 % el promedio histórico
+ * de su categoría (misma empresa, excluyendo el gasto actual) genera una alerta.
+ * Se registra como FUGA/ALTA para no requerir cambios de esquema (enum de tipo_alerta).
+ */
+const UMBRAL_GASTO_ATIPICO_PCT = 25;
+
+function esGastoAtipico(monto, promedioHistorico, umbralPct = UMBRAL_GASTO_ATIPICO_PCT) {
+  const montoNum = Number(monto);
+  const promedio = Number(promedioHistorico);
+  if (!Number.isFinite(montoNum) || !Number.isFinite(promedio) || promedio <= 0) return false;
+  return montoNum > promedio * (1 + umbralPct / 100);
+}
+
+async function evaluarGastoAtipico(gasto) {
+  const where = { id_empresa: gasto.id_empresa, id_categoria: gasto.id_categoria };
+  if (gasto.id_gasto) where.id_gasto = { [Op.ne]: gasto.id_gasto };
+
+  const historial = await GastoOperativo.findAll({ where, attributes: ['monto'], raw: true });
+  if (!historial.length) return null;
+
+  const promedio = historial.reduce((suma, g) => suma + Number(g.monto), 0) / historial.length;
+  if (!esGastoAtipico(gasto.monto, promedio)) return null;
+
+  return AlertaAnomalia.create({
+    id_empresa: gasto.id_empresa,
+    id_gasto: gasto.id_gasto,
+    tipo_alerta: 'FUGA',
+    severidad: 'ALTA',
+    impacto_economico_estimado: Number(gasto.monto) - promedio,
+    diagnostico_detalle: `Gasto atípico: ₡${Number(gasto.monto).toFixed(2)} supera en más de ${UMBRAL_GASTO_ATIPICO_PCT}% el promedio histórico de la categoría ₡${promedio.toFixed(2)}`,
+    estado: 'ABIERTA',
+    creada_en: new Date(),
+  });
+}
+
 module.exports = {
   procesarCompra,
   procesarVenta,
   evaluarAlertaGasto,
+  evaluarGastoAtipico,
+  esGastoAtipico,
+  UMBRAL_GASTO_ATIPICO_PCT,
 };

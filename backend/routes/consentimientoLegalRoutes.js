@@ -8,7 +8,7 @@ const { validateIdParam } = require('../middlewares/validateMiddleware');
 
 router.use(requireAuth);
 
-router.get('/', requireRoles('ADMIN', 'AUDITOR'), ctrl.getAll);
+router.get('/', requireRoles('Administrador', 'Auditor'), ctrl.getAll);
 router.get('/:id', validateIdParam, ctrl.getById);
 router.post('/', ctrl.create);
 router.patch('/:id/revocar', validateIdParam, ctrl.revoke);
