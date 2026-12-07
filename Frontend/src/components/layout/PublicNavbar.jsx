@@ -56,15 +56,17 @@ export default function PublicNavbar() {
           </Link>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setMenuOpen((o) => !o)}
-          aria-expanded={menuOpen}
-          aria-label="Abrir menú de navegación"
-          className="lg:hidden p-2 rounded-lg text-white hover:bg-white/10 cursor-pointer"
-        >
-          {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-        </button>
+        <div className="flex items-center gap-2 lg:hidden">
+          <button
+            type="button"
+            onClick={() => setMenuOpen((o) => !o)}
+            aria-expanded={menuOpen}
+            aria-label="Abrir menú de navegación"
+            className="lg:hidden p-2 rounded-lg text-white hover:bg-white/10 cursor-pointer"
+          >
+            {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+        </div>
       </div>
 
       {menuOpen && (

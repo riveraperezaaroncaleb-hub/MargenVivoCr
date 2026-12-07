@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from './context/AuthContext';
+import { LanguageProvider } from './context/LanguageProvider';
 import { ProtectedRoute, PublicOnlyRoute, RoleRoute } from './components/auth/RouteGuards';
 import { AccessibilityProvider } from './context/AccessibilityContext';
 import AccessibilityToolbar from './components/shared/AccessibilityToolbar';
@@ -36,7 +37,8 @@ export default function App() {
   return (
     <ThemeProvider>
       <AccessibilityProvider>
-        <AuthProvider>
+        <LanguageProvider>
+          <AuthProvider>
           <a href="#contenido-principal" className="skip-link">
             Saltar al contenido principal
           </a>
@@ -90,6 +92,7 @@ export default function App() {
         </Routes>
         </BrowserRouter>
         </AuthProvider>
+        </LanguageProvider>
       </AccessibilityProvider>
     </ThemeProvider>
   );
