@@ -1,0 +1,532 @@
+
+<!doctype html>
+<html lang="en">
+
+<head>
+    <title>Code coverage report for src/pages/PrivacidadPage.jsx</title>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="../../prettify.css" />
+    <link rel="stylesheet" href="../../base.css" />
+    <link rel="shortcut icon" type="image/x-icon" href="../../favicon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style type='text/css'>
+        .coverage-summary .sorter {
+            background-image: url(../../sort-arrow-sprite.png);
+        }
+    </style>
+</head>
+    
+<body>
+<div class='wrapper'>
+    <div class='pad1'>
+        <h1><a href="../../index.html">All files</a> / <a href="index.html">src/pages</a> PrivacidadPage.jsx</h1>
+        <div class='clearfix'>
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">0% </span>
+                <span class="quiet">Statements</span>
+                <span class='fraction'>0/149</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">0% </span>
+                <span class="quiet">Branches</span>
+                <span class='fraction'>0/1</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">0% </span>
+                <span class="quiet">Functions</span>
+                <span class='fraction'>0/1</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">0% </span>
+                <span class="quiet">Lines</span>
+                <span class='fraction'>0/149</span>
+            </div>
+        
+            
+        </div>
+        <p class="quiet">
+            Press <em>n</em> or <em>j</em> to go to the next uncovered block, <em>b</em>, <em>p</em> or <em>k</em> for the previous block.
+        </p>
+        <template id="filterTemplate">
+            <div class="quiet">
+                Filter:
+                <input type="search" id="fileSearch">
+            </div>
+        </template>
+    </div>
+    <div class='status-line low'></div>
+    <pre><table class="coverage">
+<tr><td class="line-count quiet"><a name='L1'></a><a href='#L1'>1</a>
+<a name='L2'></a><a href='#L2'>2</a>
+<a name='L3'></a><a href='#L3'>3</a>
+<a name='L4'></a><a href='#L4'>4</a>
+<a name='L5'></a><a href='#L5'>5</a>
+<a name='L6'></a><a href='#L6'>6</a>
+<a name='L7'></a><a href='#L7'>7</a>
+<a name='L8'></a><a href='#L8'>8</a>
+<a name='L9'></a><a href='#L9'>9</a>
+<a name='L10'></a><a href='#L10'>10</a>
+<a name='L11'></a><a href='#L11'>11</a>
+<a name='L12'></a><a href='#L12'>12</a>
+<a name='L13'></a><a href='#L13'>13</a>
+<a name='L14'></a><a href='#L14'>14</a>
+<a name='L15'></a><a href='#L15'>15</a>
+<a name='L16'></a><a href='#L16'>16</a>
+<a name='L17'></a><a href='#L17'>17</a>
+<a name='L18'></a><a href='#L18'>18</a>
+<a name='L19'></a><a href='#L19'>19</a>
+<a name='L20'></a><a href='#L20'>20</a>
+<a name='L21'></a><a href='#L21'>21</a>
+<a name='L22'></a><a href='#L22'>22</a>
+<a name='L23'></a><a href='#L23'>23</a>
+<a name='L24'></a><a href='#L24'>24</a>
+<a name='L25'></a><a href='#L25'>25</a>
+<a name='L26'></a><a href='#L26'>26</a>
+<a name='L27'></a><a href='#L27'>27</a>
+<a name='L28'></a><a href='#L28'>28</a>
+<a name='L29'></a><a href='#L29'>29</a>
+<a name='L30'></a><a href='#L30'>30</a>
+<a name='L31'></a><a href='#L31'>31</a>
+<a name='L32'></a><a href='#L32'>32</a>
+<a name='L33'></a><a href='#L33'>33</a>
+<a name='L34'></a><a href='#L34'>34</a>
+<a name='L35'></a><a href='#L35'>35</a>
+<a name='L36'></a><a href='#L36'>36</a>
+<a name='L37'></a><a href='#L37'>37</a>
+<a name='L38'></a><a href='#L38'>38</a>
+<a name='L39'></a><a href='#L39'>39</a>
+<a name='L40'></a><a href='#L40'>40</a>
+<a name='L41'></a><a href='#L41'>41</a>
+<a name='L42'></a><a href='#L42'>42</a>
+<a name='L43'></a><a href='#L43'>43</a>
+<a name='L44'></a><a href='#L44'>44</a>
+<a name='L45'></a><a href='#L45'>45</a>
+<a name='L46'></a><a href='#L46'>46</a>
+<a name='L47'></a><a href='#L47'>47</a>
+<a name='L48'></a><a href='#L48'>48</a>
+<a name='L49'></a><a href='#L49'>49</a>
+<a name='L50'></a><a href='#L50'>50</a>
+<a name='L51'></a><a href='#L51'>51</a>
+<a name='L52'></a><a href='#L52'>52</a>
+<a name='L53'></a><a href='#L53'>53</a>
+<a name='L54'></a><a href='#L54'>54</a>
+<a name='L55'></a><a href='#L55'>55</a>
+<a name='L56'></a><a href='#L56'>56</a>
+<a name='L57'></a><a href='#L57'>57</a>
+<a name='L58'></a><a href='#L58'>58</a>
+<a name='L59'></a><a href='#L59'>59</a>
+<a name='L60'></a><a href='#L60'>60</a>
+<a name='L61'></a><a href='#L61'>61</a>
+<a name='L62'></a><a href='#L62'>62</a>
+<a name='L63'></a><a href='#L63'>63</a>
+<a name='L64'></a><a href='#L64'>64</a>
+<a name='L65'></a><a href='#L65'>65</a>
+<a name='L66'></a><a href='#L66'>66</a>
+<a name='L67'></a><a href='#L67'>67</a>
+<a name='L68'></a><a href='#L68'>68</a>
+<a name='L69'></a><a href='#L69'>69</a>
+<a name='L70'></a><a href='#L70'>70</a>
+<a name='L71'></a><a href='#L71'>71</a>
+<a name='L72'></a><a href='#L72'>72</a>
+<a name='L73'></a><a href='#L73'>73</a>
+<a name='L74'></a><a href='#L74'>74</a>
+<a name='L75'></a><a href='#L75'>75</a>
+<a name='L76'></a><a href='#L76'>76</a>
+<a name='L77'></a><a href='#L77'>77</a>
+<a name='L78'></a><a href='#L78'>78</a>
+<a name='L79'></a><a href='#L79'>79</a>
+<a name='L80'></a><a href='#L80'>80</a>
+<a name='L81'></a><a href='#L81'>81</a>
+<a name='L82'></a><a href='#L82'>82</a>
+<a name='L83'></a><a href='#L83'>83</a>
+<a name='L84'></a><a href='#L84'>84</a>
+<a name='L85'></a><a href='#L85'>85</a>
+<a name='L86'></a><a href='#L86'>86</a>
+<a name='L87'></a><a href='#L87'>87</a>
+<a name='L88'></a><a href='#L88'>88</a>
+<a name='L89'></a><a href='#L89'>89</a>
+<a name='L90'></a><a href='#L90'>90</a>
+<a name='L91'></a><a href='#L91'>91</a>
+<a name='L92'></a><a href='#L92'>92</a>
+<a name='L93'></a><a href='#L93'>93</a>
+<a name='L94'></a><a href='#L94'>94</a>
+<a name='L95'></a><a href='#L95'>95</a>
+<a name='L96'></a><a href='#L96'>96</a>
+<a name='L97'></a><a href='#L97'>97</a>
+<a name='L98'></a><a href='#L98'>98</a>
+<a name='L99'></a><a href='#L99'>99</a>
+<a name='L100'></a><a href='#L100'>100</a>
+<a name='L101'></a><a href='#L101'>101</a>
+<a name='L102'></a><a href='#L102'>102</a>
+<a name='L103'></a><a href='#L103'>103</a>
+<a name='L104'></a><a href='#L104'>104</a>
+<a name='L105'></a><a href='#L105'>105</a>
+<a name='L106'></a><a href='#L106'>106</a>
+<a name='L107'></a><a href='#L107'>107</a>
+<a name='L108'></a><a href='#L108'>108</a>
+<a name='L109'></a><a href='#L109'>109</a>
+<a name='L110'></a><a href='#L110'>110</a>
+<a name='L111'></a><a href='#L111'>111</a>
+<a name='L112'></a><a href='#L112'>112</a>
+<a name='L113'></a><a href='#L113'>113</a>
+<a name='L114'></a><a href='#L114'>114</a>
+<a name='L115'></a><a href='#L115'>115</a>
+<a name='L116'></a><a href='#L116'>116</a>
+<a name='L117'></a><a href='#L117'>117</a>
+<a name='L118'></a><a href='#L118'>118</a>
+<a name='L119'></a><a href='#L119'>119</a>
+<a name='L120'></a><a href='#L120'>120</a>
+<a name='L121'></a><a href='#L121'>121</a>
+<a name='L122'></a><a href='#L122'>122</a>
+<a name='L123'></a><a href='#L123'>123</a>
+<a name='L124'></a><a href='#L124'>124</a>
+<a name='L125'></a><a href='#L125'>125</a>
+<a name='L126'></a><a href='#L126'>126</a>
+<a name='L127'></a><a href='#L127'>127</a>
+<a name='L128'></a><a href='#L128'>128</a>
+<a name='L129'></a><a href='#L129'>129</a>
+<a name='L130'></a><a href='#L130'>130</a>
+<a name='L131'></a><a href='#L131'>131</a>
+<a name='L132'></a><a href='#L132'>132</a>
+<a name='L133'></a><a href='#L133'>133</a>
+<a name='L134'></a><a href='#L134'>134</a>
+<a name='L135'></a><a href='#L135'>135</a>
+<a name='L136'></a><a href='#L136'>136</a>
+<a name='L137'></a><a href='#L137'>137</a>
+<a name='L138'></a><a href='#L138'>138</a>
+<a name='L139'></a><a href='#L139'>139</a>
+<a name='L140'></a><a href='#L140'>140</a>
+<a name='L141'></a><a href='#L141'>141</a>
+<a name='L142'></a><a href='#L142'>142</a>
+<a name='L143'></a><a href='#L143'>143</a>
+<a name='L144'></a><a href='#L144'>144</a>
+<a name='L145'></a><a href='#L145'>145</a>
+<a name='L146'></a><a href='#L146'>146</a>
+<a name='L147'></a><a href='#L147'>147</a>
+<a name='L148'></a><a href='#L148'>148</a>
+<a name='L149'></a><a href='#L149'>149</a>
+<a name='L150'></a><a href='#L150'>150</a></td><td class="line-coverage quiet"><span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js"><span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" ><span class="branch-0 cbranch-no" title="branch not covered" >import DocumentoLegal from '../components/legal/DocumentoLegal';</span></span></span>
+<span class="cstat-no" title="statement not covered" ></span>
+<span class="cstat-no" title="statement not covered" >const SECCIONES = [</span>
+<span class="cstat-no" title="statement not covered" >  {</span>
+<span class="cstat-no" title="statement not covered" >    id: 'responsables',</span>
+<span class="cstat-no" title="statement not covered" >    titulo: '1. Quién trata sus datos',</span>
+<span class="cstat-no" title="statement not covered" >    parrafos: [</span>
+<span class="cstat-no" title="statement not covered" >      'MargenVivo es una plataforma multiempresa. Para los datos de cada empresa, esa empresa es la responsable del tratamiento: decide qué información registra sobre sus colaboradores, clientes y proveedores. MargenVivo actúa como encargado de ese tratamiento, según la Ley N.º 8968 de Costa Rica.',</span>
+<span class="cstat-no" title="statement not covered" >      'Para los datos de su propia cuenta de usuario (nombre, correo, identificación, credenciales y registros de acceso), MargenVivo actúa como responsable del tratamiento, únicamente para prestar el servicio, proteger la cuenta y cumplir obligaciones legales.',</span>
+<span class="cstat-no" title="statement not covered" >    ],</span>
+<span class="cstat-no" title="statement not covered" >  },</span>
+<span class="cstat-no" title="statement not covered" >  {</span>
+<span class="cstat-no" title="statement not covered" >    id: 'datos',</span>
+<span class="cstat-no" title="statement not covered" >    titulo: '2. Datos que tratamos',</span>
+<span class="cstat-no" title="statement not covered" >    parrafos: ['Según su relación con la plataforma, podemos tratar las siguientes categorías de datos:'],</span>
+<span class="cstat-no" title="statement not covered" >    lista: [</span>
+<span class="cstat-no" title="statement not covered" >      'Datos de identificación de la cuenta: nombre completo, correo electrónico, número de identificación, departamento o área y rol asignado.',</span>
+<span class="cstat-no" title="statement not covered" >      'Credenciales: la contraseña se guarda únicamente como resumen irreversible (bcrypt). Nunca se almacena en texto plano.',</span>
+<span class="cstat-no" title="statement not covered" >      'Datos de la empresa y de terceros que usted registra: clientes, proveedores, compras, ventas, gastos, inventario y facturas. Son datos que la empresa carga y de los que es responsable.',</span>
+<span class="cstat-no" title="statement not covered" >      'Registros de acceso y auditoría: fecha, hora, dirección IP, tipo de evento y usuario asociado. Sirven para la seguridad de la cuenta y la trazabilidad exigida por la empresa.',</span>
+<span class="cstat-no" title="statement not covered" >      'Datos biométricos (opcional): descriptor facial generado en su navegador, solo si otorga consentimiento biométrico expreso. Se usa exclusivamente para iniciar sesión en su propia cuenta.',</span>
+<span class="cstat-no" title="statement not covered" >      'Evidencia de consentimiento: versión de los términos aceptados, fecha, dirección IP en el momento de la aceptación y un hash SHA-256 que permite demostrar que la aceptación ocurrió.',</span>
+<span class="cstat-no" title="statement not covered" >    ],</span>
+<span class="cstat-no" title="statement not covered" >  },</span>
+<span class="cstat-no" title="statement not covered" >  {</span>
+<span class="cstat-no" title="statement not covered" >    id: 'finalidades',</span>
+<span class="cstat-no" title="statement not covered" >    titulo: '3. Para qué usamos sus datos',</span>
+<span class="cstat-no" title="statement not covered" >    parrafos: ['Utilizamos los datos únicamente para las siguientes finalidades:'],</span>
+<span class="cstat-no" title="statement not covered" >    lista: [</span>
+<span class="cstat-no" title="statement not covered" >      'Crear y administrar su cuenta, autenticarla y mantener la sesión de forma segura.',</span>
+<span class="cstat-no" title="statement not covered" >      'Prestar las funciones de la plataforma: control de inventario por costo promedio ponderado, análisis de márgenes, seguimiento de tipo de cambio, alertas y reportes.',</span>
+<span class="cstat-no" title="statement not covered" >      'Ejecutar los análisis de los agentes de inteligencia artificial que usted invoque, dentro de los límites descritos en la sección 4.',</span>
+<span class="cstat-no" title="statement not covered" >      'Enviar comunicaciones transaccionales: restablecimiento de contraseña, constancias de consentimiento y constancias de baja.',</span>
+<span class="cstat-no" title="statement not covered" >      'Detectar y prevenir accesos no autorizados, y atender solicitudes de derechos de la persona titular.',</span>
+<span class="cstat-no" title="statement not covered" >      'Cumplir obligaciones legales, fiscales y contables.',</span>
+<span class="cstat-no" title="statement not covered" >    ],</span>
+<span class="cstat-no" title="statement not covered" >  },</span>
+<span class="cstat-no" title="statement not covered" >  {</span>
+<span class="cstat-no" title="statement not covered" >    id: 'inteligencia-artificial',</span>
+<span class="cstat-no" title="statement not covered" >    titulo: '4. Uso de inteligencia artificial',</span>
+<span class="cstat-no" title="statement not covered" >    parrafos: [</span>
+<span class="cstat-no" title="statement not covered" >      'La plataforma incluye ocho agentes de inteligencia artificial que producen análisis, clasificaciones y borradores a partir de los datos de su empresa: extracción de facturas y comprobantes, asistente conversacional sobre documentos (RAG), generación de campañas y fichas comerciales, análisis contable, talento y productividad, triaje de atención al cliente, análisis ejecutivo de márgenes y auditoría de cumplimiento de la Ley N.º 8968.',</span>
+<span class="cstat-no" title="statement not covered" >      'Antes de enviar cualquier texto a un proveedor externo de modelos de lenguaje, el sistema aplica pseudonimización: elimina o reemplaza correos, números de identificación, teléfonos y otros datos de contacto. Las contraseñas, los tokens y las claves no forman parte de los textos enviados a ningún proveedor de IA.',</span>
+<span class="cstat-no" title="statement not covered" >      'Los agentes pueden equivocarse. Sus resultados son orientativos y no constituyen asesoría contable, fiscal, legal ni financiera. Toda decisión que tenga efectos sobre personas, pagos, impuestos o registros oficiales debe ser revisada y aprobada por una persona autorizada.',</span>
+<span class="cstat-no" title="statement not covered" >      'Cada ejecución de un agente queda registrada en la bitácora de la plataforma, con su resultado, su proveedor y su estado (exitosa, parcial o fallida).',</span>
+<span class="cstat-no" title="statement not covered" >      'Si usted considera que una decisión basada en un resultado de IA le afecta, puede solicitar la revisión humana del caso a través de los canales indicados en la sección 10.',</span>
+<span class="cstat-no" title="statement not covered" >    ],</span>
+<span class="cstat-no" title="statement not covered" >  },</span>
+<span class="cstat-no" title="statement not covered" >  {</span>
+<span class="cstat-no" title="statement not covered" >    id: 'terceros',</span>
+<span class="cstat-no" title="statement not covered" >    titulo: '5. Terceros y consultas a integraciones externas',</span>
+<span class="cstat-no" title="statement not covered" >    parrafos: [</span>
+<span class="cstat-no" title="statement not covered" >      'Algunas funciones consultan servicios externos. Solo compartimos con cada uno los datos estrictamente necesarios:',</span>
+<span class="cstat-no" title="statement not covered" >    ],</span>
+<span class="cstat-no" title="statement not covered" >    lista: [</span>
+<span class="cstat-no" title="statement not covered" >      'Banco Central de Costa Rica (BCCR): consulta de indicadores públicos, como tipo de cambio y tasa básica pasiva. Esta consulta no incluye datos personales.',</span>
+<span class="cstat-no" title="statement not covered" >      'Ministerio de Hacienda de Costa Rica: consulta del estado tributario de un número de identificación que la empresa ingresa para validar a un tercero. Esta consulta se limita a ese número.',</span>
+<span class="cstat-no" title="statement not covered" >      'Proveedores de cotizaciones de mercado (Yahoo Finance): consulta de precios públicos. No se envían datos personales.',</span>
+<span class="cstat-no" title="statement not covered" >      'Proveedor de correo transaccional (Resend): recibe la dirección de correo del destinatario y el contenido del mensaje (restablecimiento de contraseña y constancias).',</span>
+<span class="cstat-no" title="statement not covered" >      'Proveedores de modelos de lenguaje (por ejemplo DeepSeek u OpenAI, según la configuración del servicio): reciben texto pseudonimizado para generar el análisis del agente.',</span>
+<span class="cstat-no" title="statement not covered" >      'Proveedores de alojamiento, base de datos y automatización (n8n): almacenan o procesan los datos bajo sus propias medidas de seguridad. Las llamadas automatizadas se firman para verificar su origen.',</span>
+<span class="cstat-no" title="statement not covered" >    ],</span>
+<span class="cstat-no" title="statement not covered" >  },</span>
+<span class="cstat-no" title="statement not covered" >  {</span>
+<span class="cstat-no" title="statement not covered" >    id: 'transferencias',</span>
+<span class="cstat-no" title="statement not covered" >    titulo: '6. Transferencias fuera del país',</span>
+<span class="cstat-no" title="statement not covered" >    parrafos: [</span>
+<span class="cstat-no" title="statement not covered" >      'Algunos de los proveedores indicados pueden procesar datos fuera del territorio de Costa Rica. Seleccionamos proveedores que aplican medidas de seguridad comparables a las exigidas en la plataforma y limitamos los datos enviados a lo estrictamente necesario.',</span>
+<span class="cstat-no" title="statement not covered" >      'MargenVivo no vende datos personales ni los cede para publicidad de terceros.',</span>
+<span class="cstat-no" title="statement not covered" >    ],</span>
+<span class="cstat-no" title="statement not covered" >  },</span>
+<span class="cstat-no" title="statement not covered" >  {</span>
+<span class="cstat-no" title="statement not covered" >    id: 'seguridad',</span>
+<span class="cstat-no" title="statement not covered" >    titulo: '7. Medidas de seguridad',</span>
+<span class="cstat-no" title="statement not covered" >    parrafos: [</span>
+<span class="cstat-no" title="statement not covered" >      'Aplicamos medidas técnicas y organizativas razonables: cifrado AES-256-GCM para los campos personales sensibles en reposo, índices ciegos con HMAC para búsquedas sin exponer el dato, contraseñas con bcrypt, sesiones con token firmado en cookie de solo lectura para JavaScript, protección contra falsificación de peticiones, control de acceso por rol y límites de intentos de autenticación.',</span>
+<span class="cstat-no" title="statement not covered" >      'Ningún sistema es completamente invulnerable. Si ocurre un incidente que afecte datos personales, lo comunicaremos a las personas afectadas y a la autoridad competente en los plazos que establezca la normativa aplicable.',</span>
+<span class="cstat-no" title="statement not covered" >    ],</span>
+<span class="cstat-no" title="statement not covered" >  },</span>
+<span class="cstat-no" title="statement not covered" >  {</span>
+<span class="cstat-no" title="statement not covered" >    id: 'conservacion',</span>
+<span class="cstat-no" title="statement not covered" >    titulo: '8. Cuánto tiempo conservamos los datos',</span>
+<span class="cstat-no" title="statement not covered" >    parrafos: [</span>
+<span class="cstat-no" title="statement not covered" >      'Conservamos los datos mientras la cuenta esté activa y el tratamiento sea necesario para la finalidad para la que fueron recabados.',</span>
+<span class="cstat-no" title="statement not covered" >      'Cuando se anonimiza una cuenta, se eliminan o reemplazan el nombre, el correo, la identificación y el departamento; se invalida la contraseña; y se eliminan todos los perfiles faciales y los tokens de recuperación. Lo que se conserva, y por qué, se detalla en la sección 9.',</span>
+<span class="cstat-no" title="statement not covered" >    ],</span>
+<span class="cstat-no" title="statement not covered" >  },</span>
+<span class="cstat-no" title="statement not covered" >  {</span>
+<span class="cstat-no" title="statement not covered" >    id: 'retencion-legal',</span>
+<span class="cstat-no" title="statement not covered" >    titulo: '9. Datos que conservamos por obligación legal o contable',</span>
+<span class="cstat-no" title="statement not covered" >    parrafos: [</span>
+<span class="cstat-no" title="statement not covered" >      'Algunos registros deben conservarse aunque la cuenta se anonimice, por una obligación legal, fiscal o contable, o para demostrar el cumplimiento de la ley. Esos registros se conservan con su justificación y sin identificación directa de la persona titular:',</span>
+<span class="cstat-no" title="statement not covered" >    ],</span>
+<span class="cstat-no" title="statement not covered" >    lista: [</span>
+<span class="cstat-no" title="statement not covered" >      'Consentimientos legales: prueba de la aceptación de los términos y de la política de privacidad, con versión, fecha y hash probatorio.',</span>
+<span class="cstat-no" title="statement not covered" >      'Registros contables y fiscales de la empresa (ventas, compras, gastos y movimientos): se conservan asociados a la empresa. La referencia al usuario queda anonimizada.',</span>
+<span class="cstat-no" title="statement not covered" >      'Bitácora de auditoría: eventos de acceso y de gobernanza, para trazabilidad de seguridad y control interno.',</span>
+<span class="cstat-no" title="statement not covered" >      'El plazo de referencia que usa la plataforma para los registros contables y fiscales es de 5 años. El plazo exacto puede variar según la normativa tributaria y contable aplicable a cada empresa.',</span>
+<span class="cstat-no" title="statement not covered" >    ],</span>
+<span class="cstat-no" title="statement not covered" >  },</span>
+<span class="cstat-no" title="statement not covered" >  {</span>
+<span class="cstat-no" title="statement not covered" >    id: 'derechos',</span>
+<span class="cstat-no" title="statement not covered" >    titulo: '10. Sus derechos',</span>
+<span class="cstat-no" title="statement not covered" >    parrafos: [</span>
+<span class="cstat-no" title="statement not covered" >      'Como persona titular de los datos, usted puede ejercer los derechos de acceso, rectificación, supresión (anonimización) y oposición sobre sus datos personales. Para la cuenta, puede solicitar la baja desde la sección Perfil, con confirmación de su contraseña. La constancia de baja se envía a su correo.',</span>
+<span class="cstat-no" title="statement not covered" >      'Si considera que sus derechos no fueron atendidos, puede acudir a la Agencia de Protección de Datos de los Habitantes (PRODHAB) de Costa Rica.',</span>
+<span class="cstat-no" title="statement not covered" >    ],</span>
+<span class="cstat-no" title="statement not covered" >  },</span>
+<span class="cstat-no" title="statement not covered" >  {</span>
+<span class="cstat-no" title="statement not covered" >    id: 'cookies',</span>
+<span class="cstat-no" title="statement not covered" >    titulo: '11. Cookies y almacenamiento en su navegador',</span>
+<span class="cstat-no" title="statement not covered" >    parrafos: [</span>
+<span class="cstat-no" title="statement not covered" >      'Usamos una cookie de sesión de solo lectura para JavaScript, necesaria para mantener su sesión, y un token de protección contra falsificación de peticiones. No usamos cookies publicitarias ni de seguimiento de terceros.',</span>
+<span class="cstat-no" title="statement not covered" >      'Las preferencias de accesibilidad se guardan en su navegador, en su equipo, y pueden borrarse en cualquier momento.',</span>
+<span class="cstat-no" title="statement not covered" >    ],</span>
+<span class="cstat-no" title="statement not covered" >  },</span>
+<span class="cstat-no" title="statement not covered" >  {</span>
+<span class="cstat-no" title="statement not covered" >    id: 'menores',</span>
+<span class="cstat-no" title="statement not covered" >    titulo: '12. Menores de edad',</span>
+<span class="cstat-no" title="statement not covered" >    parrafos: [</span>
+<span class="cstat-no" title="statement not covered" >      'La plataforma está dirigida a personas usuarias de empresas y no está pensada para menores de edad. Si una empresa registra datos de menores, es responsable de contar con la autorización legal correspondiente.',</span>
+<span class="cstat-no" title="statement not covered" >    ],</span>
+<span class="cstat-no" title="statement not covered" >  },</span>
+<span class="cstat-no" title="statement not covered" >  {</span>
+<span class="cstat-no" title="statement not covered" >    id: 'cambios',</span>
+<span class="cstat-no" title="statement not covered" >    titulo: '13. Cambios a esta política',</span>
+<span class="cstat-no" title="statement not covered" >    parrafos: [</span>
+<span class="cstat-no" title="statement not covered" >      'Podemos actualizar esta política. Cuando un cambio sea sustancial, se le pedirá aceptar la nueva versión antes de seguir usando la plataforma. La fecha de última actualización aparece al inicio del documento.',</span>
+<span class="cstat-no" title="statement not covered" >    ],</span>
+<span class="cstat-no" title="statement not covered" >  },</span>
+<span class="cstat-no" title="statement not covered" >  {</span>
+<span class="cstat-no" title="statement not covered" >    id: 'contacto',</span>
+<span class="cstat-no" title="statement not covered" >    titulo: '14. Contacto',</span>
+<span class="cstat-no" title="statement not covered" >    parrafos: [</span>
+<span class="cstat-no" title="statement not covered" >      'Para consultas sobre privacidad o para ejercer sus derechos, utilice la solicitud de baja desde su perfil o el canal de contacto que su empresa le haya indicado para la plataforma.',</span>
+<span class="cstat-no" title="statement not covered" >    ],</span>
+<span class="cstat-no" title="statement not covered" >  },</span>
+<span class="cstat-no" title="statement not covered" >];</span>
+<span class="cstat-no" title="statement not covered" ></span>
+<span class="cstat-no" title="statement not covered" >export default function PrivacidadPage() {</span>
+<span class="cstat-no" title="statement not covered" >  return (</span>
+<span class="cstat-no" title="statement not covered" >    &lt;DocumentoLegal</span>
+<span class="cstat-no" title="statement not covered" >      titulo="Política de Privacidad — Ley N.º 8968"</span>
+<span class="cstat-no" title="statement not covered" >      actualizado="3 de diciembre de 2026"</span>
+<span class="cstat-no" title="statement not covered" >      introduccion="Esta política explica qué datos personales tratamos en MargenVivo, para qué los usamos, con qué terceros los compartimos, cómo los protegemos y cómo puede ejercer sus derechos conforme a la Ley N.º 8968 de Protección de la Persona frente al Tratamiento de sus Datos Personales de Costa Rica."</span>
+<span class="cstat-no" title="statement not covered" >      secciones={SECCIONES}</span>
+<span class="cstat-no" title="statement not covered" >    /&gt;</span>
+<span class="cstat-no" title="statement not covered" >  );</span>
+<span class="cstat-no" title="statement not covered" >}</span>
+&nbsp;</pre></td></tr></table></pre>
+
+                <div class='push'></div><!-- for sticky footer -->
+            </div><!-- /wrapper -->
+            <div class='footer quiet pad2 space-top1 center small'>
+                Code coverage generated by
+                <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
+                at 2026-12-07T15:06:03.247Z
+            </div>
+        <script src="../../prettify.js"></script>
+        <script>
+            window.onload = function () {
+                prettyPrint();
+            };
+        </script>
+        <script src="../../sorter.js"></script>
+        <script src="../../block-navigation.js"></script>
+    </body>
+</html>
+    

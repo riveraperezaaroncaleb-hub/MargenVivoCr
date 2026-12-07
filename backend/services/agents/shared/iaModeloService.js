@@ -19,7 +19,7 @@ function obtenerConfiguracionModelo() {
         process.env.OPENAI_BASE_URL ||
         'https://api.deepseek.com'
       ).replace(/\/$/, ''),
-      modelo: process.env.DEEPSEEK_MODEL || process.env.OPENAI_MODEL || 'deepseek-chat',
+      modelo: process.env.DEEPSEEK_MODEL || process.env.OPENAI_MODEL || 'deepseek-flash',
       etiqueta: 'deepseek',
       esDeepSeek: true,
     };
@@ -53,7 +53,7 @@ async function consultarModelo({ sistema, usuario }) {
     temperature: 0.2,
     max_tokens: Number(process.env.IA_MAX_TOKENS) || 600,
   };
-  if (config.esDeepSeek && config.modelo === 'deepseek-reasoner' && process.env.IA_THINKING !== 'enabled') {
+  if (config.esDeepSeek && process.env.IA_THINKING !== 'enabled') {
     cuerpo.thinking = { type: 'disabled' };
   }
 

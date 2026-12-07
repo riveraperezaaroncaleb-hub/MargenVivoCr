@@ -109,7 +109,7 @@ describe('obtenerConfiguracionModelo', () => {
 
     const c = obtenerConfiguracionModelo();
 
-    expect(c).toMatchObject({ etiqueta: 'deepseek', modelo: 'deepseek-chat', esDeepSeek: true });
+    expect(c).toMatchObject({ etiqueta: 'deepseek', modelo: 'deepseek-flash', esDeepSeek: true });
     expect(c.baseUrl).toBe('https://api.deepseek.com');
   });
 });
