@@ -30,6 +30,7 @@ import AgentesIaPage from './pages/AgentesIaPage';
 import UsuariosPage from './pages/UsuariosPage';
 import BitacoraPage from './pages/BitacoraPage';
 import ReconocimientoFacialPage from './pages/ReconocimientoFacialPage';
+import PortalClientePage from './pages/PortalClientePage';
 
 const ROLES_GESTION = ['Administrador', 'Colaborador', 'Auditor'];
 
@@ -75,8 +76,9 @@ export default function App() {
           <Route path="/seguridad" element={<SeguridadPage />} />
 
           <Route element={<ProtectedRoute><MainLayout /></ProtectedRoute>}>
+            <Route path="/cliente" element={<RoleRoute roles={['Cliente']}><PortalClientePage /></RoleRoute>} />
             <Route path="/perfil" element={<PerfilPage />} />
-            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/dashboard" element={<RoleRoute roles={ROLES_GESTION}><DashboardPage /></RoleRoute>} />
             <Route path="/inventario" element={<RoleRoute roles={ROLES_GESTION}><InventarioPage /></RoleRoute>} />
             <Route path="/compras" element={<RoleRoute roles={ROLES_GESTION}><ComprasPage /></RoleRoute>} />
             <Route path="/ventas" element={<RoleRoute roles={ROLES_GESTION}><VentasPage /></RoleRoute>} />
