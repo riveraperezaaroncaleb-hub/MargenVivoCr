@@ -8,25 +8,24 @@ const IV_BYTES = 12;
 
 function claveCifrado() {
   const configurada = process.env.DATA_ENCRYPTION_KEY;
-  if (configurada) {
-    const buffer = /^[a-f0-9]{64}$/i.test(configurada)
-      ? Buffer.from(configurada, 'hex')
-      : Buffer.from(configurada, 'base64');
-    if (buffer.length === 32) return buffer;
+  if (!configurada) {
+    throw new Error('Falta DATA_ENCRYPTION_KEY (32 bytes en hex/base64) para cifrar datos sensibles');
+  }
+  const buffer = /^[a-f0-9]{64}$/i.test(configurada)
+    ? Buffer.from(configurada, 'hex')
+    : Buffer.from(configurada, 'base64');
+  if (buffer.length !== 32) {
     throw new Error('DATA_ENCRYPTION_KEY debe ser una clave de 32 bytes (64 hex o base64)');
   }
-
-  const secreto = process.env.JWT_SECRET;
-  if (!secreto) {
-    throw new Error('Falta DATA_ENCRYPTION_KEY o JWT_SECRET para cifrar datos sensibles');
-  }
-  return crypto.createHash('sha256').update(`campo:${secreto}`).digest();
+  return buffer;
 }
 
 function claveHash() {
   const configurada = process.env.DATA_HASH_KEY;
-  if (configurada) return Buffer.from(configurada, 'utf8');
-  return crypto.createHash('sha256').update(`indice:${claveCifrado().toString('hex')}`).digest();
+  if (!configurada) {
+    throw new Error('Falta DATA_HASH_KEY para indices ciegos de PII');
+  }
+  return Buffer.from(configurada, 'utf8');
 }
 
 function esCifrado(valor) {

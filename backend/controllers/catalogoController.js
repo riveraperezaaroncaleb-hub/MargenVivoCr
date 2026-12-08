@@ -93,17 +93,18 @@ exports.crearItem = async (req, res) => {
     if (!id_categoria || !sku || !codigo_cabys || !nombre) {
       return res.status(400).json({ error: 'id_categoria, sku, codigo_cabys y nombre son obligatorios' });
     }
-    const skuLimpio = String(sku).trim();
-    const cabysLimpio = String(codigo_cabys).trim();
-    if (!/^d{13}$/.test(cabysLimpio)) {
-      return res.status(400).json({ error: 'codigo_cabys debe tener 13 dígitos' });
-    }
-    const existente = await ItemCatalogo.findOne({ where: { id_empresa: req.user.id_empresa, sku: skuLimpio } });
-    if (existente) return res.status(409).json({ error: 'Ya existe un ítem con ese SKU en la empresa' });
     const categoria = await CategoriaOperativa.findOne({
       where: { id_categoria, id_empresa: req.user.id_empresa },
     });
     if (!categoria) return res.status(404).json({ error: 'Categoría no encontrada' });
+
+    const skuLimpio = String(sku).trim();
+    const cabysLimpio = String(codigo_cabys).trim();
+    if (!/^\d{13}$/.test(cabysLimpio)) {
+      return res.status(400).json({ error: 'codigo_cabys debe tener 13 dígitos' });
+    }
+    const existente = await ItemCatalogo.findOne({ where: { id_empresa: req.user.id_empresa, sku: skuLimpio } });
+    if (existente) return res.status(409).json({ error: 'Ya existe un ítem con ese SKU en la empresa' });
 
     const item = await ItemCatalogo.create({
       id_empresa: req.user.id_empresa,

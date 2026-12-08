@@ -49,7 +49,7 @@ export default function ReconocimientoFacialPage() {
   const montadoRef = useRef(true);
 
   const puedeUsar = user?.rol === 'Administrador' || user?.rol === 'Colaborador';
-  const userId = user?.id ?? user?.id_usuario;
+  const userId = user?.id_usuario ?? user?.id;
 
   const cargarPerfiles = useCallback(async () => {
     try {
