@@ -2,7 +2,7 @@
 
 const { enmascararIban, seudonimizarTexto } = require('../../utils/piiSanitizer');
 const { logAccess } = require('../../utils/auditLogger');
-const { consultarModelo, registrarEjecucion } = require('./shared/iaModeloService');
+const { cargarMemoriaAgente, consultarModelo, registrarEjecucion } = require('./shared/iaModeloService');
 
 const AG01 = Object.freeze({
   numero: 1,
@@ -131,9 +131,14 @@ async function procesarFactura({
   const inicio = Date.now();
   const { datos, fallback } = analizarFactura({ texto_factura, nombre_archivo, tipo_mime, emisor });
 
+  const historial =
+    typeof cargarMemoriaAgente === 'function'
+      ? await cargarMemoriaAgente({ id_empresa, id_usuario, numero_agente: AG01.numero })
+      : [];
   const respuesta = await consultarModelo({
     sistema: `Eres ${AG01.nombre} (${AG01.codigo}) de MargenVivoCR. ${AG01.proposito} Responde en español, en JSON estructurado y sin inventar datos.`,
     usuario: JSON.stringify(datos),
+    historial,
     fallback,
   });
 

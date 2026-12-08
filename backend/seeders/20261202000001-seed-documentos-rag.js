@@ -10,9 +10,19 @@ module.exports = {
 
     const docs = [
       {
+        titulo: 'Información General de MargenVivo PyME',
+        categoria_doc: 'Producto y Plataforma',
+        rol_minimo_acceso: 'Cliente',
+        es_publico: true,
+        fuente_referencia: 'DOC-PUB-00',
+        contenido_texto:
+          'MargenVivo es una plataforma financiera y operativa para PyMEs de Costa Rica. Controla inventario por Costo Promedio Ponderado (CPP), calcula márgenes reales por código CABYS, registra compras y ventas en colones (CRC) y dólares (USD) con tipo de cambio del BCCR, valida contribuyentes ante el Ministerio de Hacienda, detecta fugas y stock crítico con alertas tempranas e integra agentes de inteligencia artificial con cumplimiento de la Ley N.º 8968.',
+      },
+      {
         titulo: 'Política de Garantías, Devoluciones y Facturación',
         categoria_doc: 'Atención al Cliente',
         rol_minimo_acceso: 'Cliente',
+        es_publico: true,
         fuente_referencia: 'DOC-CLI-01',
         contenido_texto:
           'Todos los productos comercializados por MargenVivo PyME cuentan con garantía legal de 30 días hábiles por defectos de fábrica presentando su comprobante electrónico. Las devoluciones se procesan en colones (CRC) o dólares (USD) según la moneda original de la factura. El horario de atención al cliente es de lunes a viernes de 8:00 a.m. a 5:00 p.m.',
@@ -49,6 +59,7 @@ module.exports = {
         defaults: {
           ...d,
           id_empresa: empresa.id_empresa,
+          es_publico: Boolean(d.es_publico),
           activo: true,
           creado_en: new Date(),
         },

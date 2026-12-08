@@ -22,6 +22,7 @@ module.exports = (sequelize, DataTypes) => {
       },
       contenido_texto: { type: DataTypes.TEXT('long'), allowNull: false },
       fuente_referencia: { type: DataTypes.STRING(255), allowNull: true },
+      es_publico: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
       activo: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
       creado_en: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW },
     },

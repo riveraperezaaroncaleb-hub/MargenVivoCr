@@ -5,14 +5,20 @@ import Sidebar from './Sidebar';
 import HeaderBccrWidget from './HeaderBccrWidget';
 import Footer from './Footer';
 import AnimatedOrbsBackground from '../shared/AnimatedOrbsBackground';
+import LanguageToggle from '../shared/LanguageToggle';
 import ThemeToggle from '../shared/ThemeToggle';
 import { getBccrHoy } from '../../api/integracionesService';
 import { useAuth } from '../../context/useAuth';
+import { useLanguage } from '../../context/useLanguage';
 import { useTheme } from '../../context/ThemeContext';
+import { usePageTranslation } from '../../hooks/usePageTranslation';
 
 export default function MainLayout() {
   const { user } = useAuth();
   const { isDark } = useTheme();
+  const { lang } = useLanguage();
+  const layoutRef = useRef(null);
+  usePageTranslation(layoutRef, lang);
   const [bccr, setBccr] = useState(null);
   const [loadingTc, setLoadingTc] = useState(false);
   const [menuAbierto, setMenuAbierto] = useState(false);
@@ -49,7 +55,7 @@ export default function MainLayout() {
   }, [menuAbierto]);
 
   return (
-    <div className="relative flex min-h-screen bg-[#F8FAFC] dark:bg-[#090E1A] dark:text-[#F8FAFC]">
+    <div ref={layoutRef} className="relative flex min-h-screen bg-[#F8FAFC] dark:bg-[#090E1A] dark:text-[#F8FAFC]">
       <AnimatedOrbsBackground variant={isDark ? 'dark' : 'light'} />
       <div className="relative z-10 flex w-full min-h-screen">
         {menuAbierto && (
@@ -85,6 +91,7 @@ export default function MainLayout() {
             </div>
             </div>
             <div className="flex items-center gap-3">
+              <LanguageToggle />
               <ThemeToggle />
               <HeaderBccrWidget bccr={bccr} loading={loadingTc} onRefresh={fetchTc} />
             </div>
