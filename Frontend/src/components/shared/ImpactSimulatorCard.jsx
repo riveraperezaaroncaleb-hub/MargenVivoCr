@@ -58,8 +58,8 @@ export default function ImpactSimulatorCard({
   const esPositivo = simulacion.repercusionNetaCapital >= 0;
 
   return (
-    <div className="bg-white rounded-xl border border-blue-100 overflow-hidden shadow-2xs dark:bg-slate-900 dark:border-slate-800">
-      <div className="bg-[#0F294A] text-white px-5 py-3 flex items-center justify-between">
+    <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs dark:bg-slate-900 dark:border-slate-800">
+      <div className="bg-[#0F172A] text-white px-5 py-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Calculator className="w-4 h-4 text-amber-300" />
           <h2 className="text-sm font-bold uppercase tracking-wide">
@@ -68,7 +68,7 @@ export default function ImpactSimulatorCard({
               : 'Simulador de Repercusión en Capital y Margen'}
           </h2>
         </div>
-        <span className="text-[11px] text-blue-200">Basado en datos reales del sistema</span>
+        <span className="text-[11px] text-slate-200">Basado en datos reales del sistema</span>
       </div>
 
       <div className="p-5 grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -85,7 +85,7 @@ export default function ImpactSimulatorCard({
               max="30"
               value={descuentoExtraPct}
               onChange={(e) => setDescuentoExtraPct(Number(e.target.value))}
-              className="w-full accent-blue-700"
+              className="w-full accent-[#059669]"
             />
           </div>
 
@@ -100,7 +100,7 @@ export default function ImpactSimulatorCard({
               max="50"
               value={alzaDolarCrc}
               onChange={(e) => setAlzaDolarCrc(Number(e.target.value))}
-              className="w-full accent-blue-700"
+              className="w-full accent-[#059669]"
             />
           </div>
 
@@ -121,7 +121,7 @@ export default function ImpactSimulatorCard({
         </div>
 
         {/* Gráfica comparativa y repercusión */}
-        <div className="lg:col-span-6 flex flex-col justify-between space-y-4 bg-blue-50/40 border border-blue-100 rounded-xl p-4 dark:bg-slate-800/50 dark:border-slate-700">
+        <div className="lg:col-span-6 flex flex-col justify-between space-y-4 bg-[#F8FAFC] border border-slate-200 rounded-xl p-4 dark:bg-slate-800/50 dark:border-slate-700">
           <div className="space-y-2.5">
             <div>
               <div className="flex justify-between text-xs font-semibold mb-1">
@@ -130,7 +130,7 @@ export default function ImpactSimulatorCard({
               </div>
               <div className="w-full h-3 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-blue-600"
+                  className="h-full rounded-full bg-[#059669]"
                   style={{ width: `${Math.max(5, (simulacion.capitalBase / maxBar) * 100)}%` }}
                 />
               </div>
@@ -150,7 +150,7 @@ export default function ImpactSimulatorCard({
             </div>
           </div>
 
-          <div className="pt-3 border-t border-blue-200/70 dark:border-slate-700 flex items-center justify-between">
+          <div className="pt-3 border-t border-slate-200/70 dark:border-slate-700 flex items-center justify-between">
             <div className="flex items-center gap-2 text-xs font-semibold">
               {esPositivo ? (
                 <TrendingUp className="w-4 h-4 text-emerald-600" />

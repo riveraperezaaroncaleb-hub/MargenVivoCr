@@ -4,7 +4,7 @@ import { useAuth } from '../../context/useAuth';
 export const RUTA_INICIO_POR_ROL = {
   Administrador: '/dashboard',
   Colaborador: '/ventas',
-  Cliente: '/catalogo',
+  Cliente: '/cliente',
 };
 
 export function obtenerRutaInicioPorRol(rol) {

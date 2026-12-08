@@ -1,51 +1,28 @@
 'use strict';
 
-const {
-  verificarLimitePorIp,
-  responderChatPublico,
-} = require('../services/publicoChatService');
+const { responderChatPublico } = require('../services/ragPublicoService');
 
-function extraerIpCliente(req) {
-  const forwarded = req.get && req.get('X-Forwarded-For');
-  if (forwarded) {
-    return String(forwarded).split(',')[0].trim();
+exports.chat = async (req, res) => {
+  const pregunta = typeof req.body?.pregunta === 'string' ? req.body.pregunta.trim() : '';
+
+  if (!pregunta) {
+    return res.status(422).json({ error: 'La pregunta es obligatoria.' });
   }
-  return req.ip || (req.connection && req.connection.remoteAddress) || 'desconocida';
-}
-
-exports.rateLimitPublicoChat = (req, res, next) => {
-  const ip = extraerIpCliente(req);
-  const estado = verificarLimitePorIp(ip);
-
-  if (!estado.permitido) {
-    return res.status(429).json({
-      error: 'Hiciste muchas preguntas, espera un minuto',
-    });
+  if (pregunta.length > 300) {
+    return res.status(422).json({ error: 'La pregunta no puede superar los 300 caracteres.' });
   }
 
-  return next();
-};
-
-exports.chatPublico = async (req, res) => {
   try {
-    const body = req.body || {};
-    const pregunta = body.pregunta !== undefined ? body.pregunta : body.mensaje;
-    const session_id = body.session_id || (req.get && req.get('X-Session-Id')) || null;
-
     const resultado = await responderChatPublico({
       pregunta,
-      historial: body.historial,
-      session_id,
+      ip: req.ip || req.socket?.remoteAddress || '0.0.0.0',
+      historial: Array.isArray(req.body?.historial) ? req.body.historial : [],
     });
-
     return res.status(200).json(resultado);
   } catch (err) {
-    if (err.statusCode) {
-      return res.status(err.statusCode).json({ error: err.message });
+    if (err?.code === 'IA_API_KEY_FALTANTE') {
+      return res.status(503).json({ error: 'Servicio de asistente temporalmente no disponible.' });
     }
-    if (err.code === 'IA_API_KEY_FALTANTE') {
-      return res.status(503).json({ error: 'Servicio de IA no disponible temporalmente' });
-    }
-    return res.status(500).json({ error: 'Error al procesar la consulta pública' });
+    return res.status(503).json({ error: 'No fue posible procesar tu consulta en este momento.' });
   }
 };

@@ -1,9 +1,19 @@
 'use strict';
 
 const express = require('express');
-const router = express.Router();
-const publicoChatController = require('../controllers/publicoChatController');
+const rateLimit = require('express-rate-limit');
+const ctrl = require('../controllers/publicoChatController');
 
-router.post('/chat', publicoChatController.rateLimitPublicoChat, publicoChatController.chatPublico);
+const router = express.Router();
+
+const publicoChatLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Demasiadas consultas. Intenta nuevamente en un minuto.' },
+});
+
+router.post('/chat', publicoChatLimiter, ctrl.chat);
 
 module.exports = router;

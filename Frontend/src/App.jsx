@@ -35,6 +35,7 @@ import ReconocimientoFacialPage from './pages/ReconocimientoFacialPage';
 import CentroOpcionesRol from './components/shared/CentroOpcionesRol';
 import ModuloFuncionalPage from './pages/ModuloFuncionalPage';
 import ReportesAutomaticosPage from './pages/ReportesAutomaticosPage';
+import PortalClientePage from './pages/PortalClientePage';
 
 const ROLES_GESTION = ['Administrador', 'Colaborador', 'Auditor'];
 
@@ -88,6 +89,8 @@ export default function App() {
             <Route path="/bccr" element={<RoleRoute roles={['Administrador']}><ModuloFuncionalPage modulo="bccr" /></RoleRoute>} />
             <Route path="/politicas-cabys" element={<RoleRoute roles={['Administrador']}><ModuloFuncionalPage modulo="cabys" /></RoleRoute>} />
             <Route path="/overrides-cambiarios" element={<RoleRoute roles={['Administrador']}><ModuloFuncionalPage modulo="overrides" /></RoleRoute>} />
+            <Route path="/cliente" element={<RoleRoute roles={['Cliente']}><PortalClientePage /></RoleRoute>} />
+            <Route path="/perfil" element={<PerfilPage />} />
             <Route path="/usuarios" element={<RoleRoute roles={['Administrador']}><UsuariosPage /></RoleRoute>} />
             <Route path="/roles-permisos" element={<RoleRoute roles={['Administrador']}><ModuloFuncionalPage modulo="roles" /></RoleRoute>} />
             <Route path="/empresa" element={<RoleRoute roles={['Administrador']}><EmpresaPage /></RoleRoute>} />

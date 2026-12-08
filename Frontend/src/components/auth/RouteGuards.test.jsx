@@ -37,6 +37,7 @@ function renderConRol({ rol, rutaInicial = '/dashboard' }) {
           <Route path="/alertas" element={<RoleRoute roles={['Colaborador']}><h1>Módulo Alertas</h1></RoleRoute>} />
 
           {/* Cliente */}
+          <Route path="/cliente" element={<RoleRoute roles={['Cliente']}><h1>Portal Cliente</h1></RoleRoute>} />
           <Route path="/catalogo" element={<RoleRoute roles={['Cliente']}><h1>Portal Catálogo</h1></RoleRoute>} />
           <Route path="/mis-compras" element={<RoleRoute roles={['Cliente']}><h1>Portal Mis Compras</h1></RoleRoute>} />
           <Route path="/asistente" element={<RoleRoute roles={['Cliente']}><h1>Portal Asistente</h1></RoleRoute>} />
@@ -93,7 +94,7 @@ describe('Control de menú lateral y rutas por rol', () => {
   it('Cliente ve solo su portal (catálogo, sus compras y el asistente) y es redirigido si intenta entrar a /ventas o /usuarios', () => {
     renderConRol({ rol: 'Cliente', rutaInicial: '/ventas' });
 
-    expect(screen.getByText('Portal Catálogo')).toBeInTheDocument();
+    expect(screen.getByText('Portal Cliente')).toBeInTheDocument();
     expect(screen.queryByText('Módulo Ventas')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Catálogo' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Mis compras' })).toBeInTheDocument();

@@ -18,6 +18,7 @@ const { eliminarContactoPii, seudonimizarTexto } = require('../utils/piiSanitize
 const { analizarFactura } = require('./agents/ag01FacturaService');
 const { analizarMargenes } = require('./agents/ag07MargenesService');
 const {
+  cargarMemoriaAgente,
   consultarModelo,
   registrarEjecucion,
   resumenSeguro,
@@ -524,9 +525,17 @@ async function ejecutarAgente({ numero, id_empresa, id_usuario, contexto = {}, r
   let codigoHttp = 200;
   let errorCodigo = null;
 
+  let memoriaTurnos = 0;
+
   try {
-    const analisis = await ANALISTAS[agente.numero]({ id_empresa, contexto, roles });
+    const [analisis, historial] = await Promise.all([
+      ANALISTAS[agente.numero]({ id_empresa, contexto, roles }),
+      typeof cargarMemoriaAgente === 'function'
+        ? cargarMemoriaAgente({ id_empresa, id_usuario, numero_agente: agente.numero })
+        : Promise.resolve([]),
+    ]);
     datos = analisis.datos;
+    memoriaTurnos = historial.length;
 
     const historialMemoria = await cargarMemoriaAgente({
       id_empresa,
@@ -586,6 +595,7 @@ async function ejecutarAgente({ numero, id_empresa, id_usuario, contexto = {}, r
     datos,
     tokens_consumidos: tokens,
     latencia_ms: Date.now() - inicio,
+    memoria_turnos: memoriaTurnos,
     estado_ejecucion: estado,
     ...(errorCodigo ? { codigo_error: errorCodigo, codigo_http: codigoHttp } : {}),
   };

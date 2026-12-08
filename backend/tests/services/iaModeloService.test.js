@@ -1,12 +1,14 @@
 'use strict';
 
 jest.mock('axios', () => ({ post: jest.fn() }));
-jest.mock('../../models', () => ({ BitacoraAgenteIA: { create: jest.fn() } }));
+jest.mock('../../models', () => ({ BitacoraAgenteIA: { create: jest.fn(), findAll: jest.fn() } }));
 
 const axios = require('axios');
+const { BitacoraAgenteIA } = require('../../models');
 const {
   resumenSeguro,
   obtenerConfiguracionModelo,
+  cargarMemoriaAgente,
   consultarModelo,
 } = require('../../services/agents/shared/iaModeloService');
 
@@ -124,5 +126,60 @@ describe('resumenSeguro', () => {
 
   it('serializa objetos no textuales', () => {
     expect(resumenSeguro({ a: 1 })).toContain('"a"');
+  });
+});
+
+describe('memoria persistente de agentes', () => {
+  it('cargarMemoriaAgente recupera turnos cronológicos aislados por empresa, usuario y agente', async () => {
+    BitacoraAgenteIA.findAll.mockResolvedValue([
+      {
+        resumen_entrada: '{"consulta":"segunda"}',
+        resumen_salida: JSON.stringify({ diagnostico: 'Segunda respuesta' }),
+      },
+      {
+        resumen_entrada: '{"consulta":"primera"}',
+        resumen_salida: JSON.stringify({ diagnostico: 'Primera respuesta' }),
+      },
+    ]);
+
+    const historial = await cargarMemoriaAgente({ id_empresa: 1, id_usuario: 7, numero_agente: 2, limite: 4 });
+
+    expect(BitacoraAgenteIA.findAll).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          id_empresa: 1,
+          id_usuario: 7,
+          numero_agente: 2,
+          estado_ejecucion: ['EXITOSA', 'PARCIAL'],
+        },
+        limit: 4,
+      })
+    );
+    expect(historial).toEqual([
+      { role: 'user', content: '{"consulta":"primera"}' },
+      { role: 'assistant', content: 'Primera respuesta' },
+      { role: 'user', content: '{"consulta":"segunda"}' },
+      { role: 'assistant', content: 'Segunda respuesta' },
+    ]);
+  });
+
+  it('consultarModelo inyecta el historial de memoria antes de la pregunta actual', async () => {
+    axios.post.mockResolvedValue({ data: { choices: [{ message: { content: 'listo' } }] } });
+
+    await consultarModelo({
+      sistema: 'sys',
+      usuario: 'pregunta actual',
+      historial: [
+        { role: 'user', content: 'turno previo' },
+        { role: 'assistant', content: 'respuesta previa' },
+      ],
+    });
+
+    expect(axios.post.mock.calls[0][1].messages).toEqual([
+      { role: 'system', content: 'sys' },
+      { role: 'user', content: 'turno previo' },
+      { role: 'assistant', content: 'respuesta previa' },
+      { role: 'user', content: 'pregunta actual' },
+    ]);
   });
 });

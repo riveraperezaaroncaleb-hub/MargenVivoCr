@@ -59,15 +59,15 @@ export default function MovimientosImpactoPanel({
   }, [movimientos, ventas, compras, gastos, umbralMargen, tcVenta]);
 
   return (
-    <div className="bg-white rounded-xl border border-blue-100 overflow-hidden shadow-2xs dark:bg-slate-900 dark:border-slate-800">
-      <div className="bg-[#0F294A] text-white px-5 py-3 flex flex-wrap items-center justify-between gap-2">
+    <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs dark:bg-slate-900 dark:border-slate-800">
+      <div className="bg-[#0F172A] text-white px-5 py-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Wallet className="w-4 h-4 text-emerald-300" />
           <h2 className="text-sm font-bold uppercase tracking-wide">
             Consecuencias Monetarias y Bitácora de Impacto
           </h2>
         </div>
-        <span className="text-[11px] text-blue-200 tabular-nums">
+        <span className="text-[11px] text-slate-200 tabular-nums">
           Umbral de margen configurado: {formatNumber(umbralMargen, 1)}% | Alertas abiertas: {alertas.length}
         </span>
       </div>
@@ -105,7 +105,7 @@ export default function MovimientosImpactoPanel({
           </div>
           <div className="rounded-lg border border-slate-200 dark:border-slate-700 p-3.5">
             <p className="text-[11px] uppercase font-semibold text-slate-500 dark:text-slate-400">Margen Neto Acumulado</p>
-            <p className="text-lg font-bold tabular-nums mt-1 text-blue-700 dark:text-blue-400">
+            <p className="text-lg font-bold tabular-nums mt-1 text-[#0284C7] dark:text-[#38BDF8]">
               {formatCurrency(resumen.margenAcumulado)}
             </p>
             <p className="text-[11px] text-slate-500 mt-0.5">

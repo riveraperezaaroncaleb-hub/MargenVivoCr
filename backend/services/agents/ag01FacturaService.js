@@ -4,7 +4,7 @@ const zlib = require('zlib');
 const { BorradorFactura } = require('../../models');
 const { enmascararIban, seudonimizarTexto } = require('../../utils/piiSanitizer');
 const { logAccess } = require('../../utils/auditLogger');
-const { consultarModelo, registrarEjecucion } = require('./shared/iaModeloService');
+const { cargarMemoriaAgente, consultarModelo, registrarEjecucion } = require('./shared/iaModeloService');
 
 const AG01 = Object.freeze({
   numero: 1,
