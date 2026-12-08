@@ -109,8 +109,8 @@ export default function AgentesIaPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-blue-950 flex items-center gap-2">
-            <Bot className="w-6 h-6 text-blue-700" />
+          <h1 className="text-2xl font-bold text-[#0F172A] flex items-center gap-2">
+            <Bot className="w-6 h-6 text-[#0284C7]" />
             Centro de Agentes IA (8 Agentes)
           </h1>
           <p className="text-xs text-slate-500 mt-1">
@@ -140,12 +140,12 @@ export default function AgentesIaPage() {
                   permitido ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'
                 } ${
                   activo
-                    ? 'bg-blue-50 border-blue-600 shadow-2xs'
-                    : 'bg-white border-blue-100 hover:bg-blue-50/40'
+                    ? 'bg-[#F8FAFC] border-[#0284C7] shadow-2xs'
+                    : 'bg-white border-slate-200 hover:bg-slate-100'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold px-2 py-0.5 rounded bg-[#0F294A] text-white">
+                  <span className="text-xs font-bold px-2 py-0.5 rounded bg-[#0F172A] text-white">
                     {ag.codigo}
                   </span>
                   <div className="flex items-center gap-1.5">
@@ -171,12 +171,12 @@ export default function AgentesIaPage() {
         {/* Panel de ejecución */}
         <div className="lg:col-span-7">
           {seleccionadoActual && (
-            <div className="bg-white rounded-xl border border-blue-100 overflow-hidden shadow-2xs">
-              <div className="bg-[#0F294A] text-white px-5 py-3 flex items-center justify-between">
+            <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
+              <div className="bg-[#0F172A] text-white px-5 py-3 flex items-center justify-between">
                 <span className="text-sm font-bold">
                   {seleccionadoActual.codigo} — {seleccionadoActual.nombre}
                 </span>
-                <span className="text-xs text-blue-200">
+                <span className="text-xs text-slate-200">
                   Roles: {seleccionadoActual.roles_permitidos?.join(', ')}
                 </span>
               </div>
@@ -189,8 +189,8 @@ export default function AgentesIaPage() {
                   </div>
                 )}
 
-                <div className="text-xs bg-blue-50 border border-blue-100 text-blue-900 rounded-lg p-3 flex items-start gap-2">
-                  <ShieldAlert className="w-4 h-4 text-blue-700 shrink-0 mt-0.5" />
+                <div className="text-xs bg-[#F8FAFC] border border-slate-200 text-[#0F172A] rounded-lg p-3 flex items-start gap-2">
+                  <ShieldAlert className="w-4 h-4 text-[#0284C7] shrink-0 mt-0.5" />
                   <span>
                     <strong>Privacidad Ley 8968:</strong> {seleccionadoActual.proteccion_datos}
                   </span>
@@ -205,14 +205,14 @@ export default function AgentesIaPage() {
                     value={contextoTexto}
                     onChange={(e) => setContextoTexto(e.target.value)}
                     placeholder="Ej. Texto de factura OCR, consulta RAG, canal comercial, descripción de gasto o mensaje de cliente..."
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#059669]"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={ejecutando || !permitidoSeleccionado}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#059669] hover:bg-[#047857] text-white text-sm font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Play className="w-4 h-4" />
                   {ejecutando ? 'Ejecutando agente...' : `Ejecutar ${seleccionadoActual.codigo}`}
@@ -220,7 +220,7 @@ export default function AgentesIaPage() {
               </form>
 
               {resultado && (
-                <div className="border-t border-blue-100 p-5 bg-slate-50 space-y-3">
+                <div className="border-t border-slate-200 p-5 bg-slate-50 space-y-3">
                   <div className="flex flex-wrap gap-3 text-xs text-slate-600">
                     <span>
                       Proveedor: <strong>{resultado.proveedor_modelo}</strong>
@@ -240,9 +240,9 @@ export default function AgentesIaPage() {
                   </pre>
                   {resultado.datos?.coincidencias?.length > 0 && (
                     <div className="space-y-1.5">
-                      <p className="text-xs font-semibold text-blue-900">Fuentes RAG citadas:</p>
+                      <p className="text-xs font-semibold text-[#0F172A]">Fuentes RAG citadas:</p>
                       {resultado.datos.coincidencias.map((c) => (
-                        <div key={c.id_documento} className="text-xs bg-blue-50 border border-blue-100 rounded p-2">
+                        <div key={c.id_documento} className="text-xs bg-[#F8FAFC] border border-slate-200 rounded p-2">
                           <strong>{c.titulo}</strong> ({c.categoria_doc})
                         </div>
                       ))}
@@ -254,8 +254,8 @@ export default function AgentesIaPage() {
           )}
 
           {/* Base de conocimiento RAG */}
-          <div className="mt-5 bg-white rounded-xl border border-blue-100 overflow-hidden shadow-2xs">
-            <div className="bg-[#0F294A] text-white px-5 py-3 flex items-center justify-between">
+          <div className="mt-5 bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
+            <div className="bg-[#0F172A] text-white px-5 py-3 flex items-center justify-between">
               <span className="text-sm font-bold flex items-center gap-2">
                 <BookOpen className="w-4 h-4 text-emerald-400" />
                 Base Documental RAG ({docsRag.length} documentos autorizados)
@@ -265,12 +265,12 @@ export default function AgentesIaPage() {
               {docsRag.length > 0 && (
                 <div className="grid gap-2">
                   {docsRag.map((d) => (
-                    <div key={d.id_documento} className="text-xs border border-blue-100 bg-blue-50/30 rounded-lg p-2.5 flex justify-between gap-2">
+                    <div key={d.id_documento} className="text-xs border border-slate-200 bg-[#F8FAFC] rounded-lg p-2.5 flex justify-between gap-2">
                       <div>
                         <p className="font-bold text-slate-900">{d.titulo}</p>
                         <p className="text-slate-600">{d.categoria_doc} · Ref: {d.fuente_referencia || 'N/A'}</p>
                       </div>
-                      <span className="px-2 py-0.5 h-fit rounded-full bg-blue-100 text-blue-800 font-semibold">
+                      <span className="px-2 py-0.5 h-fit rounded-full bg-sky-50 text-[#0F172A] font-semibold">
                         {d.rol_minimo_acceso}
                       </span>
                     </div>

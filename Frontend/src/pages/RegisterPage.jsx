@@ -43,9 +43,9 @@ export default function RegisterPage() {
   };
 
   return (
-    <main className="relative min-h-screen bg-gradient-to-br from-[#081529] via-[#0F294A] to-[#1E3A8A] flex items-center justify-center p-4 overflow-hidden">
+    <main className="relative min-h-screen bg-gradient-to-br from-[#0F172A] via-[#111827] to-[#1E293B] flex items-center justify-center p-4 overflow-hidden">
       <AnimatedOrbsBackground variant="dark" />
-      <div className="relative z-10 w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-[var(--mv-border)] p-8">
+      <div className="relative z-10 w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-slate-200 p-8 dark:bg-slate-900 dark:border-slate-700 dark:text-slate-100">
         <div className="flex items-center justify-between mb-5">
           <MargenVivoLogo size={36} showWordmark darkText />
           <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[var(--mv-surface-soft)] text-[var(--mv-sky)]">

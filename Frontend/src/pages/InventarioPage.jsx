@@ -266,7 +266,7 @@ export default function InventarioPage() {
                   setEditandoItemId(null);
                   setMostrarFormItem((v) => !v);
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#059669] hover:bg-[#047857] text-white text-xs font-semibold cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" /> Nuevo Ítem
               </button>
@@ -343,7 +343,7 @@ export default function InventarioPage() {
 
       {/* CRUD Categorías Operativas */}
       {mostrarCategorias && puedeEscribir && (
-        <div className="bg-white dark:bg-slate-900 rounded-xl border border-blue-100 dark:border-slate-800 p-4 space-y-4">
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-4">
           <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">Administrar Categorías Operativas</h2>
           <form onSubmit={handleGuardarCategoria} className="grid grid-cols-1 sm:grid-cols-5 gap-2">
             <input
@@ -370,7 +370,7 @@ export default function InventarioPage() {
               onChange={(e) => setFormCat({ ...formCat, presupuesto_mensual: e.target.value })}
               className="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-xs bg-white dark:bg-slate-950"
             />
-            <button type="submit" className="px-3 py-1.5 rounded-lg bg-blue-700 text-white text-xs font-semibold cursor-pointer">
+            <button type="submit" className="px-3 py-1.5 rounded-lg bg-[#059669] text-white text-xs font-semibold cursor-pointer">
               {editandoCatId ? 'Actualizar' : 'Agregar'}
             </button>
             {editandoCatId && (
@@ -401,7 +401,7 @@ export default function InventarioPage() {
                       umbral_desviacion_pct: String(c.umbral_desviacion_pct || 15),
                     });
                   }}
-                  className="text-blue-600 cursor-pointer"
+                  className="text-[#0284C7] cursor-pointer"
                 >
                   <Pencil className="w-3 h-3" />
                 </button>
@@ -418,7 +418,7 @@ export default function InventarioPage() {
 
       {/* Form Crear / Editar Ítem */}
       {mostrarFormItem && puedeEscribir && (
-        <form onSubmit={handleGuardarItem} className="bg-white dark:bg-slate-900 rounded-xl border border-blue-100 dark:border-slate-800 p-4 space-y-3">
+        <form onSubmit={handleGuardarItem} className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
           <h2 className="text-sm font-bold">{editandoItemId ? 'Editar Ítem de Catálogo' : 'Nuevo Ítem de Catálogo'}</h2>
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
             <select
@@ -441,7 +441,7 @@ export default function InventarioPage() {
             <input type="number" step="0.01" placeholder="Stock Mínimo" value={formItem.stock_minimo} onChange={(e) => setFormItem({ ...formItem, stock_minimo: e.target.value })} className="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-2 bg-white dark:bg-slate-950" />
           </div>
           <div className="flex gap-2">
-            <button type="submit" className="px-4 py-1.5 rounded-lg bg-blue-700 text-white text-xs font-semibold cursor-pointer">
+            <button type="submit" className="px-4 py-1.5 rounded-lg bg-[#059669] text-white text-xs font-semibold cursor-pointer">
               {editandoItemId ? 'Guardar Cambios' : 'Crear Ítem'}
             </button>
             <button type="button" onClick={() => setMostrarFormItem(false)} className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs cursor-pointer">
@@ -486,8 +486,8 @@ export default function InventarioPage() {
         </form>
       )}
 
-      <div className="bg-white rounded-xl border border-blue-100 overflow-hidden shadow-2xs dark:bg-slate-900 dark:border-slate-800">
-        <div className="bg-[#0F294A] text-white px-5 py-3 flex items-center justify-between">
+      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs dark:bg-slate-900 dark:border-slate-800">
+        <div className="bg-[#0F172A] text-white px-5 py-3 flex items-center justify-between">
           <h2 className="text-sm font-bold uppercase tracking-wide">
             Catálogo de Productos e Insumos ({filtradosYOrdenados.length})
           </h2>
@@ -497,12 +497,12 @@ export default function InventarioPage() {
             <thead>
               <tr className="border-b border-slate-200 text-xs text-slate-500 uppercase dark:border-slate-800 dark:text-slate-400">
                 <th scope="col" className="py-2.5 pr-4">SKU</th>
-                <th scope="col" onClick={() => toggleSort('nombre')} className="py-2.5 pr-4 cursor-pointer hover:text-blue-600">Nombre</th>
-                <th scope="col" onClick={() => toggleSort('stock_actual')} className="py-2.5 pr-4 text-right cursor-pointer hover:text-blue-600">Stock Actual</th>
-                <th scope="col" onClick={() => toggleSort('costo_promedio_ponderado')} className="py-2.5 pr-4 text-right cursor-pointer hover:text-blue-600">CPP</th>
-                <th scope="col" onClick={() => toggleSort('precio_venta')} className="py-2.5 pr-4 text-right cursor-pointer hover:text-blue-600">Precio Venta</th>
-                <th scope="col" onClick={() => toggleSort('margen')} className="py-2.5 pr-4 text-right cursor-pointer hover:text-blue-600">Margen Actual</th>
-                <th scope="col" onClick={() => toggleSort('dias_cobertura_estimados')} className="py-2.5 pr-4 text-right cursor-pointer hover:text-blue-600">Cobertura</th>
+                <th scope="col" onClick={() => toggleSort('nombre')} className="py-2.5 pr-4 cursor-pointer hover:text-[#0284C7]">Nombre</th>
+                <th scope="col" onClick={() => toggleSort('stock_actual')} className="py-2.5 pr-4 text-right cursor-pointer hover:text-[#0284C7]">Stock Actual</th>
+                <th scope="col" onClick={() => toggleSort('costo_promedio_ponderado')} className="py-2.5 pr-4 text-right cursor-pointer hover:text-[#0284C7]">CPP</th>
+                <th scope="col" onClick={() => toggleSort('precio_venta')} className="py-2.5 pr-4 text-right cursor-pointer hover:text-[#0284C7]">Precio Venta</th>
+                <th scope="col" onClick={() => toggleSort('margen')} className="py-2.5 pr-4 text-right cursor-pointer hover:text-[#0284C7]">Margen Actual</th>
+                <th scope="col" onClick={() => toggleSort('dias_cobertura_estimados')} className="py-2.5 pr-4 text-right cursor-pointer hover:text-[#0284C7]">Cobertura</th>
                 {puedeEscribir && <th scope="col" className="py-2.5 text-right">Acciones</th>}
               </tr>
             </thead>

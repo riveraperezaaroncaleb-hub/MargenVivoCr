@@ -113,6 +113,7 @@ app.use('/api/politicas-margen', require('./routes/politicaMargenCabysRoutes'));
 app.use('/api/health', require('./routes/health.routes'));
 app.use('/api/dashboard', require('./routes/dashboard.routes'));
 app.use('/api/publico', require('./routes/publico.routes'));
+app.use('/api/portal-cliente', require('./routes/portalCliente.routes'));
 
 app.get('/', (_req, res) => {
   res.status(200).json({ message: 'MargenVivo API segura funcionando correctamente' });

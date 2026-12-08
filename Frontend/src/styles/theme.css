@@ -1,12 +1,13 @@
 @layer base {
   :root {
+    --mv-pizarra: #0F172A;
     --mv-navy: #0F172A;
     --mv-emerald-dark: #059669;
     --mv-emerald: #10B981;
     --mv-sky: #0284C7;
     --mv-amber: #D97706;
     --mv-red: #DC2626;
-    --mv-bg: #F1F5F9;
+    --mv-bg: #F8FAFC;
     --mv-surface: #FFFFFF;
     --mv-surface-soft: #F8FAFC;
     --mv-border: #CBD5E1;

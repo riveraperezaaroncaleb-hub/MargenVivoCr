@@ -2,6 +2,17 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme {
+  --color-brand-pizarra: var(--mv-pizarra, #0F172A);
+  --color-brand-primary: var(--mv-emerald-dark, #059669);
+  --color-brand-pulse: var(--mv-pulso-vivo, #10B981);
+  --color-brand-accent: var(--mv-sky, #0284C7);
+  --color-brand-amber: var(--mv-amber, #D97706);
+  --color-brand-crimson: var(--mv-red, #DC2626);
+  --color-brand-canvas: var(--mv-lienzo, #F8FAFC);
+  --color-brand-graphite: var(--mv-grafito, #475569);
+}
+
 @layer base {
   :root {
     --mv-bg: #F8FAFC;
