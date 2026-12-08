@@ -40,6 +40,12 @@ export default function DashboardPage() {
   const [justificaciones, setJustificaciones] = useState({});
   const [ragConsulta, setRagConsulta] = useState('');
   const [ragRespuesta, setRagRespuesta] = useState('');
+  const [reporteContable, setReporteContable] = useState(null);
+  const [cargandoReporte, setCargandoReporte] = useState(false);
+  const [reporteEmpresas, setReporteEmpresas] = useState(null);
+  const [cargandoReporteEmpresas, setCargandoReporteEmpresas] = useState(false);
+  const [misOperaciones, setMisOperaciones] = useState(null);
+  const [cargandoOps, setCargandoOps] = useState(false);
   const [loading, setLoading] = useState(true);
   const [errorCarga, setErrorCarga] = useState('');
 
@@ -111,6 +117,61 @@ export default function DashboardPage() {
     }
   };
 
+  const generarReporteContable = async () => {
+    setCargandoReporte(true);
+    try {
+      const { data } = await axiosClient.get('/reportes/contabilidad-diaria');
+      setReporteContable(data);
+      toast.success('Reporte contable diario generado');
+    } catch {
+      toast.error('No se pudo generar el reporte contable');
+    } finally {
+      setCargandoReporte(false);
+    }
+  };
+
+  const generarReporteEmpresas = async () => {
+    setCargandoReporteEmpresas(true);
+    try {
+      const { data } = await axiosClient.get('/empresas/reportes/ultimo-dia');
+      setReporteEmpresas(data);
+      toast.success('Reporte de empresas generado');
+    } catch {
+      toast.error('No se pudo generar el reporte de empresas (requiere rol Admin/Auditor)');
+    } finally {
+      setCargandoReporteEmpresas(false);
+    }
+  };
+
+  useEffect(() => {
+    let activo = true;
+    const cargarOps = async () => {
+      setCargandoOps(true);
+      try {
+        const { data } = await axiosClient.get('/reportes/mis-operaciones');
+        if (activo) setMisOperaciones(data);
+      } catch {
+        if (activo) toast.error('No se pudieron cargar tus operaciones contables');
+      } finally {
+        if (activo) setCargandoOps(false);
+      }
+    };
+    cargarOps();
+    return () => { activo = false; };
+  }, []);
+
+  const cargarMisOperaciones = async () => {
+    setCargandoOps(true);
+    try {
+      const { data } = await axiosClient.get('/reportes/mis-operaciones');
+      setMisOperaciones(data);
+    } catch {
+      toast.error('No se pudieron cargar tus operaciones contables');
+    } finally {
+      setCargandoOps(false);
+    }
+  };
+
   const totalVentas = ventas.reduce((acc, v) => acc + Number(v.total_venta ?? v.total ?? 0), 0);
   const margenPromedio =
     ventas.length > 0
@@ -153,6 +214,131 @@ export default function DashboardPage() {
             ))}
           </div>
         )}
+      </div>
+
+      {/* Mis operaciones contables */}
+      <div className="bg-white rounded-xl border border-blue-100 overflow-hidden shadow-2xs dark:bg-slate-900 dark:border-slate-800">
+        <div className="bg-[#0F294A] text-white px-5 py-3 flex items-center justify-between gap-3">
+          <h2 className="text-sm font-bold uppercase tracking-wide">Mis operaciones contables</h2>
+          <button
+            type="button"
+            onClick={cargarMisOperaciones}
+            disabled={cargandoOps}
+            className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-60 text-white text-xs font-semibold cursor-pointer"
+          >
+            {cargandoOps ? 'Actualizando...' : 'Actualizar'}
+          </button>
+        </div>
+        <div className="p-5 space-y-4 dark:bg-slate-950">
+          {misOperaciones?.resumen && (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+              <div className="rounded-lg border border-blue-100 p-2 dark:border-slate-800"><p className="text-slate-500">Total</p><p className="font-bold text-slate-900 dark:text-slate-100">{misOperaciones.resumen.total_operaciones}</p></div>
+              <div className="rounded-lg border border-blue-100 p-2 dark:border-slate-800"><p className="text-slate-500">Ventas</p><p className="font-bold text-emerald-700 dark:text-emerald-300">{misOperaciones.resumen.ventas.cantidad} / {formatCurrency(misOperaciones.resumen.ventas.total, 'CRC')}</p></div>
+              <div className="rounded-lg border border-blue-100 p-2 dark:border-slate-800"><p className="text-slate-500">Compras</p><p className="font-bold text-blue-700 dark:text-blue-300">{misOperaciones.resumen.compras.cantidad} / {formatCurrency(misOperaciones.resumen.compras.total, 'CRC')}</p></div>
+              <div className="rounded-lg border border-blue-100 p-2 dark:border-slate-800"><p className="text-slate-500">Gastos</p><p className="font-bold text-rose-700 dark:text-rose-300">{misOperaciones.resumen.gastos.cantidad} / {formatCurrency(misOperaciones.resumen.gastos.total, 'CRC')}</p></div>
+            </div>
+          )}
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs text-left dark:text-slate-300">
+              <thead>
+                <tr className="border-b border-blue-100 text-[11px] text-blue-900/70 uppercase dark:border-slate-800 dark:text-slate-400">
+                  <th className="py-2 pr-3">Tipo</th>
+                  <th className="py-2 pr-3">Fecha</th>
+                  <th className="py-2 pr-3">Descripción</th>
+                  <th className="py-2 pr-3">Contraparte</th>
+                  <th className="py-2 pr-3 text-right">Monto</th>
+                  <th className="py-2 text-right">Estado</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {(misOperaciones?.operaciones || []).length === 0 ? (
+                  <tr><td colSpan="6" className="py-4 text-slate-500">No has realizado operaciones contables todavía.</td></tr>
+                ) : (
+                  (misOperaciones.operaciones || []).map((op) => (
+                    <tr key={op.tipo + '-' + op.id} className="hover:bg-blue-50/30 dark:hover:bg-slate-800">
+                      <td className="py-2 pr-3 font-semibold">
+                        <span className={'px-2 py-0.5 rounded-full ' + (op.tipo === 'VENTA' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200' : op.tipo === 'COMPRA' ? 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-200' : 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-200')}>{op.tipo}</span>
+                      </td>
+                      <td className="py-2 pr-3 tabular-nums text-slate-600 dark:text-slate-400">{op.fecha ? String(op.fecha).slice(0, 10) : '-'}</td>
+                      <td className="py-2 pr-3 text-slate-800 dark:text-slate-200">{op.descripcion}</td>
+                      <td className="py-2 pr-3 text-slate-600 dark:text-slate-400">{op.contraparte}</td>
+                      <td className="py-2 pr-3 text-right tabular-nums font-medium">{formatCurrency(op.monto, op.moneda)}</td>
+                      <td className="py-2 text-right text-slate-600 dark:text-slate-400">{op.estado}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      {/* Reportes automáticos (IA) */}
+      <div className="bg-white rounded-xl border border-blue-100 overflow-hidden shadow-2xs dark:bg-slate-900 dark:border-slate-800">
+        <div className="bg-[#0F294A] text-white px-5 py-3 flex items-center gap-2">
+          <FileCheck2 className="w-4 h-4 text-blue-300" />
+          <h2 className="text-sm font-bold uppercase tracking-wide">Reportes automáticos</h2>
+        </div>
+        <div className="p-5 space-y-6 dark:bg-slate-950">
+
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Reporte contable del día (IA)</h3>
+                <p className="text-xs text-slate-600 dark:text-slate-300">Resumen automático de lo registrado hoy (ventas, compras, gastos e inventario), adaptado a tu rol.</p>
+              </div>
+              <button type="button" onClick={generarReporteContable} disabled={cargandoReporte} className="shrink-0 px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 disabled:opacity-60 text-white text-xs font-semibold cursor-pointer">
+                {cargandoReporte ? 'Generando...' : 'Generar reporte'}
+              </button>
+            </div>
+            {reporteContable && (
+              <div className="space-y-3">
+                <div className="flex flex-wrap gap-3 text-xs text-slate-500 dark:text-slate-400">
+                  <span>Fecha: <span className="font-semibold text-slate-700 dark:text-slate-200">{reporteContable.fecha}</span></span>
+                  <span>IA: <span className="font-semibold text-slate-700 dark:text-slate-200">{reporteContable.estado_ia}</span></span>
+                  {reporteContable.proveedor_modelo && <span>Modelo: <span className="font-semibold text-slate-700 dark:text-slate-200">{reporteContable.proveedor_modelo}</span></span>}
+                </div>
+                {reporteContable.resumen && reporteContable.resumen.total_ventas !== undefined && (
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                    <div className="rounded-lg border border-blue-100 p-2 dark:border-slate-800"><p className="text-slate-500">Ventas</p><p className="font-bold text-slate-900 dark:text-slate-100">{reporteContable.resumen.cantidad_ventas} / {formatCurrency(reporteContable.resumen.total_ventas, 'CRC')}</p></div>
+                    <div className="rounded-lg border border-blue-100 p-2 dark:border-slate-800"><p className="text-slate-500">Compras</p><p className="font-bold text-slate-900 dark:text-slate-100">{reporteContable.resumen.cantidad_compras} / {formatCurrency(reporteContable.resumen.total_compras, 'CRC')}</p></div>
+                    <div className="rounded-lg border border-blue-100 p-2 dark:border-slate-800"><p className="text-slate-500">Gastos</p><p className="font-bold text-slate-900 dark:text-slate-100">{reporteContable.resumen.cantidad_gastos} / {formatCurrency(reporteContable.resumen.total_gastos, 'CRC')}</p></div>
+                    <div className="rounded-lg border border-blue-100 p-2 dark:border-slate-800"><p className="text-slate-500">Resultado bruto</p><p className="font-bold text-slate-900 dark:text-slate-100">{formatCurrency(reporteContable.resumen.utilidad_bruta_estimada, 'CRC')}</p></div>
+                  </div>
+                )}
+                {reporteContable.seccion && (
+                  <pre className="whitespace-pre-wrap rounded-lg bg-blue-50 border border-blue-100 p-3.5 text-xs text-slate-800 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100 font-sans">{reporteContable.seccion}</pre>
+                )}
+              </div>
+            )}
+          </div>
+
+          <hr className="border-slate-200 dark:border-slate-800" />
+
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Reporte de empresas nuevas (IA)</h3>
+                <p className="text-xs text-slate-600 dark:text-slate-300">Empresas registradas en el último día con resumen por rol. (Disponible para Admin/Auditor)</p>
+              </div>
+              <button type="button" onClick={generarReporteEmpresas} disabled={cargandoReporteEmpresas} className="shrink-0 px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 disabled:opacity-60 text-white text-xs font-semibold cursor-pointer">
+                {cargandoReporteEmpresas ? 'Generando...' : 'Generar reporte'}
+              </button>
+            </div>
+            {reporteEmpresas && (
+              <div className="space-y-3">
+                <div className="flex flex-wrap gap-3 text-xs text-slate-500 dark:text-slate-400">
+                  <span>Empresas nuevas: <span className="font-semibold text-slate-700 dark:text-slate-200">{reporteEmpresas.total_empresas}</span></span>
+                  <span>IA: <span className="font-semibold text-slate-700 dark:text-slate-200">{reporteEmpresas.estado_ia}</span></span>
+                  {reporteEmpresas.proveedor_modelo && <span>Modelo: <span className="font-semibold text-slate-700 dark:text-slate-200">{reporteEmpresas.proveedor_modelo}</span></span>}
+                </div>
+                {reporteEmpresas.contenido && (
+                  <pre className="whitespace-pre-wrap rounded-lg bg-blue-50 border border-blue-100 p-3.5 text-xs text-slate-800 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100 font-sans">{reporteEmpresas.contenido}</pre>
+                )}
+              </div>
+            )}
+          </div>
+
+        </div>
       </div>
 
       {/* PANEL CLIENTE (MK-06) */}

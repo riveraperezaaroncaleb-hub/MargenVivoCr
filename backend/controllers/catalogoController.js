@@ -9,6 +9,7 @@ const {
   AlertaAnomalia,
 } = require('../models');
 const { handleSequelizeError } = require('../utils/handleError');
+const { reevaluarMargenItem } = require('../services/financeEngineService');
 
 const CAMPOS_ORDEN_ITEM = {
   nombre: 'nombre',
@@ -92,6 +93,13 @@ exports.crearItem = async (req, res) => {
     if (!id_categoria || !sku || !codigo_cabys || !nombre) {
       return res.status(400).json({ error: 'id_categoria, sku, codigo_cabys y nombre son obligatorios' });
     }
+    const skuLimpio = String(sku).trim();
+    const cabysLimpio = String(codigo_cabys).trim();
+    if (!/^d{13}$/.test(cabysLimpio)) {
+      return res.status(400).json({ error: 'codigo_cabys debe tener 13 dígitos' });
+    }
+    const existente = await ItemCatalogo.findOne({ where: { id_empresa: req.user.id_empresa, sku: skuLimpio } });
+    if (existente) return res.status(409).json({ error: 'Ya existe un ítem con ese SKU en la empresa' });
     const categoria = await CategoriaOperativa.findOne({
       where: { id_categoria, id_empresa: req.user.id_empresa },
     });
@@ -100,9 +108,9 @@ exports.crearItem = async (req, res) => {
     const item = await ItemCatalogo.create({
       id_empresa: req.user.id_empresa,
       id_categoria,
-      sku,
-      codigo_cabys,
-      nombre,
+      sku: skuLimpio,
+      codigo_cabys: cabysLimpio,
+      nombre: String(nombre).trim(),
       tipo_item: tipo_item || 'PRODUCTO',
       unidad_medida: unidad_medida || 'Unid',
       precio_venta_actual: precio_venta_actual || 0,
@@ -209,10 +217,20 @@ exports.actualizarItem = async (req, res) => {
       if (!cat) return res.status(404).json({ error: 'Categoría no encontrada' });
     }
 
+    const skuNuevo = sku !== undefined ? String(sku).trim() : item.sku;
+    const cabysNuevo = codigo_cabys !== undefined ? String(codigo_cabys).trim() : item.codigo_cabys;
+    if (codigo_cabys !== undefined && !/^d{13}$/.test(cabysNuevo)) {
+      return res.status(400).json({ error: 'codigo_cabys debe tener 13 dígitos' });
+    }
+    if (sku !== undefined && skuNuevo !== item.sku) {
+      const dup = await ItemCatalogo.findOne({ where: { id_empresa: req.user.id_empresa, sku: skuNuevo } });
+      if (dup && dup.id_item !== item.id_item) return res.status(409).json({ error: 'Ya existe un ítem con ese SKU en la empresa' });
+    }
+    const precioAntes = Number(item.precio_venta_actual);
     await item.update({
       id_categoria: id_categoria !== undefined ? id_categoria : item.id_categoria,
-      sku: sku !== undefined ? String(sku).trim() : item.sku,
-      codigo_cabys: codigo_cabys !== undefined ? String(codigo_cabys).trim() : item.codigo_cabys,
+      sku: skuNuevo,
+      codigo_cabys: cabysNuevo,
       nombre: nombre !== undefined ? String(nombre).trim() : item.nombre,
       tipo_item: tipo_item !== undefined ? tipo_item : item.tipo_item,
       unidad_medida: unidad_medida !== undefined ? unidad_medida : item.unidad_medida,
@@ -221,6 +239,9 @@ exports.actualizarItem = async (req, res) => {
       stock_minimo: stock_minimo !== undefined ? Number(stock_minimo) : item.stock_minimo,
       activo: activo !== undefined ? Boolean(activo) : item.activo,
     });
+    if (precio_venta_actual !== undefined && Number(precio_venta_actual) !== precioAntes) {
+      await reevaluarMargenItem({ id_empresa: req.user.id_empresa, id_item: item.id_item }).catch(() => null);
+    }
     return res.status(200).json(item);
   } catch (err) {
     return handleSequelizeError(res, err);

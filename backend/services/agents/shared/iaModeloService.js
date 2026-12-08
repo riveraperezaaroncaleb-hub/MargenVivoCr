@@ -34,7 +34,7 @@ function obtenerConfiguracionModelo() {
   };
 }
 
-async function consultarModelo({ sistema, usuario }) {
+async function consultarModelo({ sistema, usuario, historial = [] }) {
   const config = obtenerConfiguracionModelo();
   if (!config.apiKey) {
     const err = new Error(`Falta API key configurada para el proveedor IA (${config.etiqueta}).`);
@@ -44,10 +44,18 @@ async function consultarModelo({ sistema, usuario }) {
     throw err;
   }
 
+  const mensajesHistorial = Array.isArray(historial)
+    ? historial
+        .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
+        .slice(-6)
+        .map((m) => ({ role: m.role, content: m.content }))
+    : [];
+
   const cuerpo = {
     model: config.modelo,
     messages: [
       { role: 'system', content: sistema },
+      ...mensajesHistorial,
       { role: 'user', content: usuario },
     ],
     temperature: 0.2,

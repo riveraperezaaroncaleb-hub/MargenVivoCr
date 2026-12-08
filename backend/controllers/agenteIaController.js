@@ -19,6 +19,27 @@ exports.bitacora = async (req, res) => {
   }
 };
 
+exports.ejecutarProcesosAutomaticos = async (req, res) => {
+  const roles = (req.user.roles || [])
+    .map((rol) => (typeof rol === 'string' ? rol : rol && rol.nombre_rol))
+    .filter(Boolean);
+
+  if (roles.length === 0 && req.user.rol) {
+    roles.push(req.user.rol);
+  }
+
+  try {
+    const resultado = await agenteIaService.ejecutarProcesosAutomaticos({
+      id_empresa: req.user.id_empresa,
+      id_usuario: req.user.id_usuario,
+      roles,
+    });
+    return res.status(200).json(resultado);
+  } catch (err) {
+    return handleSequelizeError(res, err);
+  }
+};
+
 exports.ejecutar = async (req, res) => {
   const numero = Number(req.params.numero);
   if (!Number.isInteger(numero)) {
@@ -51,6 +72,27 @@ exports.ejecutar = async (req, res) => {
     if (err.code === 'ROL_NO_AUTORIZADO') {
       return res.status(403).json({ error: 'Rol no autorizado para ejecutar este agente' });
     }
+    return handleSequelizeError(res, err);
+  }
+};
+
+exports.ejecutarProcesosAutomaticos = async (req, res) => {
+  const roles = (req.user.roles || [])
+    .map((rol) => (typeof rol === 'string' ? rol : rol && rol.nombre_rol))
+    .filter(Boolean);
+
+  if (roles.length === 0 && req.user.rol) {
+    roles.push(req.user.rol);
+  }
+
+  try {
+    const resultado = await agenteIaService.ejecutarProcesosAutomaticos({
+      id_empresa: req.user.id_empresa,
+      id_usuario: req.user.id_usuario,
+      roles,
+    });
+    return res.status(200).json(resultado);
+  } catch (err) {
     return handleSequelizeError(res, err);
   }
 };

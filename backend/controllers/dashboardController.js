@@ -10,6 +10,7 @@ const {
   BitacoraAuditoriaAcceso,
 } = require('../models');
 const { handleSequelizeError } = require('../utils/handleError');
+const { sumarEnCrc } = require('../utils/moneyUtils');
 
 const ROLES_INTERNOS = ['Administrador', 'Colaborador', 'Auditor'];
 const ROLES_BITACORA = ['Administrador', 'Auditor'];
@@ -38,29 +39,33 @@ exports.resumen = async (req, res) => {
     const idEmpresa = req.user.id_empresa;
     const desde = new Date(Date.now() - VENTANA_BITACORA_MS);
 
+    const whereVentaActiva = { id_empresa: idEmpresa, [Op.or]: [{ estado: 'ACTIVA' }, { estado: null }] };
+    const whereCompraActiva = { id_empresa: idEmpresa, [Op.or]: [{ estado: 'ACTIVA' }, { estado: null }] };
+    const whereGastoActivo = { id_empresa: idEmpresa, [Op.or]: [{ estado: 'ACTIVO' }, { estado: null }] };
+
     const [
-      totalVentas,
+      ventasRows,
       cantidadVentas,
       promedioMargen,
-      totalCompras,
+      comprasRows,
       cantidadCompras,
-      totalGastos,
+      gastosRows,
       cantidadGastos,
       itemsActivos,
       itemsBajoCobertura,
       alertasAbiertas,
     ] = await Promise.all([
-      Venta.sum('total_venta', { where: { id_empresa: idEmpresa } }),
-      Venta.count({ where: { id_empresa: idEmpresa } }),
+      Venta.findAll({ where: whereVentaActiva, attributes: ['total_venta', 'moneda', 'tipo_cambio_aplicado'], raw: true }),
+      Venta.count({ where: whereVentaActiva }),
       Venta.findOne({
         attributes: [[fn('AVG', col('porcentaje_margen')), 'promedio']],
-        where: { id_empresa: idEmpresa },
+        where: whereVentaActiva,
         raw: true,
       }),
-      CompraProveedor.sum('total_compra', { where: { id_empresa: idEmpresa } }),
-      CompraProveedor.count({ where: { id_empresa: idEmpresa } }),
-      GastoOperativo.sum('monto', { where: { id_empresa: idEmpresa } }),
-      GastoOperativo.count({ where: { id_empresa: idEmpresa } }),
+      CompraProveedor.findAll({ where: whereCompraActiva, attributes: ['total_compra', 'moneda', 'tipo_cambio_aplicado'], raw: true }),
+      CompraProveedor.count({ where: whereCompraActiva }),
+      GastoOperativo.findAll({ where: whereGastoActivo, attributes: ['monto', 'moneda'], raw: true }),
+      GastoOperativo.count({ where: whereGastoActivo }),
       ItemCatalogo.count({ where: { id_empresa: idEmpresa, activo: true } }),
       ItemCatalogo.count({
         where: {
@@ -72,14 +77,20 @@ exports.resumen = async (req, res) => {
       AlertaAnomalia.count({ where: { id_empresa: idEmpresa, estado: 'ABIERTA' } }),
     ]);
 
+    const ventasCrc = sumarEnCrc(ventasRows, 'total_venta');
+    const comprasCrc = sumarEnCrc(comprasRows, 'total_compra');
+    const gastosCrc = sumarEnCrc(gastosRows, 'monto');
+
     const datos_financieros = {
       ventas: {
         cantidad: cantidadVentas,
-        total: Number(totalVentas || 0),
+        total: Number(ventasCrc.total_crc || 0),
+        total_crc: Number(ventasCrc.total_crc || 0),
+        pendiente_usd_sin_tc: ventasCrc.pendiente_usd_sin_tc,
         margen_promedio_pct: Number(promedioMargen?.promedio || 0),
       },
-      compras: { cantidad: cantidadCompras, total: Number(totalCompras || 0) },
-      gastos: { cantidad: cantidadGastos, total: Number(totalGastos || 0) },
+      compras: { cantidad: cantidadCompras, total: Number(comprasCrc.total_crc || 0), total_crc: Number(comprasCrc.total_crc || 0), pendiente_usd_sin_tc: comprasCrc.pendiente_usd_sin_tc },
+      gastos: { cantidad: cantidadGastos, total: Number(gastosCrc.total_crc || 0), total_crc: Number(gastosCrc.total_crc || 0), pendiente_usd_sin_tc: gastosCrc.pendiente_usd_sin_tc },
       inventario: {
         items_activos: itemsActivos,
         items_bajo_cobertura: itemsBajoCobertura,
@@ -91,7 +102,7 @@ exports.resumen = async (req, res) => {
     const respuesta = {
       rol,
       alcance: 'EMPRESA',
-      nota_moneda: 'Los totales suman los montos en la moneda original de cada registro.',
+      nota_moneda: 'Totales normalizados a CRC. Montos USD se convierten con tipo_cambio_aplicado; si falta TC se reportan en pendiente_usd_sin_tc.',
       datos_financieros,
     };
 

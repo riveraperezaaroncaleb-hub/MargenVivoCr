@@ -30,6 +30,7 @@ module.exports = (sequelize, DataTypes) => {
       telefono: campoCifrado('telefono', { type: DataTypes.STRING(512), allowNull: true }),
       validado_hacienda: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
       ultima_consulta_atv: { type: DataTypes.DATE, allowNull: true },
+      estado: { type: DataTypes.ENUM('ACTIVO', 'INACTIVO'), allowNull: false, defaultValue: 'ACTIVO' },
     },
     {
       sequelize,

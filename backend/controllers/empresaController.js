@@ -3,6 +3,7 @@
 const { Empresa } = require('../models');
 const { handleSequelizeError } = require('../utils/handleError');
 const { logAccess } = require('../utils/auditLogger');
+const { reevaluarMargenesEmpresa } = require('../services/financeEngineService');
 
 function esAdmin(req) {
   return Boolean(req.user && req.user.roles && req.user.roles.includes('Administrador'));
@@ -100,7 +101,11 @@ exports.update = async (req, res) => {
     if (payload.umbral_alerta_margen !== undefined) payload.umbral_alerta_margen = Number(payload.umbral_alerta_margen);
     if (payload.dias_cobertura_minima !== undefined) payload.dias_cobertura_minima = Number(payload.dias_cobertura_minima);
 
+    const umbralAntes = Number(empresa.umbral_alerta_margen);
     await empresa.update(payload);
+    if (payload.umbral_alerta_margen !== undefined && Number(payload.umbral_alerta_margen) !== umbralAntes) {
+      await reevaluarMargenesEmpresa({ id_empresa: empresa.id_empresa }).catch(() => null);
+    }
 
     await logAccess({
       id_empresa: empresa.id_empresa,

@@ -3,11 +3,13 @@
 const { Tercero, CompraProveedor, Venta, GastoOperativo } = require('../models');
 const { consultarContribuyente } = require('../services/haciendaService');
 const { handleSequelizeError } = require('../utils/handleError');
+const { indiceCiego } = require('../utils/fieldCrypto');
 
 exports.listar = async (req, res) => {
   try {
     const where = { id_empresa: req.user.id_empresa };
     if (req.query.tipo_tercero) where.tipo_tercero = req.query.tipo_tercero;
+    if (req.query.estado) where.estado = req.query.estado;
     const terceros = await Tercero.findAll({ where, order: [['id_tercero', 'ASC']] });
     return res.status(200).json(terceros);
   } catch (err) {
@@ -17,20 +19,24 @@ exports.listar = async (req, res) => {
 
 exports.crear = async (req, res) => {
   try {
-    const { tipo_tercero, identificacion, nombre_legal, correo, telefono, consultar_hacienda = true } = req.body;
+    const { tipo_tercero, identificacion, nombre_legal, correo, telefono, consultar_hacienda = true, estado } = req.body;
     if (!tipo_tercero || !identificacion || !nombre_legal) {
       return res.status(400).json({ error: 'tipo_tercero, identificacion y nombre_legal son obligatorios' });
     }
+    const ident = String(identificacion).trim();
+    const hash = indiceCiego(ident, 'identificacion');
+    const dup = await Tercero.findOne({ where: { id_empresa: req.user.id_empresa, identificacion_hash: hash } });
+    if (dup) return res.status(409).json({ error: 'Ya existe un tercero con esa identificación en la empresa' });
 
     let infoHacienda = { validado_hacienda: false };
     if (consultar_hacienda) {
-      infoHacienda = await consultarContribuyente(identificacion);
+      infoHacienda = await consultarContribuyente(ident);
     }
 
     const nuevo = await Tercero.create({
       id_empresa: req.user.id_empresa,
       tipo_tercero,
-      identificacion,
+      identificacion: ident,
       nombre_legal: infoHacienda.nombre_legal || nombre_legal,
       actividad_hacienda: infoHacienda.actividad_hacienda || null,
       estado_tributario: infoHacienda.estado_tributario || null,
@@ -38,6 +44,7 @@ exports.crear = async (req, res) => {
       telefono: telefono || null,
       validado_hacienda: Boolean(infoHacienda.validado_hacienda),
       ultima_consulta_atv: infoHacienda.ultima_consulta_atv || null,
+      estado: estado || 'ACTIVO',
     });
 
     return res.status(201).json(nuevo);
@@ -53,7 +60,7 @@ exports.actualizar = async (req, res) => {
     });
     if (!tercero) return res.status(404).json({ error: 'Contacto no encontrado' });
 
-    const { nombre_legal, actividad_hacienda, estado_tributario, correo, telefono, validado_hacienda } = req.body;
+    const { nombre_legal, actividad_hacienda, estado_tributario, correo, telefono, validado_hacienda, estado } = req.body;
     await tercero.update({
       nombre_legal: nombre_legal !== undefined ? String(nombre_legal).trim() : tercero.nombre_legal,
       actividad_hacienda: actividad_hacienda !== undefined ? actividad_hacienda : tercero.actividad_hacienda,
@@ -61,6 +68,7 @@ exports.actualizar = async (req, res) => {
       correo: correo !== undefined ? correo || null : tercero.correo,
       telefono: telefono !== undefined ? telefono || null : tercero.telefono,
       validado_hacienda: validado_hacienda !== undefined ? Boolean(validado_hacienda) : tercero.validado_hacienda,
+      estado: estado !== undefined ? estado : tercero.estado,
     });
     return res.status(200).json(tercero);
   } catch (err) {

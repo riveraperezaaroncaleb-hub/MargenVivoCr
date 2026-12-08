@@ -28,6 +28,9 @@ module.exports = (sequelize, DataTypes) => {
       total_compra: { type: DataTypes.DECIMAL(14, 2), allowNull: false },
       origen_registro: { type: DataTypes.ENUM('XML', 'IA', 'MANUAL'), allowNull: false, defaultValue: 'MANUAL' },
       url_respaldo_archivo: { type: DataTypes.STRING(255), allowNull: true },
+      estado: { type: DataTypes.ENUM('ACTIVA', 'ANULADA'), allowNull: false, defaultValue: 'ACTIVA' },
+      anulada_en: { type: DataTypes.DATE, allowNull: true },
+      motivo_anulacion: { type: DataTypes.STRING(255), allowNull: true },
     },
     {
       sequelize,
