@@ -11,6 +11,7 @@ import {
   ScrollText,
   Bot,
   ScanFace,
+  Store,
   LogOut,
   X,
 } from 'lucide-react';
@@ -18,17 +19,18 @@ import { useAuth } from '../../context/useAuth';
 import MargenVivoLogo from '../shared/MargenVivoLogo';
 
 const LINKS = [
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['Administrador', 'Colaborador', 'Auditor', 'Cliente'] },
+  { to: '/cliente', label: 'Portal del Cliente', icon: Store, roles: ['Cliente'] },
+  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['Administrador', 'Colaborador', 'Auditor'] },
   { to: '/inventario', label: 'Inventario CPP', icon: Package, roles: ['Administrador', 'Colaborador', 'Auditor'] },
   { to: '/compras', label: 'Compras', icon: ShoppingCart, roles: ['Administrador', 'Colaborador', 'Auditor'] },
   { to: '/ventas', label: 'Ventas', icon: TrendingUp, roles: ['Administrador', 'Colaborador', 'Auditor'] },
   { to: '/gastos', label: 'Gastos', icon: Receipt, roles: ['Administrador', 'Colaborador', 'Auditor'] },
   { to: '/contactos', label: 'Contactos', icon: Users, roles: ['Administrador', 'Colaborador', 'Auditor'] },
-  { to: '/agentes-ia', label: 'Agentes IA', icon: Bot, roles: ['Administrador', 'Colaborador', 'Auditor', 'Cliente'] },
+  { to: '/agentes-ia', label: 'Agentes IA', icon: Bot, roles: ['Administrador', 'Colaborador', 'Auditor'] },
   { to: '/reconocimiento-facial', label: 'Reconocimiento Facial', icon: ScanFace, roles: ['Administrador', 'Colaborador'] },
   { to: '/usuarios', label: 'Usuarios', icon: UserPlus, roles: ['Administrador'] },
   { to: '/bitacora', label: 'Bitácora', icon: ScrollText, roles: ['Administrador', 'Auditor'] },
-  { to: '/perfil', label: 'Perfil y datos', icon: User, roles: ['Administrador', 'Colaborador', 'Auditor', 'Cliente'] },
+  { to: '/perfil', label: 'Perfil y datos', icon: User, roles: ['Administrador', 'Colaborador', 'Auditor'] },
 ];
 
 export default function Sidebar({ open = false, onClose = () => {} }) {

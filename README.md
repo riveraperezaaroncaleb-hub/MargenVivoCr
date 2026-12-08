@@ -284,20 +284,25 @@ Ejecutar desde `Frontend/`:
 
 ## Pruebas y calidad
 
-Backend:
+Medición verificada el **2026-12-07** sobre la rama `feature/cobertura`:
 
+| Proyecto | Runner | Suites / Archivos | Pasadas | Fallidas | Omitidas | Líneas | Ramas | Funciones | Sentencias |
+|----------|--------|-------------------|---------|----------|----------|--------|-------|-----------|------------|
+| `backend/` | Jest (`npm run test:coverage`) | 33 suites | 246 | 0 | 0 | 53.66% | 38.55% | 57.5% | 52.71% |
+| `Frontend/` | Vitest + v8 (`npm run test:coverage`) | 4 archivos | 12 | 0 | 0 | 10.33% | 50.9% | 39.04% | 10.33% |
+
+### Comandos
+
+Backend (`cd backend`):
 ```bash
-cd backend
 npm test
-node -e "require('./app'); console.log('APP_LOAD_OK')"
+npm run test:coverage
 ```
 
-Las **23 suites / 187 pruebas** actuales cubren RBAC, aislamiento multiempresa (IDOR), motor financiero (CPP, compras, ventas y gastos), cifrado PII e índices ciegos, CSRF, validación de errores, simulador de impacto, agentes IA, webhooks n8n y workflows. No requieren una base de datos activa.
-
-Frontend:
-
+Frontend (`cd Frontend`):
 ```bash
-cd Frontend
+npm test
+npm run test:coverage
 npm run lint
 npm run build
 ```

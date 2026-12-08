@@ -27,18 +27,19 @@ export function RoleRoute({ roles, children }) {
     return <LoadingScreen />;
   }
   if (!user || !roles.includes(user.rol)) {
-    return <Navigate to="/dashboard" replace />;
+    const destino = user?.rol === 'Cliente' ? '/cliente' : '/dashboard';
+    return <Navigate to={destino} replace />;
   }
   return children;
 }
 
 export function PublicOnlyRoute({ children }) {
-  const { isAuthenticated, loading } = useAuth();
+  const { user, isAuthenticated, loading } = useAuth();
   if (loading) {
     return <LoadingScreen />;
   }
   if (isAuthenticated) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to={user?.rol === 'Cliente' ? '/cliente' : '/dashboard'} replace />;
   }
   return children;
 }

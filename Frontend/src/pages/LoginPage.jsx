@@ -20,9 +20,9 @@ export default function LoginPage() {
     e.preventDefault();
     setSubmitting(true);
     try {
-      await login({ email, password });
+      const usuario = await login({ email, password });
       toast.success('Bienvenido a MargenVivo');
-      navigate('/dashboard');
+      navigate(usuario?.rol === 'Cliente' ? '/cliente' : '/dashboard');
     } catch (err) {
       if (!err.response || err.response.status >= 500) {
         toast.error('Backend no disponible (verifica conexión a MySQL y puerto 3000)');
@@ -166,7 +166,7 @@ export default function LoginPage() {
       <FacialLoginModal
         open={facialOpen}
         onClose={() => setFacialOpen(false)}
-        onAuthenticated={() => navigate('/dashboard')}
+        onAuthenticated={(usuario) => navigate(usuario?.rol === 'Cliente' ? '/cliente' : '/dashboard')}
       />
     </main>
   );
