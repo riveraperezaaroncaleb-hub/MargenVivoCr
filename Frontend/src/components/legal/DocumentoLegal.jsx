@@ -19,7 +19,7 @@ export default function DocumentoLegal({ titulo, actualizado, introduccion, secc
           <ol className="grid list-decimal gap-1 pl-5 text-sm sm:grid-cols-2">
             {secciones.map((seccion) => (
               <li key={seccion.id}>
-                <a href={`#${seccion.id}`} className="text-blue-700 underline-offset-2 hover:underline dark:text-blue-300">
+                <a href={`#${seccion.id}`} className="text-[#0284C7] underline-offset-2 hover:underline dark:text-[#38BDF8]">
                   {seccion.titulo}
                 </a>
               </li>
@@ -47,10 +47,10 @@ export default function DocumentoLegal({ titulo, actualizado, introduccion, secc
 
         <footer className="flex flex-wrap items-center gap-3 border-t border-slate-200 pt-4 dark:border-slate-700">
           <Link to="/" className="btn btn-secondary">Volver al inicio</Link>
-          <Link to="/terminos" className="text-sm text-blue-700 underline-offset-2 hover:underline dark:text-blue-300">
+          <Link to="/terminos" className="text-sm text-[#0284C7] underline-offset-2 hover:underline dark:text-[#38BDF8]">
             Términos y Condiciones
           </Link>
-          <Link to="/privacidad" className="text-sm text-blue-700 underline-offset-2 hover:underline dark:text-blue-300">
+          <Link to="/privacidad" className="text-sm text-[#0284C7] underline-offset-2 hover:underline dark:text-[#38BDF8]">
             Política de Privacidad
           </Link>
         </footer>

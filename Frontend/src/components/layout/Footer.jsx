@@ -48,8 +48,8 @@ export default function Footer() {
 
         {/* Legal y Gobernanza */}
         <div>
-          <h3 className="text-xs font-bold uppercase tracking-wider text-blue-300 mb-3">Legal y Gobernanza</h3>
-          <ul className="space-y-2 text-xs text-blue-100/80">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-[#38BDF8] mb-3">Legal y Gobernanza</h3>
+          <ul className="space-y-2 text-xs text-slate-300">
             <li>
               <Link to="/privacidad" className="hover:text-white transition-colors">
                 Política de Privacidad (Ley 8968)
@@ -70,8 +70,8 @@ export default function Footer() {
 
         {/* Contacto Corporativo */}
         <div>
-          <h3 className="text-xs font-bold uppercase tracking-wider text-blue-300 mb-3">Contacto Corporativo</h3>
-          <ul className="space-y-2 text-xs text-blue-100/80">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-[#38BDF8] mb-3">Contacto Corporativo</h3>
+          <ul className="space-y-2 text-xs text-slate-300">
             <li className="flex items-start gap-2">
               <Building2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
               <span>MargenVivo Soluciones Financieras S.A. · Céd. 3-101-854321</span>
@@ -92,8 +92,8 @@ export default function Footer() {
         </div>
       </div>
 
-      <div className="border-t border-blue-900/60 bg-[#050E1C]">
-        <div className="mx-auto max-w-7xl px-5 py-4 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-blue-200/60">
+      <div className="border-t border-slate-800 bg-[#090E1A]">
+        <div className="mx-auto max-w-7xl px-5 py-4 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-300">
           <p>© {new Date().getFullYear()} MargenVivo Soluciones Financieras S.A. Todos los derechos reservados.</p>
           <p>Integrado con BCCR y Ministerio de Hacienda de Costa Rica</p>
         </div>

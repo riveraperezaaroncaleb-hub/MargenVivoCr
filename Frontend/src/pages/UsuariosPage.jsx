@@ -42,7 +42,7 @@ export default function UsuariosPage() {
 
   if (user?.rol !== 'Administrador') {
     return (
-      <div className="bg-white rounded-xl border border-blue-100 p-6 text-sm text-slate-600">
+      <div className="bg-white rounded-xl border border-slate-200 p-6 text-sm text-slate-600">
         Esta sección es exclusiva para usuarios con rol <strong>Administrador</strong>.
       </div>
     );
@@ -113,8 +113,8 @@ export default function UsuariosPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-blue-950 flex items-center gap-2">
-            <UserPlus className="w-6 h-6 text-blue-700" />
+          <h1 className="text-2xl font-bold text-[#0F172A] flex items-center gap-2">
+            <UserPlus className="w-6 h-6 text-[#0284C7]" />
             Gestión de Usuarios y Roles
           </h1>
           <p className="text-xs text-slate-500 mt-1">
@@ -124,8 +124,8 @@ export default function UsuariosPage() {
       </div>
 
       {/* Solicitudes pendientes de creación de cuenta */}
-      <div className="bg-white rounded-xl border border-blue-200 overflow-hidden shadow-2xs">
-        <div className="bg-[#0F294A] text-white px-5 py-3 flex items-center justify-between">
+      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
+        <div className="bg-[#0F172A] text-white px-5 py-3 flex items-center justify-between">
           <h2 className="text-sm font-bold uppercase tracking-wide">
             Solicitudes de Creación de Cuenta Pendientes ({solicitudes.length})
           </h2>
@@ -138,7 +138,7 @@ export default function UsuariosPage() {
               {solicitudes.map((sol) => (
                 <div
                   key={sol.id_solicitud}
-                  className="flex flex-col md:flex-row md:items-center justify-between gap-3 p-3.5 rounded-lg border border-blue-100 bg-blue-50/40"
+                  className="flex flex-col md:flex-row md:items-center justify-between gap-3 p-3.5 rounded-lg border border-slate-200 bg-[#F8FAFC]"
                 >
                   <div className="text-xs space-y-0.5">
                     <p className="text-sm font-bold text-slate-900">{sol.nombre_completo}</p>
@@ -146,7 +146,7 @@ export default function UsuariosPage() {
                       {sol.correo} · Cédula: <span className="font-mono">{sol.identificacion}</span>
                       {sol.departamento_area ? ` · ${sol.departamento_area}` : ''}
                     </p>
-                    <p className="text-blue-800 font-semibold">Rol solicitado: {sol.rol_solicitado}</p>
+                    <p className="text-[#0F172A] font-semibold">Rol solicitado: {sol.rol_solicitado}</p>
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
@@ -188,9 +188,9 @@ export default function UsuariosPage() {
       </div>
 
       {/* Formulario crear usuario */}
-      <form onSubmit={handleCreate} className="bg-white rounded-xl border border-blue-100 overflow-hidden shadow-2xs">
-        <div className="bg-[#0F294A] text-white px-5 py-3 flex items-center gap-2">
-          <ShieldCheck className="w-4 h-4 text-blue-300" />
+      <form onSubmit={handleCreate} className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
+        <div className="bg-[#0F172A] text-white px-5 py-3 flex items-center gap-2">
+          <ShieldCheck className="w-4 h-4 text-[#38BDF8]" />
           <h2 className="text-sm font-bold uppercase tracking-wide">Crear Nuevo Usuario</h2>
         </div>
 
@@ -277,7 +277,7 @@ export default function UsuariosPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold cursor-pointer disabled:opacity-50"
+            className="px-4 py-2 rounded-lg bg-[#059669] hover:bg-[#047857] text-white text-sm font-semibold cursor-pointer disabled:opacity-50"
           >
             {submitting ? 'Creando usuario...' : 'Crear Usuario'}
           </button>
@@ -285,8 +285,8 @@ export default function UsuariosPage() {
       </form>
 
       {/* Tabla de usuarios */}
-      <div className="bg-white rounded-xl border border-blue-100 overflow-hidden shadow-2xs">
-        <div className="bg-[#0F294A] text-white px-5 py-3">
+      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
+        <div className="bg-[#0F172A] text-white px-5 py-3">
           <h2 className="text-sm font-bold uppercase tracking-wide">
             Usuarios Registrados ({usuarios.length})
           </h2>
@@ -294,7 +294,7 @@ export default function UsuariosPage() {
         <div className="p-5 overflow-x-auto">
           <table className="w-full text-sm text-left">
             <thead>
-              <tr className="border-b border-blue-100 text-xs text-blue-900/70 uppercase">
+              <tr className="border-b border-slate-200 text-xs text-[#475569] uppercase">
                 <th className="py-2 pr-4">Nombre</th>
                 <th className="py-2 pr-4">Correo</th>
                 <th className="py-2 pr-4">Identificación</th>
@@ -307,12 +307,12 @@ export default function UsuariosPage() {
               {usuarios.map((u) => {
                 const rolNombre = u.roles?.[0]?.nombre_rol || '-';
                 return (
-                  <tr key={u.id_usuario} className="hover:bg-blue-50/30">
+                  <tr key={u.id_usuario} className="hover:bg-slate-100">
                     <td className="py-2.5 pr-4 font-medium text-slate-900">{u.nombre_completo}</td>
                     <td className="py-2.5 pr-4 text-slate-600">{u.correo}</td>
                     <td className="py-2.5 pr-4 font-mono text-xs">{u.identificacion}</td>
                     <td className="py-2.5 pr-4">
-                      <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800">
+                      <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-sky-50 text-[#0F172A]">
                         {rolNombre}
                       </span>
                     </td>

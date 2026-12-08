@@ -40,14 +40,14 @@ export default function LoginPage() {
     <main
       id="contenido-principal"
       tabIndex={-1}
-      className="relative min-h-screen bg-gradient-to-br from-[#081529] via-[#0F294A] to-[#1E3A8A] flex items-center justify-center p-4 overflow-hidden dark:from-slate-950 dark:via-slate-900 dark:to-[var(--mv-navy)]"
+      className="relative min-h-screen bg-gradient-to-br from-[#0F172A] via-[#111827] to-[#1E293B] flex items-center justify-center p-4 overflow-hidden"
     >
       <AnimatedOrbsBackground variant="dark" />
       <div className="absolute right-4 top-4 z-20">
         <ThemeToggle />
       </div>
-      <div className="relative z-10 w-full max-w-4xl grid grid-cols-1 md:grid-cols-2 bg-white rounded-2xl shadow-2xl overflow-hidden border border-[var(--mv-border)] dark:bg-slate-900 dark:border-slate-700">
-        <div className="bg-gradient-to-b from-[#0B1F3A] to-[#173B70] text-white p-8 flex flex-col justify-between">
+      <div className="relative z-10 w-full max-w-4xl grid grid-cols-1 md:grid-cols-2 bg-white rounded-2xl shadow-2xl overflow-hidden border border-slate-200 dark:bg-slate-900 dark:border-slate-700">
+        <div className="bg-gradient-to-b from-[#0F172A] to-[#1E293B] text-[#F8FAFC] p-8 flex flex-col justify-between">
           <div>
             <div className="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-lg bg-[var(--mv-emerald-dark)] border border-[var(--mv-border)] mb-6">
               <Building2 className="w-4 h-4 text-[var(--mv-lienzo)]" aria-hidden="true" />
