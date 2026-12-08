@@ -159,18 +159,19 @@ Ubicación: `backend/n8n/workflows/`. Webhooks firmados con HMAC-SHA256 (`X-N8N-
 
 ## 6. Inventario de pruebas
 
-**Comando único:** `cd backend && npm test` (Jest 30). Resultado actual: **28/28** en 7 suites.
+**Comando único:** `cd backend && npm test` (Jest 30). Resultado actual: **187/187** en 23 suites.
 
-| Archivo | Pruebas | Cobertura |
+| Grupo | Suites | Cobertura principal |
 |---|---|---|
-| `tests/ag01Factura.test.js` | 6 | AG-01, IBAN, XML, HMAC, proveedor IA |
-| `tests/wf02Wf03.test.js` | 5 | WF-02/WF-03, cron, firma, hash de consentimiento |
-| `tests/authMiddleware.test.js` | 4 | RBAC, aislamiento por empresa |
-| `tests/agentes.test.js` | 3 | Catálogo de 8 agentes, autorización, PII |
-| `tests/handleError.test.js` | 2 | Mapeo de errores y no exponer detalles |
-| `tests/n8n.test.js` | 2 | Workflows importables y 404 |
+| Seguridad y middleware | `authMiddleware`, `n8nAuthMiddleware`, `csrfMiddleware`, `seguridadTenant`, `security/idorControllers` | RBAC, aislamiento multiempresa/IDOR, CSRF, firma HMAC fail-closed |
+| Controladores | `authController.loginFacial`, `authController.logout`, `catalogoController`, `dashboardController`, `healthController`, `solicitudEliminacionDatosController` | Login facial 2FA, revocación de sesión, catálogo, dashboard, salud y baja de datos |
+| Servicios de negocio | `financeEngineService`, `simulationService`, `gobernanzaService`, `bccrService`, `haciendaService`, `agenteIaService` | CPP, márgenes, runway, alertas, simulador read-only, gobernanza, FX e IA |
+| Agentes y workflows | `ag01Factura`, `agentes`, `wf02Wf03`, `n8n` | Extracción de facturas, catálogo de agentes, workflows y webhook |
+| Utilidades | `fieldCrypto`, `handleError` | Cifrado AES-256-GCM, índices ciegos HMAC y mapeo seguro de errores |
 
-**Brechas:** sin pruebas HTTP/e2e (`supertest`), sin login/registro/reset, sin `financeEngineService` (CPP/compras/ventas), sin gobernanza/baja, sin integraciones externas reales.
+**Cobertura actual:** 40,94 % de líneas (Jest `--coverage`), con foco en seguridad, motor financiero y servicios críticos.
+
+**Brechas:** sin pruebas HTTP/e2e (`supertest`), sin login/registro/reset completos, sin ejecución de AG-02..AG-06 ni integraciones externas reales.
 
 **CI:** `.github/workflows/ci.yml` ejecuta lint/build del frontend y `npm test` + carga de app en backend sobre Node 20.
 

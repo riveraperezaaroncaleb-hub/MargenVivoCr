@@ -11,7 +11,7 @@ Leyenda: ✅ cumple · 🟡 parcial · ❌ falta · ⚠️ cumple con riesgo.
 
 ## 1. Veredicto ejecutivo
 
-La base técnica es sólida: arquitectura por capas, ORM puro sin SQL crudo, bcrypt + JWT en cookie `HttpOnly`, CSRF, RBAC, aislamiento multiempresa, cifrado de PII, consentimiento con hash probatorio, 8 agentes con bitácora, 3 workflows n8n y 22 pruebas unitarias que pasan.
+La base técnica es sólida: arquitectura por capas, ORM puro sin SQL crudo, bcrypt + JWT en cookie `HttpOnly`, CSRF, RBAC, aislamiento multiempresa, cifrado de PII, consentimiento con hash probatorio, 8 agentes con bitácora, 3 workflows n8n y 187 pruebas unitarias en 23 suites que pasan.
 
 **No está listo para producción ni para demo pública** por cuatro bloqueos:
 
@@ -33,7 +33,7 @@ Además, hay **79 cambios sin commit** y archivos clave sin trackear (reconocimi
 | BD SQL relacional normalizada ≥3FN | 🟡 | 30 modelos, 33 migraciones, FKs e índices; MySQL 8 | Excepciones: `ventas.turno_caja` string sin FK, `sku` único global, `borradores_factura.lineas` JSON, `roles.matriz_permisos_json`, `politicas_margen_cabys` sin catálogo CABYS |
 | Scripts de creación y seed | ✅ | `backend/migrations/*`, `backend/seeders/*`, `npm run migrate`, `npm run seed` | Documentar orden y advertencia de no sembrar en producción |
 | bcrypt + JWT (secreto `.env`, expiración, sin datos sensibles) | ✅ | `authController.js:23`, `:73-103`; payload solo `id_usuario` + `id_empresa`; `getJwtSecret()` en `app.js:16` | — |
-| Pruebas unitarias con comando único | 🟡 | `backend/package.json:12` (`node --test`), 22 tests | Sin pruebas HTTP/e2e, login/reset, finanzas ni controladores de negocio |
+| Pruebas unitarias con comando único | 🟡 | `backend/package.json:12` (Jest), 187 tests en 23 suites | Sin pruebas HTTP/e2e ni login/registro/reset; cobertura de líneas 40,94 % |
 | Git/GitHub con ramas, commits, PR y README | 🟡 | `.github/workflows/ci.yml`; README completo | 79 cambios sin commit y archivos sin trackear; no hay evidencia de PRs/ramas en el repo auditado |
 
 ---
@@ -182,7 +182,7 @@ Además, hay **79 cambios sin commit** y archivos clave sin trackear (reconocimi
 - Cifrado AES-256-GCM + hash ciego HMAC para PII; pseudonimización antes de LLM.
 - Webhooks n8n firmados con HMAC-SHA256 y `timingSafeEqual`.
 - 8 agentes con RBAC y bitácora; 3 workflows documentados.
-- 22 pruebas unitarias que pasan y CI con lint/build/test.
+- 187 pruebas unitarias en 23 suites que pasan y CI con lint/build/test.
 
 ---
 

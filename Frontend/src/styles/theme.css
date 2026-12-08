@@ -12,9 +12,13 @@
     --mv-border: #CBD5E1;
     --mv-text: #0F172A;
     --mv-muted: #64748B;
+    /* Paleta oficial MargenVivo (nombres de marca) */
+    --mv-lienzo: #F8FAFC;
+    --mv-grafito: #475569;
+    --mv-pulso-vivo: #10B981;
 
-    --font-display: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
-    --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --font-display: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --font-sans: 'Inter Variable', 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
   }
 
   .dark {

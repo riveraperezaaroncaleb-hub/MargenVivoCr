@@ -91,9 +91,14 @@ La plataforma no inventa datos económicos ni tributarios: toda información ext
 Los controles de gobernanza y aislamiento multi-tenant están cubiertos por las pruebas unitarias en `backend/tests/`:
 - `tests/services/gobernanzaService.test.js`
 - `tests/controllers/solicitudEliminacionDatosController.test.js`
+- `tests/security/idorControllers.test.js` (aislamiento multiempresa en ventas, compras, gastos, terceros, catálogo, alertas y agentes IA)
 - `tests/seguridadTenant.test.js`
 - `tests/authMiddleware.test.js`
+- `tests/middlewares/csrfMiddleware.test.js`
+- `tests/middlewares/n8nAuthMiddleware.test.js` (fail-closed sin `N8N_WEBHOOK_SECRET`)
 - `tests/services/agenteIaService.test.js` (aislamiento por `id_empresa` y bloqueo RBAC en `AG-08`)
+- `tests/services/financeEngineService.test.js` (CPP, márgenes, runway y alertas)
+- `tests/utils/fieldCrypto.test.js` (cifrado AES-256-GCM e índices ciegos)
 
 Comando de ejecución desde `backend/`:
 ```powershell
