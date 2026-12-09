@@ -9,6 +9,7 @@ const { authRateLimiter } = require('../middlewares/securityMiddleware');
 const {
   validateRegister,
   validateLogin,
+  validateFacialChallenge,
   validateLoginFacial,
   validateForgotPassword,
   validateResetPassword,
@@ -17,6 +18,7 @@ const {
 router.get('/csrf-token', issueCsrfToken);
 router.post('/register', authRateLimiter, validateRegister, authController.register);
 router.post('/login', authRateLimiter, validateLogin, authController.login);
+router.post('/facial-challenge', authRateLimiter, validateFacialChallenge, authController.crearDesafioFacial);
 router.post('/login-facial', authRateLimiter, validateLoginFacial, authController.loginFacial);
 router.post('/recuperar-password', authRateLimiter, validateForgotPassword, authController.forgotPassword);
 router.post('/restablecer-password', authRateLimiter, validateResetPassword, authController.resetPassword);

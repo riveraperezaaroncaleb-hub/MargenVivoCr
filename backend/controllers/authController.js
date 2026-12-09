@@ -20,6 +20,10 @@ const { logAccess } = require('../utils/auditLogger');
 const { indiceCiego } = require('../utils/fieldCrypto');
 const { sendPasswordResetEmail } = require('../services/emailService');
 const { esPruebaVidaValida } = require('../utils/liveness');
+const {
+  crearDesafioFacial,
+  consumirDesafioFacial,
+} = require('../services/desafioFacialService');
 
 const SALT_ROUNDS = 10;
 const PASSWORD_RESET_EXPIRES_MIN = 30;
@@ -313,6 +317,18 @@ exports.login = async (req, res) => {
   }
 };
 
+exports.crearDesafioFacial = async (req, res) => {
+  const correo = String(req.body.correo || '').trim();
+  if (!correo) {
+    return res.status(400).json({ error: 'Correo requerido para generar el desafío facial' });
+  }
+  const desafio = crearDesafioFacial({ correo });
+  return res.status(201).json({
+    message: 'Desafío facial generado. Expira en 60 segundos y es de un solo uso.',
+    ...desafio,
+  });
+};
+
 exports.loginFacial = async (req, res) => {
   const rechazar = async (motivo, ids = {}, mensaje = 'Rostro no reconocido') => {
     await logAccess({
@@ -325,7 +341,7 @@ exports.loginFacial = async (req, res) => {
   };
 
   try {
-    const { correo, password, descriptor, liveness } = req.body;
+    const { correo, password, descriptor, liveness, desafio } = req.body;
 
     if (typeof correo !== 'string' || !correo.trim()) {
       return res.status(400).json({ error: 'Correo requerido para el inicio de sesión facial' });
@@ -334,6 +350,16 @@ exports.loginFacial = async (req, res) => {
     if (typeof password !== 'string' || !password) {
       return res.status(401).json({ error: 'Contraseña y rostro requeridos para el inicio de sesión facial' });
     }
+
+    // Desafío de un solo uso con expiración de 60 s. Sin un desafío vigente no se procesa el rostro.
+    const estadoDesafio = consumirDesafioFacial(desafio, correo);
+    if (!estadoDesafio.valido) {
+      return res.status(401).json({
+        error: 'Desafío facial inválido, expirado o ya utilizado',
+        motivo: estadoDesafio.motivo,
+      });
+    }
+
     if (
       !Array.isArray(descriptor) ||
       descriptor.length !== 128 ||

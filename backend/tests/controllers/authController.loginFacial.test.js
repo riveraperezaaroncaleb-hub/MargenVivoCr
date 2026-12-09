@@ -16,6 +16,12 @@ jest.mock('../../models', () => ({
 jest.mock('../../utils/auditLogger', () => ({ logAccess: jest.fn().mockResolvedValue(undefined) }));
 jest.mock('../../utils/fieldCrypto', () => ({ indiceCiego: (valor) => `hash:${valor}` }));
 jest.mock('../../services/emailService', () => ({ sendPasswordResetEmail: jest.fn() }));
+jest.mock('../../services/desafioFacialService', () => ({
+  crearDesafioFacial: jest.fn(),
+  consumirDesafioFacial: jest.fn(() => ({ valido: true, motivo: null })),
+  estadoDesafioFacial: jest.fn(() => ({ valido: true, motivo: null })),
+  limpiarDesafiosFaciales: jest.fn(),
+}));
 
 const bcrypt = require('bcrypt');
 const models = require('../../models');
