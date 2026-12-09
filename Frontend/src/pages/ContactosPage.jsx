@@ -142,7 +142,7 @@ export default function ContactosPage() {
             aria-pressed={tipo === 'PROVEEDOR'}
             onClick={() => setTipo('PROVEEDOR')}
             className={`px-3 py-1 rounded-md text-xs font-semibold cursor-pointer ${
-              tipo === 'PROVEEDOR' ? 'bg-slate-900 text-white dark:bg-blue-600' : 'text-slate-600 dark:text-slate-300'
+              tipo === 'PROVEEDOR' ? 'bg-slate-900 text-white dark:bg-[#059669]' : 'text-slate-600 dark:text-slate-300'
             }`}
           >
             Proveedores ({proveedores.length})
@@ -152,7 +152,7 @@ export default function ContactosPage() {
             aria-pressed={tipo === 'CLIENTE'}
             onClick={() => setTipo('CLIENTE')}
             className={`px-3 py-1 rounded-md text-xs font-semibold cursor-pointer ${
-              tipo === 'CLIENTE' ? 'bg-slate-900 text-white dark:bg-blue-600' : 'text-slate-600 dark:text-slate-300'
+              tipo === 'CLIENTE' ? 'bg-slate-900 text-white dark:bg-[#059669]' : 'text-slate-600 dark:text-slate-300'
             }`}
           >
             Clientes ({clientes.length})
@@ -207,7 +207,7 @@ export default function ContactosPage() {
           <button
             type="submit"
             disabled={submitting || !puedeEscribir}
-            className="px-4 py-2 rounded-lg bg-blue-700 dark:bg-blue-600 hover:bg-blue-800 dark:hover:bg-blue-500 text-white text-sm font-semibold cursor-pointer disabled:opacity-50"
+            className="px-4 py-2 rounded-lg bg-[#059669] dark:bg-[#059669] hover:bg-[#047857] dark:hover:bg-emerald-500 text-white text-sm font-semibold cursor-pointer disabled:opacity-50"
           >
             {submitting ? 'Guardando...' : editingId ? 'Actualizar Contacto' : `Guardar ${tipo === 'PROVEEDOR' ? 'Proveedor' : 'Cliente'}`}
           </button>
@@ -230,8 +230,8 @@ export default function ContactosPage() {
         </div>
       )}
 
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-blue-100 dark:border-slate-700 overflow-hidden shadow-2xs dark:shadow-none">
-        <div className="bg-[#0F294A] dark:bg-slate-800 text-white px-5 py-3">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden shadow-2xs dark:shadow-none">
+        <div className="bg-[#0F172A] dark:bg-slate-800 text-white px-5 py-3">
           <h2 className="text-sm font-bold uppercase tracking-wide">
             Directorio de {tipo === 'PROVEEDOR' ? 'Proveedores' : 'Clientes'} ({listaActual.length})
           </h2>

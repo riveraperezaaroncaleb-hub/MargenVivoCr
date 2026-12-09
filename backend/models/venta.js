@@ -31,6 +31,9 @@ module.exports = (sequelize, DataTypes) => {
       costo_total_operativo: { type: DataTypes.DECIMAL(14, 2), allowNull: false, defaultValue: 0.00 },
       margen_neto_calculado: { type: DataTypes.DECIMAL(14, 2), allowNull: false, defaultValue: 0.00 },
       porcentaje_margen: { type: DataTypes.DECIMAL(6, 2), allowNull: false, defaultValue: 0.00 },
+      estado: { type: DataTypes.ENUM('ACTIVA', 'ANULADA'), allowNull: false, defaultValue: 'ACTIVA' },
+      anulada_en: { type: DataTypes.DATE, allowNull: true },
+      motivo_anulacion: { type: DataTypes.STRING(255), allowNull: true },
     },
     {
       sequelize,

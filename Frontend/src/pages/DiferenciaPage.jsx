@@ -74,7 +74,7 @@ export default function DiferenciaPage() {
           <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">
             ¿Qué nos hace diferentes al resto de sistemas PyME?
           </h1>
-          <p className="mt-3 max-w-3xl text-sm sm:text-base text-blue-100/85 leading-relaxed">
+          <p className="mt-3 max-w-3xl text-sm sm:text-base text-slate-300 leading-relaxed">
             La mayoría de los sistemas PyME funcionan como simples cajas registradoras o bitácoras pasivas. MargenVivo
             combina motor financiero en tiempo real, integraciones oficiales de Costa Rica, 8 agentes de IA y
             cumplimiento normativo en una sola arquitectura.
@@ -84,23 +84,23 @@ export default function DiferenciaPage() {
         {/* 4 Pilares */}
         <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
           {PILARES.map(({ icon: Icon, titulo, texto }) => (
-            <div key={titulo} className="bg-white rounded-xl border border-blue-100 border-t-4 border-t-blue-700 p-5 shadow-2xs dark:bg-slate-900 dark:border-slate-800">
-              <Icon className="w-6 h-6 text-blue-700 dark:text-blue-300 mb-3" />
-              <h2 className="text-base font-bold text-blue-950 dark:text-slate-100">{titulo}</h2>
+            <div key={titulo} className="bg-white rounded-xl border border-slate-200 border-t-4 border-t-[#059669] p-5 shadow-2xs dark:bg-slate-900 dark:border-slate-800">
+              <Icon className="w-6 h-6 text-[#0284C7] dark:text-[#38BDF8] mb-3" />
+              <h2 className="text-base font-bold text-[#0F172A] dark:text-slate-100">{titulo}</h2>
               <p className="mt-2 text-xs text-slate-600 leading-relaxed dark:text-slate-300">{texto}</p>
             </div>
           ))}
         </section>
 
         {/* Tabla Comparativa */}
-        <section className="bg-white rounded-2xl border border-blue-100 overflow-hidden shadow-2xs dark:bg-slate-900 dark:border-slate-800">
-          <div className="bg-[#0F294A] text-white px-6 py-4">
+        <section className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-2xs dark:bg-slate-900 dark:border-slate-800">
+          <div className="bg-[#0F172A] text-white px-6 py-4">
             <h2 className="text-lg font-bold">Comparativa: MargenVivo vs. Sistemas PyME Tradicionales</h2>
           </div>
           <div className="p-6 overflow-x-auto">
             <table className="w-full text-sm text-left">
               <thead>
-                <tr className="border-b border-blue-100 text-xs uppercase text-blue-900/70 dark:border-slate-700 dark:text-slate-300">
+                <tr className="border-b border-slate-200 text-xs uppercase text-[#475569] dark:border-slate-700 dark:text-slate-300">
                   <th className="py-3 pr-4">Capacidad</th>
                   <th className="py-3 pr-4">Sistemas Tradicionales</th>
                   <th className="py-3">MargenVivo Enterprise CR</th>
@@ -132,7 +132,7 @@ export default function DiferenciaPage() {
         <section className="text-center">
           <Link
             to="/register"
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-blue-700 hover:bg-blue-800 text-white font-semibold text-sm shadow-sm"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-[#059669] hover:bg-[#047857] text-white font-semibold text-sm shadow-sm"
           >
             Solicitar cuenta para tu PyME
             <ArrowRight className="w-4 h-4" />

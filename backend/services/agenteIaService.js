@@ -5,11 +5,13 @@ const {
   ItemCatalogo,
   GastoOperativo,
   CategoriaOperativa,
+  AlertaAnomalia,
   DocumentoRag,
   ConsentimientoLegal,
   SolicitudEliminacionDatos,
   BitacoraAuditoriaAcceso,
   BitacoraAgenteIA,
+  MemoriaAgenteIA,
   Usuario,
 } = require('../models');
 const { eliminarContactoPii, seudonimizarTexto } = require('../utils/piiSanitizer');
@@ -217,12 +219,26 @@ async function ejecutarAg02Rag({ id_empresa, contexto, roles }) {
 }
 
 async function ejecutarAg03Campanas({ id_empresa, contexto }) {
-  const canal = String(contexto.canal || 'WhatsApp / Redes Sociales');
+  const idea = String(
+    contexto.idea || contexto.nota || contexto.consulta || contexto.descripcion || ''
+  ).trim();
+  const canal = String(contexto.canal || 'WhatsApp, Instagram y Correo').trim();
+  const publico = String(contexto.publico_objetivo || 'Clientes actuales y potenciales en Costa Rica').trim();
+  const tono = String(contexto.tono || 'Cercano, claro y orientado a conversión').trim();
+  const objetivo = String(contexto.objetivo || 'Atraer clientes y generar ventas medibles').trim();
+
+  if (!idea) {
+    const error = new Error('Indica una idea o tema central para que AG-03 genere la campaña completa.');
+    error.code = 'IDEA_CAMPANA_REQUERIDA';
+    error.status = 400;
+    throw error;
+  }
+
   const items = await ItemCatalogo.findAll({
     where: { id_empresa, activo: true },
     attributes: ['sku', 'nombre', 'precio_venta_actual', 'costo_promedio_ponderado', 'stock_actual'],
     order: [['stock_actual', 'DESC']],
-    limit: 10,
+    limit: 6,
   });
 
   const candidatos = items.slice(0, 3).map((i) => ({
@@ -232,13 +248,33 @@ async function ejecutarAg03Campanas({ id_empresa, contexto }) {
     stock: Number(i.stock_actual),
   }));
 
-  const datos = { canal, productos_destacados: candidatos };
-  const primero = candidatos[0];
+  const datos = {
+    idea_usuario: idea,
+    canal,
+    publico_objetivo: publico,
+    tono,
+    objetivo,
+    productos_destacados: candidatos,
+  };
+
+  const ofertaCatalogo = candidatos.length
+    ? candidatos
+        .map((p) => `- ${p.nombre} (SKU ${p.sku}) a ₡${p.precio_crc.toLocaleString('es-CR')} (${p.stock} uds. disponibles)`)
+        .join('\n')
+    : '- Oferta basada directamente en la idea proporcionada.';
+
   return {
     datos,
-    fallback: primero
-      ? `Campaña para ${canal}: Destaca "${primero.nombre}" (SKU ${primero.sku}) a ₡${primero.precio_crc.toLocaleString('es-CR')}. Stock disponible: ${primero.stock} unidades.`
-      : 'No hay ítems activos en catálogo para generar campaña.',
+    fallback: [
+      `1. CONCEPTO CREATIVO: "${idea}"`,
+      `2. OBJETIVO Y PÚBLICO: ${objetivo} | Público: ${publico} | Tono: ${tono}`,
+      `3. PRODUCTOS / OFERTA:\n${ofertaCatalogo}`,
+      `4. COPY WHATSAPP:\n"¡Hola! ${idea}. Aprovecha esta oportunidad pensada para ti por ${canal}. Escríbenos hoy para apartar el tuyo."`,
+      `5. COPY REDES SOCIALES (IG/FB):\n"${idea} ✨ Descubre cómo ahorrar y recibir atención inmediata. ¡Contáctanos por mensaje directo!"`,
+      `6. ASUNTO DE CORREO: "Novedad especial: ${idea.slice(0, 60)}"`,
+      `7. PLAN DE ACCIÓN (3 DÍAS): Día 1 lanzamiento y estados; Día 2 testimonios/beneficios; Día 3 cierre de urgencia.`,
+      `8. CTA Y MÉTRICAS: Botón "Solicitar ahora" | KPIs: clics, mensajes iniciados y tasa de cierre.`,
+    ].join('\n\n'),
   };
 }
 
@@ -274,7 +310,24 @@ async function ejecutarAg04Contable({ id_empresa, contexto }) {
   const datos = {
     consulta_gasto: { descripcion: descripcionSegura, monto: Number(contexto.monto || 0) },
     desviaciones_mes: desviaciones,
+    alerta_generada: false,
   };
+
+  if (desviaciones.length > 0 && AlertaAnomalia && typeof AlertaAnomalia.create === 'function') {
+    try {
+      const mayor = desviaciones[0];
+      await AlertaAnomalia.create({
+        id_empresa,
+        tipo_alerta: 'GASTO_ATIPICO',
+        severidad: 'ALTA',
+        mensaje: `[AG-04 Automático] Desviación presupuestaria en ${mayor.categoria}: excedente ₡${mayor.excedente.toFixed(2)}.`,
+        estado: 'ABIERTA',
+      });
+      datos.alerta_generada = true;
+    } catch {
+      // No interrumpir análisis si la tabla de alertas no está disponible en pruebas unitarias
+    }
+  }
 
   return {
     datos,
@@ -344,8 +397,40 @@ const ANALISTAS = {
   8: ejecutarAg08Gobernanza,
 };
 
+// AG-04, AG-05 y AG-07 son procesos 100% automáticos: no tienen modo chatbot
+// ni memoria conversacional (no reciben ni guardan historial de chat).
+const ANALISTAS_AUTONOMOS = new Set([4, 5, 7]);
+
 function listarAgentes() {
-  return AGENTES;
+  return AGENTES.map((ag) => ({
+    ...ag,
+    tipo_ejecucion: ag.es_chatbot ? 'CHATBOT' : 'PROCESO_AUTOMATICO',
+  }));
+}
+
+async function ejecutarProcesosAutomaticos({ id_empresa, id_usuario, roles = [], agentes = [4, 7, 8] }) {
+  const numeros = Array.isArray(agentes) && agentes.length ? agentes.map(Number) : [4, 7, 8];
+  const automaticos = AGENTES.filter(
+    (ag) => !ag.es_chatbot && numeros.includes(ag.numero) && roles.some((r) => ag.roles_permitidos.includes(r))
+  );
+
+  const resultados = [];
+  for (const ag of automaticos) {
+    const res = await ejecutarAgente({
+      numero: ag.numero,
+      id_empresa,
+      id_usuario,
+      contexto: { modo: 'PROCESO_AUTOMATICO' },
+      roles,
+    });
+    resultados.push(res);
+  }
+
+  return {
+    total_ejecutados: resultados.length,
+    exitosos: resultados.filter((r) => r.estado_ejecucion !== 'FALLIDA').length,
+    resultados,
+  };
 }
 
 async function listarBitacora({ id_empresa, limite = 50 }) {
@@ -354,6 +439,70 @@ async function listarBitacora({ id_empresa, limite = 50 }) {
     order: [['ejecutada_en', 'DESC']],
     limit: Math.min(Math.max(Number(limite) || 50, 1), 200),
   });
+}
+
+async function cargarMemoriaAgente({ id_empresa, id_usuario = null, numero_agente, limite = 6 }) {
+  if (!MemoriaAgenteIA || typeof MemoriaAgenteIA.findAll !== 'function') {
+    return [];
+  }
+  try {
+    const where = {
+      id_empresa,
+      numero_agente: Number(numero_agente),
+      activo: true,
+    };
+    if (id_usuario) {
+      where.id_usuario = id_usuario;
+    }
+    const registros = await MemoriaAgenteIA.findAll({
+      where,
+      order: [['creado_en', 'DESC']],
+      limit: limite,
+    });
+    return registros
+      .slice()
+      .reverse()
+      .map((m) => ({
+        role: m.rol_mensaje === 'user' || m.rol_mensaje === 'assistant' ? m.rol_mensaje : 'assistant',
+        content: String(m.contenido || ''),
+      }))
+      .filter((m) => m.content.trim().length > 0);
+  } catch {
+    return [];
+  }
+}
+
+async function guardarMemoriaAgente({
+  id_empresa,
+  id_usuario = null,
+  numero_agente,
+  rol_mensaje = 'assistant',
+  clave_memoria = 'contexto_conversacion',
+  contenido,
+  metadatos = null,
+}) {
+  if (!MemoriaAgenteIA || typeof MemoriaAgenteIA.create !== 'function') {
+    return null;
+  }
+  const textoSeguro = seudonimizarTexto(String(contenido || '')).trim();
+  if (!textoSeguro) return null;
+
+  try {
+    return await MemoriaAgenteIA.create({
+      id_empresa,
+      id_usuario,
+      numero_agente: Number(numero_agente),
+      clave_memoria: String(clave_memoria || 'contexto_conversacion').slice(0, 120),
+      rol_mensaje,
+      contenido: textoSeguro.slice(0, 4000),
+      metadatos,
+      activo: true,
+      creado_en: new Date(),
+      actualizado_en: new Date(),
+    });
+  } catch {
+    return null;
+  }
 }
 
 async function ejecutarAgente({ numero, id_empresa, id_usuario, contexto = {}, roles = [] }) {
@@ -380,19 +529,63 @@ async function ejecutarAgente({ numero, id_empresa, id_usuario, contexto = {}, r
   let codigoHttp = 200;
   let errorCodigo = null;
 
+  let memoriaTurnos = 0;
+  const esAnalistaAutonomo = ANALISTAS_AUTONOMOS.has(agente.numero);
+
   try {
-    const analisis = await ANALISTAS[agente.numero]({ id_empresa, contexto, roles });
+    const [analisis, historial] = await Promise.all([
+      ANALISTAS[agente.numero]({ id_empresa, contexto, roles }),
+      !esAnalistaAutonomo && typeof cargarMemoriaAgente === 'function'
+        ? cargarMemoriaAgente({ id_empresa, id_usuario, numero_agente: agente.numero })
+        : Promise.resolve([]),
+    ]);
     datos = analisis.datos;
+    memoriaTurnos = historial.length;
+
+    const historialMemoria = esAnalistaAutonomo
+      ? []
+      : await cargarMemoriaAgente({
+          id_empresa,
+          id_usuario,
+          numero_agente: agente.numero,
+          limite: 6,
+        });
+
+    const sistemaPrompt =
+      agente.numero === 3
+        ? `Eres ${agente.nombre} (${agente.codigo}) de MargenVivoCR. A partir de la idea del usuario debes generar una campaña comercial completa en español con: 1) Concepto creativo y nombre de campaña, 2) Público objetivo y propuesta de valor, 3) Copy listo para WhatsApp, Redes Sociales y Correo, 4) Plan de publicación de 3 días, 5) Llamado a la acción (CTA), hashtags y KPIs. Si hay productos destacados en datos, intégralos sin inventar precios.`
+        : `Eres ${agente.nombre} (${agente.codigo}) de MargenVivoCR. ${agente.proposito} Responde en español, de forma concreta y sin inventar datos.`;
 
     const respuesta = await consultarModelo({
-      sistema: `Eres ${agente.nombre} (${agente.codigo}) de MargenVivoCR. ${agente.proposito} Responde en español, de forma concreta y sin inventar datos.`,
+      sistema: sistemaPrompt,
       usuario: JSON.stringify(datos),
+      historial: historialMemoria,
     });
 
     diagnostico = respuesta.texto;
     proveedor = respuesta.proveedor;
     tokens = respuesta.tokens;
     estado = respuesta.parcial ? 'PARCIAL' : 'EXITOSA';
+
+    if (!esAnalistaAutonomo) {
+      await guardarMemoriaAgente({
+        id_empresa,
+        id_usuario,
+        numero_agente: agente.numero,
+        rol_mensaje: 'user',
+        clave_memoria: `entrada_${agente.codigo.toLowerCase()}`,
+        contenido: JSON.stringify(contexto && Object.keys(contexto).length ? contexto : datos).slice(0, 1200),
+      });
+      await guardarMemoriaAgente({
+        id_empresa,
+        id_usuario,
+        numero_agente: agente.numero,
+        rol_mensaje: 'assistant',
+        clave_memoria: `respuesta_${agente.codigo.toLowerCase()}`,
+        contenido: diagnostico,
+        metadatos: { proveedor_modelo: proveedor, estado_ejecucion: estado },
+      });
+    }
   } catch (err) {
     estado = 'FALLIDA';
     proveedor = err?.proveedor || 'error-proveedor';
@@ -411,6 +604,7 @@ async function ejecutarAgente({ numero, id_empresa, id_usuario, contexto = {}, r
     datos,
     tokens_consumidos: tokens,
     latencia_ms: Date.now() - inicio,
+    memoria_turnos: memoriaTurnos,
     estado_ejecucion: estado,
     ...(errorCodigo ? { codigo_error: errorCodigo, codigo_http: codigoHttp } : {}),
   };
@@ -434,6 +628,9 @@ module.exports = {
   listarAgentes,
   listarBitacora,
   ejecutarAgente,
+  ejecutarProcesosAutomaticos,
+  cargarMemoriaAgente,
+  guardarMemoriaAgente,
   normalizarTexto,
   tokenizarConsulta,
   puntuarChunksDocumento,

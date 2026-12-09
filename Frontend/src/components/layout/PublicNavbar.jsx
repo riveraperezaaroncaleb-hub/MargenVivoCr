@@ -79,7 +79,7 @@ export default function PublicNavbar() {
               onClick={() => setMenuOpen(false)}
               className={({ isActive }) =>
                 `block rounded-lg px-3 py-2 text-sm font-medium ${
-                  isActive ? 'bg-blue-700 text-white' : 'text-blue-100 hover:bg-white/10'
+                  isActive ? 'bg-[#059669] text-white' : 'text-slate-200 hover:bg-white/10'
                 }`
               }
             >
@@ -90,7 +90,7 @@ export default function PublicNavbar() {
             <Link
               to="/register"
               onClick={() => setMenuOpen(false)}
-              className="rounded-lg border border-blue-400/30 px-3 py-2 text-center text-sm font-semibold text-blue-100"
+              className="rounded-lg border border-sky-400/30 px-3 py-2 text-center text-sm font-semibold text-slate-200"
             >
               Solicitar acceso
             </Link>

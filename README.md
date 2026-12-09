@@ -1,4 +1,4 @@
-﻿# MargenVivo CR
+# MargenVivo CR
 
 Plataforma web multiempresa para la gestión financiera y operativa de PyMEs costarricenses. Centraliza inventario por costo promedio ponderado (CPP), compras, ventas, gastos, márgenes por CABYS, tipo de cambio del BCCR, alertas de anomalías, gobierno de datos y agentes de inteligencia artificial.
 
@@ -284,20 +284,25 @@ Ejecutar desde `Frontend/`:
 
 ## Pruebas y calidad
 
-Backend:
+Medición verificada el **2026-12-07** sobre la rama `feature/cobertura`:
 
+| Proyecto | Runner | Suites / Archivos | Pasadas | Fallidas | Omitidas | Líneas | Ramas | Funciones | Sentencias |
+|----------|--------|-------------------|---------|----------|----------|--------|-------|-----------|------------|
+| `backend/` | Jest (`npm run test:coverage`) | 33 suites | 246 | 0 | 0 | 53.66% | 38.55% | 57.5% | 52.71% |
+| `Frontend/` | Vitest + v8 (`npm run test:coverage`) | 4 archivos | 12 | 0 | 0 | 10.33% | 50.9% | 39.04% | 10.33% |
+
+### Comandos
+
+Backend (`cd backend`):
 ```bash
-cd backend
 npm test
-node -e "require('./app'); console.log('APP_LOAD_OK')"
+npm run test:coverage
 ```
 
-Las **23 suites / 187 pruebas** actuales cubren RBAC, aislamiento multiempresa (IDOR), motor financiero (CPP, compras, ventas y gastos), cifrado PII e índices ciegos, CSRF, validación de errores, simulador de impacto, agentes IA, webhooks n8n y workflows. No requieren una base de datos activa.
-
-Frontend:
-
+Frontend (`cd Frontend`):
 ```bash
-cd Frontend
+npm test
+npm run test:coverage
 npm run lint
 npm run build
 ```
@@ -374,25 +379,32 @@ el secreto no se versiona y `BACKEND_BEARER_TOKEN` ya no es necesario.
 
 ## Despliegue
 
-### Backend
+URL pública: <pendiente>
 
-1. Publicar la API en un proveedor con HTTPS (por ejemplo, Render, Railway o un VPS).
-2. Crear una base de datos MySQL administrada.
-3. Configurar todas las variables del apartado [Variables de entorno](#variables-de-entorno).
-4. Ejecutar `npm run migrate` en el entorno de producción.
-5. Usar `COOKIE_SECURE=true`, `CORS_ORIGINS` con el dominio real y `TRUST_PROXY` según el hosting.
-6. No ejecutar seeders con contraseñas de demostración en producción.
+El repositorio incluye el Blueprint [`render.yaml`](render.yaml) listo para desplegar en **Render** con HTTPS automático:
 
-### Frontend
+### 1. Base de datos MySQL 8 administrada (Railway o proveedor externo)
+- En **Railway**: agrega el servicio **Database → MySQL** dentro del mismo proyecto. En el servicio backend referencia sus variables como `DB_HOST=${{MySQL.MYSQLHOST}}`, `DB_PORT=${{MySQL.MYSQLPORT}}`, `DB_NAME=${{MySQL.MYSQLDATABASE}}`, `DB_USER=${{MySQL.MYSQLUSER}}` y `DB_PASSWORD=${{MySQL.MYSQLPASSWORD}}`.
+- En **Render**: Render no ofrece MySQL administrado de forma nativa en Blueprints (solo PostgreSQL); usa una instancia MySQL 8 externa (ej. Railway MySQL, Aiven o AWS RDS).
 
-```bash
-cd Frontend
-npm run build
-```
+### 2. Backend (`margenvivo-api` — Railway / Render)
+- **Root Directory:** `backend` (`backend/railway.json` o `render.yaml`)
+- **Build Command:** `npm install`
+- **Start Command:** `npm start`
+- **Health Check Path:** `/api/health`
+- **Variables requeridas:** `NODE_ENV=production`, `TRUST_PROXY=1`, `COOKIE_SECURE=true`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_DIALECT=mysql`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `DATA_ENCRYPTION_KEY`, `DATA_HASH_KEY`, `CORS_ORIGINS` / `CORS_ORIGIN` (con el dominio HTTPS del Frontend), `FRONTEND_URL`, `N8N_WEBHOOK_SECRET`, `IA_PROVIDER`, `IA_TIMEOUT_MS` y las claves opcionales de IA/correo.
+- **Migraciones (sin cambiar esquema manualmente):** una vez creada la base y cargadas las variables, ejecuta en la shell/CLI del servicio backend:
+  ```bash
+  npm run migrate
+  ```
 
-Publicar el contenido de `dist/` en un hosting estático con fallback SPA hacia `index.html`. Configurar `VITE_API_URL` antes del build si la API estará en otro dominio.
+### 3. Frontend (`margenvivo-web` — Railway / Render)
+- **Root Directory:** `Frontend` (`Frontend/railway.json` o `render.yaml`)
+- **Build Command:** `npm install && npm run build`
+- **Start Command (Railway):** `npx vite preview --host 0.0.0.0 --port ${PORT:-4173}` (en Render Static Site: Publish Directory `dist` + rewrite SPA `/*` → `/index.html`)
+- **Variable requerida antes del build:** `VITE_API_URL=https://<tu-backend>.up.railway.app/api` (o `.onrender.com/api`)
 
-La política CSP actual de `Frontend/index.html` permite conexiones al mismo origen. Si el frontend y la API se publican en dominios distintos, actualiza `connect-src` con el dominio de la API.
+La política CSP de `Frontend/index.html` y `CORS_ORIGINS`/`CORS_ORIGIN` del backend deben incluir los dominios reales en HTTPS cuando Frontend y API vivan en subdominios distintos.
 
 ## Documentación
 

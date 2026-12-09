@@ -49,7 +49,7 @@ export default function ReconocimientoFacialPage() {
   const montadoRef = useRef(true);
 
   const puedeUsar = user?.rol === 'Administrador' || user?.rol === 'Colaborador';
-  const userId = user?.id ?? user?.id_usuario;
+  const userId = user?.id_usuario ?? user?.id;
 
   const cargarPerfiles = useCallback(async () => {
     try {
@@ -318,7 +318,7 @@ export default function ReconocimientoFacialPage() {
 
   if (!puedeUsar) {
     return (
-      <div className="bg-white rounded-xl border border-blue-100 p-6 text-sm text-slate-600">
+      <div className="bg-white rounded-xl border border-slate-200 p-6 text-sm text-slate-600">
         Esta sección está disponible para usuarios con rol <strong>Administrador</strong> o{' '}
         <strong>Colaborador</strong>.
       </div>
@@ -328,8 +328,8 @@ export default function ReconocimientoFacialPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-blue-950 dark:text-blue-100 flex items-center gap-2">
-          <ScanFace className="w-6 h-6 text-blue-700 dark:text-blue-300" />
+        <h1 className="text-2xl font-bold text-[#0F172A] dark:text-slate-200 flex items-center gap-2">
+          <ScanFace className="w-6 h-6 text-[#0284C7] dark:text-[#38BDF8]" />
           Reconocimiento Facial
         </h1>
         <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -339,10 +339,10 @@ export default function ReconocimientoFacialPage() {
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.5fr)_minmax(320px,0.5fr)] gap-6">
-        <div className="bg-white dark:bg-slate-900 rounded-xl border border-blue-200 dark:border-slate-700 overflow-hidden shadow-2xs">
-          <div className="bg-[#0F294A] text-white px-5 py-3 flex items-center justify-between gap-3">
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden shadow-2xs">
+          <div className="bg-[#0F172A] text-white px-5 py-3 flex items-center justify-between gap-3">
             <h2 className="text-sm font-bold uppercase tracking-wide">Cámara en vivo</h2>
-            <span className="text-[11px] text-blue-200">
+            <span className="text-[11px] text-slate-200">
               {cargandoModelos ? 'Cargando modelos...' : modelosListos ? 'Modelos listos' : 'Modelos no disponibles'}
             </span>
           </div>
@@ -359,7 +359,7 @@ export default function ReconocimientoFacialPage() {
               <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none" />
               {!camaraActiva && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-6 text-slate-300">
-                  <ScanFace className="w-12 h-12 mb-3 text-blue-400" />
+                  <ScanFace className="w-12 h-12 mb-3 text-[#38BDF8]" />
                   <p className="text-sm font-semibold">La cámara está apagada</p>
                   <p className="text-xs text-slate-400 mt-1">Inicia la cámara para detectar y registrar rostros.</p>
                 </div>
@@ -392,13 +392,13 @@ export default function ReconocimientoFacialPage() {
               </p>
             )}
 
-            <div className="rounded-xl border border-blue-100 dark:border-slate-700 bg-blue-50/50 dark:bg-slate-800/60 p-4 space-y-3">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800/60 p-4 space-y-3">
               <label className="flex items-start gap-3 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={modoAprendizaje}
                   onChange={(e) => setModoAprendizaje(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-700"
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#0284C7]"
                 />
                 <span>
                   <span className="block text-sm font-semibold text-slate-800 dark:text-slate-100">
@@ -444,7 +444,7 @@ export default function ReconocimientoFacialPage() {
                     checked={vincularCuenta}
                     onChange={(e) => setVincularCuenta(e.target.checked)}
                     disabled={!modoAprendizaje}
-                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-700 disabled:opacity-60"
+                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#0284C7] disabled:opacity-60"
                   />
                   <span>
                     Vincular este rostro a mi cuenta ({user?.nombre ?? user?.nombre_completo}) para iniciar sesión con el rostro.
@@ -462,8 +462,8 @@ export default function ReconocimientoFacialPage() {
         </div>
 
         <div className="space-y-6">
-          <div className="bg-white dark:bg-slate-900 rounded-xl border border-blue-100 dark:border-slate-700 overflow-hidden shadow-2xs">
-            <div className="bg-[#0F294A] text-white px-5 py-3">
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden shadow-2xs">
+            <div className="bg-[#0F172A] text-white px-5 py-3">
               <h2 className="text-sm font-bold uppercase tracking-wide">Rostros detectados</h2>
             </div>
             <div className="p-5">
@@ -474,7 +474,7 @@ export default function ReconocimientoFacialPage() {
                   {rostros.map((rostro, indice) => (
                     <div
                       key={`${rostro.nombre}-${indice}`}
-                      className="flex items-center justify-between gap-3 rounded-lg border border-blue-100 dark:border-slate-700 bg-blue-50/50 dark:bg-slate-800/60 px-3 py-2"
+                      className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800/60 px-3 py-2"
                     >
                       <span className="text-sm font-semibold text-slate-800 dark:text-slate-100">
                         {rostro.nombre}
@@ -491,13 +491,13 @@ export default function ReconocimientoFacialPage() {
             </div>
           </div>
 
-          <div className="bg-white dark:bg-slate-900 rounded-xl border border-blue-100 dark:border-slate-700 overflow-hidden shadow-2xs">
-            <div className="bg-[#0F294A] text-white px-5 py-3 flex items-center justify-between gap-3">
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden shadow-2xs">
+            <div className="bg-[#0F172A] text-white px-5 py-3 flex items-center justify-between gap-3">
               <h2 className="text-sm font-bold uppercase tracking-wide">Perfiles registrados ({perfiles.length})</h2>
               <button
                 type="button"
                 onClick={cargarPerfiles}
-                className="text-blue-200 hover:text-white transition-colors cursor-pointer"
+                className="text-slate-200 hover:text-white transition-colors cursor-pointer"
                 title="Recargar perfiles"
               >
                 <RefreshCw className="w-4 h-4" />
@@ -506,7 +506,7 @@ export default function ReconocimientoFacialPage() {
             <div className="p-5">
               {perfiles.length === 0 ? (
                 <div className="text-center py-6">
-                  <UserPlus className="w-8 h-8 mx-auto text-blue-300 mb-2" />
+                  <UserPlus className="w-8 h-8 mx-auto text-[#38BDF8] mb-2" />
                   <p className="text-sm text-slate-500 dark:text-slate-400">Aún no hay rostros registrados.</p>
                 </div>
               ) : (
@@ -514,7 +514,7 @@ export default function ReconocimientoFacialPage() {
                   {perfiles.map((perfil) => (
                     <div
                       key={perfil.id_perfil_facial}
-                      className="flex items-center justify-between gap-3 rounded-lg border border-blue-100 dark:border-slate-700 px-3 py-2"
+                      className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2"
                     >
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-slate-800 dark:text-slate-100 truncate">
@@ -538,7 +538,7 @@ export default function ReconocimientoFacialPage() {
                           <button
                             type="button"
                             onClick={() => vincularPerfil(perfil)}
-                            className="p-2 rounded-lg text-blue-700 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors cursor-pointer"
+                            className="p-2 rounded-lg text-[#0284C7] hover:bg-slate-100 dark:hover:bg-[#0F172A]/90 transition-colors cursor-pointer"
                             title="Vincular este rostro a mi cuenta para login facial"
                           >
                             <Link2 className="w-4 h-4" />

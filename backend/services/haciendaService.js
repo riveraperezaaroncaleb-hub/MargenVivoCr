@@ -50,6 +50,7 @@ async function consultarContribuyente(identificacion) {
       validado_hacienda: false,
       identificacion: idLimpia,
       ultima_consulta_atv: new Date(),
+      codigo_http: es404 ? 404 : esTimeout ? 504 : 502,
       mensaje: es404
         ? 'Contribuyente no encontrado en Hacienda CR'
         : esTimeout

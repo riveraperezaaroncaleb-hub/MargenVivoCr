@@ -143,11 +143,11 @@ export default function FacialLoginModal({ open, onClose, onAuthenticated }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="facial-login-title"
-        className="w-full max-w-lg rounded-2xl bg-white dark:bg-slate-900 shadow-2xl border border-blue-100 dark:border-slate-700 overflow-hidden"
+        className="w-full max-w-lg rounded-2xl bg-white dark:bg-slate-900 shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden"
       >
-        <div className="flex items-center justify-between gap-3 bg-[#0F294A] px-5 py-4 text-white">
+        <div className="flex items-center justify-between gap-3 bg-[#0F172A] px-5 py-4 text-[#F8FAFC] border-b border-slate-800">
           <div className="flex items-center gap-2">
-            <ScanFace className="w-5 h-5 text-blue-300" aria-hidden="true" />
+            <ScanFace className="w-5 h-5 text-[#10B981]" aria-hidden="true" />
             <h2 id="facial-login-title" className="text-sm font-bold uppercase tracking-wide">
               Iniciar sesión con rostro
             </h2>
@@ -156,7 +156,7 @@ export default function FacialLoginModal({ open, onClose, onAuthenticated }) {
             type="button"
             onClick={onClose}
             disabled={procesando}
-            className="p-1.5 rounded-lg text-blue-200 hover:text-white hover:bg-white/10 transition-colors cursor-pointer disabled:opacity-50"
+            className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer disabled:opacity-50"
             aria-label="Cerrar"
           >
             <X className="w-5 h-5" />
@@ -173,10 +173,10 @@ export default function FacialLoginModal({ open, onClose, onAuthenticated }) {
               className="block w-full h-auto min-h-[260px] object-contain"
             />
             {!camaraActiva && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-6 text-slate-300">
-                <ScanFace className="w-12 h-12 mb-3 text-blue-400" />
+              <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-6 text-slate-200">
+                <ScanFace className="w-12 h-12 mb-3 text-[#38BDF8]" />
                 <p className="text-sm font-semibold">La cámara está apagada</p>
-                <p className="text-xs text-slate-400 mt-1">
+                <p className="text-xs text-slate-300 mt-1">
                   {cargandoModelos ? 'Cargando modelos...' : 'Activa la cámara para reconocer tu rostro.'}
                 </p>
               </div>
@@ -229,7 +229,7 @@ export default function FacialLoginModal({ open, onClose, onAuthenticated }) {
                 type="button"
                 onClick={iniciarCamara}
                 disabled={!modelosListos || iniciandoCamara || procesando}
-                className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-lg bg-[#059669] px-4 py-2 text-sm font-semibold text-white hover:bg-[#047857] disabled:opacity-50 cursor-pointer"
               >
                 {iniciandoCamara ? (
                   <LoaderCircle className="w-4 h-4 animate-spin" />
@@ -244,7 +244,7 @@ export default function FacialLoginModal({ open, onClose, onAuthenticated }) {
                   type="button"
                   onClick={reconocer}
                   disabled={procesando}
-                  className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
+                  className="inline-flex items-center gap-2 rounded-lg bg-[#059669] px-4 py-2 text-sm font-semibold text-white hover:bg-[#047857] disabled:opacity-50 cursor-pointer"
                 >
                   {procesando ? (
                     <LoaderCircle className="w-4 h-4 animate-spin" />

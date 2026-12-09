@@ -1,0 +1,209 @@
+# ============================================================================
+# Blueprint de despliegue para Render  (https://render.com/docs/blueprint-spec)
+# ----------------------------------------------------------------------------
+# Servicios:
+#   - margenvivo-api    : Backend Express (Web Service, health check /api/health)
+#   - margenvivo-mysql  : MySQL 8 alojado en Render (Private Service + disco)
+#   - margenvivo-web    : Frontend React/Vite (Static Site, publica dist/)
+#
+# SOBRE MySQL (importante):
+#   Render NO ofrece MySQL "fully managed" nativo (solo Postgres). Opciones:
+#   1) MySQL administrado EXTERNO (recomendado en produccion): Aiven, Railway,
+#      AWS RDS o PlanetScale. Quita el bloque `margenvivo-mysql` y cambia las
+#      variables DB_* del backend a `sync: false` para cargarlas a mano.
+#   2) MySQL alojado EN Render como Private Service con disco persistente
+#      (bloque `margenvivo-mysql` mas abajo). Requiere plan PAGO: los discos
+#      persistentes no estan disponibles en el plan free. Render gestiona el
+#      computo y el disco; los backups (mysqldump) y upgrades son tu
+#      responsabilidad.
+#
+# HTTPS: Render emite y renueva certificados TLS automaticamente para los
+#   dominios onrender.com y dominios personalizados.
+# ============================================================================
+
+services:
+  # --------------------------------------------------------------------------
+  # Backend (API Express) como Web Service
+  # --------------------------------------------------------------------------
+  - type: web
+    name: margenvivo-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm install --include=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      # --- Entorno / servidor ---
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000
+      - key: TRUST_PROXY
+        value: 1
+      - key: COOKIE_SECURE
+        value: "true"
+
+      # --- Base de datos MySQL (ver nota de cabecera) ---
+      - key: DB_DIALECT
+        value: mysql
+      - key: DB_HOST
+        fromService:
+          name: margenvivo-mysql
+          type: pserv
+          property: host
+      - key: DB_PORT
+        value: 3306
+      - key: DB_NAME
+        fromService:
+          name: margenvivo-mysql
+          type: pserv
+          envVarKey: MYSQL_DATABASE
+      - key: DB_USER
+        fromService:
+          name: margenvivo-mysql
+          type: pserv
+          envVarKey: MYSQL_USER
+      - key: DB_PASSWORD
+        fromService:
+          name: margenvivo-mysql
+          type: pserv
+          envVarKey: MYSQL_PASSWORD
+
+      # --- Seguridad de sesion ---
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 8h
+      - key: DATA_ENCRYPTION_KEY
+        sync: false
+      - key: DATA_HASH_KEY
+        sync: false
+
+      # --- CORS / frontend (dominio HTTPS del frontend, acepta lista por comas) ---
+      - key: CORS_ORIGINS
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+
+      # --- Rate limiting ---
+      - key: RATE_LIMIT_WINDOW_MIN
+        value: 15
+      - key: GLOBAL_RATE_LIMIT_MAX
+        value: 300
+      - key: AUTH_RATE_LIMIT_MAX
+        value: 10
+
+      # --- Registro publico (vacio = deshabilitado) ---
+      - key: REGISTRO_CODIGO
+        sync: false
+      - key: REGISTRO_ID_EMPRESA
+        sync: false
+
+      # --- BCCR / mercado ---
+      - key: BCCR_EMAIL
+        sync: false
+      - key: BCCR_TOKEN
+        sync: false
+      - key: BCCR_URL
+        value: https://gee.bccr.fi.cr/Indicadores/Suscripciones/WS/wsindicadoreseconomicos.asmx/ObtenerIndicadoresEconomicosXML
+      - key: BCCR_TBP_INDICADOR
+        value: 423
+      - key: FX_FALLBACK_URL
+        value: https://open.er-api.com/v6/latest/USD
+      - key: MARKET_CACHE_TTL_MS
+        value: 300000
+      - key: MARKET_TIMEOUT_MS
+        value: 8000
+      - key: YAHOO_FINANCE_CHART_URL
+        value: https://query1.finance.yahoo.com/v8/finance/chart
+
+      # --- Correo transaccional ---
+      - key: RESEND_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+
+      # --- Agentes IA ---
+      - key: IA_PROVIDER
+        value: deepseek
+      - key: DEEPSEEK_API_KEY
+        sync: false
+      - key: DEEPSEEK_BASE_URL
+        value: https://api.deepseek.com
+      - key: DEEPSEEK_MODEL
+        value: deepseek-chat
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        value: gpt-4o-mini
+      - key: OPENAI_BASE_URL
+        value: https://api.openai.com/v1
+      - key: IA_MAX_TOKENS
+        value: 600
+      - key: IA_TIMEOUT_MS
+        value: 8000
+
+      # --- n8n ---
+      - key: API_BASE_URL
+        sync: false
+      - key: N8N_WEBHOOK_SECRET
+        sync: false
+      - key: N8N_ID_EMPRESA
+        sync: false
+      - key: N8N_COLABORADOR_EMAIL
+        sync: false
+      - key: N8N_ADMIN_EMAIL
+        sync: false
+
+      # --- Reconocimiento facial (umbrales) ---
+      - key: FACE_MATCH_THRESHOLD
+        sync: false
+      - key: FACE_COSINE_THRESHOLD
+        sync: false
+
+  # --------------------------------------------------------------------------
+  # MySQL 8 alojado en Render (Private Service + disco persistente)
+  # Requiere plan pago. Alternativa: MySQL administrado externo (ver cabecera).
+  # --------------------------------------------------------------------------
+  - type: pserv
+    name: margenvivo-mysql
+    runtime: image
+    plan: 0.5c-512mb
+    image:
+      url: docker.io/library/mysql:8.0
+    disk:
+      name: mysql-data
+      mountPath: /var/lib/mysql
+      sizeGB: 10
+    envVars:
+      - key: MYSQL_ROOT_PASSWORD
+        generateValue: true
+      - key: MYSQL_DATABASE
+        value: margenvivo_db
+      - key: MYSQL_USER
+        value: margenvivo
+      - key: MYSQL_PASSWORD
+        generateValue: true
+
+  # --------------------------------------------------------------------------
+  # Frontend (React + Vite) como Static Site que publica dist/
+  # --------------------------------------------------------------------------
+  - type: web
+    name: margenvivo-web
+    runtime: static
+    rootDir: Frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    autoDeployTrigger: commit
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      # URL HTTPS del backend + /api (se incrusta en el build de Vite)
+      - key: VITE_API_URL
+        sync: false
+      - key: VITE_TRANSLATION_API_URL
+        value: https://api.mymemory.translated.net/get
