@@ -18,6 +18,31 @@ const {
   TurnoCaja,
 } = require('../models');
 
+function debeAlertarRunwayPreventivo(diasCobertura, tiempoEntregaDias) {
+  const cobertura = Number(diasCobertura);
+  const leadTime = Number(tiempoEntregaDias);
+  if (!Number.isFinite(cobertura)) return false;
+  if (Number.isFinite(leadTime) && leadTime > 0) return cobertura < leadTime;
+  return cobertura < 7;
+}
+
+async function obtenerTiempoEntregaDiasParaItem(id_item, transaction) {
+  const detalle = await DetalleCompra.findOne({
+    where: { id_item },
+    include: [
+      {
+        model: CompraProveedor,
+        as: 'compra',
+        attributes: ['id_compra', 'id_proveedor', 'fecha_emision'],
+        include: [{ model: Tercero, as: 'proveedor', attributes: ['id_tercero', 'tiempo_entrega_dias'] }],
+      },
+    ],
+    order: [['id_detalle_compra', 'DESC']],
+    transaction,
+  });
+  return Number(detalle?.compra?.proveedor?.tiempo_entrega_dias || 0);
+}
+
 /**
  * Procesa compra: crea CompraProveedor + DetalleCompra, recalcula CPP,
  * actualiza stock, registra MovimientoInventario y alerta compresión de margen.
@@ -299,7 +324,8 @@ async function procesarVenta({
           { transaction: t }
         );
 
-        if (diasCobertura < 7) {
+        const tiempoEntregaDias = await obtenerTiempoEntregaDiasParaItem(item.id_item, t);
+        if (debeAlertarRunwayPreventivo(diasCobertura, tiempoEntregaDias)) {
           await AlertaAnomalia.create(
             {
               id_empresa,
@@ -308,7 +334,7 @@ async function procesarVenta({
               tipo_alerta: 'RUNWAY',
               severidad: diasCobertura <= 2 ? 'CRITICA' : 'ALTA',
               impacto_economico_estimado: subtotalLinea,
-              diagnostico_detalle: `Runway crítico en ${item.nombre}: ${diasCobertura} días de cobertura`,
+              diagnostico_detalle: `Runway preventivo en ${item.nombre}: ${diasCobertura} días de cobertura, menor que tiempo de entrega del proveedor (${tiempoEntregaDias} días)`,
               estado: 'ABIERTA',
               creada_en: new Date(),
             },
@@ -441,4 +467,6 @@ module.exports = {
   evaluarGastoAtipico,
   esGastoAtipico,
   UMBRAL_GASTO_ATIPICO_PCT,
+  debeAlertarRunwayPreventivo,
+  obtenerTiempoEntregaDiasParaItem,
 };

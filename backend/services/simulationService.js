@@ -139,12 +139,23 @@ function evaluarAlertaMargen({ nombre, margenPct, umbralMargen, impacto }) {
   };
 }
 
-function evaluarAlertaRunway({ nombre, diasCobertura, diasMinimos }) {
-  if (diasCobertura === null || diasCobertura >= diasMinimos) return null;
+function debeAlertarRunwayPreventivo(diasCobertura, tiempoEntregaDias) {
+  const cobertura = Number(diasCobertura);
+  const leadTime = Number(tiempoEntregaDias);
+  if (!Number.isFinite(cobertura) || !Number.isFinite(leadTime) || leadTime <= 0) return false;
+  return cobertura < leadTime;
+}
+
+function evaluarAlertaRunway({ nombre, diasCobertura, diasMinimos, tiempoEntregaDias = 0 }) {
+  const umbral = Math.max(Number(diasMinimos) || 0, Number(tiempoEntregaDias) || 0);
+  if (diasCobertura === null || diasCobertura >= umbral) return null;
+  const porLeadTime = debeAlertarRunwayPreventivo(diasCobertura, tiempoEntregaDias);
   return {
     tipo: 'RUNWAY',
     severidad: diasCobertura <= 2 ? 'CRITICA' : 'ALTA',
-    mensaje: `Cobertura simulada de ${diasCobertura} días para ${nombre}, por debajo del mínimo de ${diasMinimos} días.`,
+    mensaje: porLeadTime
+      ? `Cobertura simulada de ${diasCobertura} días para ${nombre}, menor que el tiempo de entrega del proveedor (${tiempoEntregaDias} días).`
+      : `Cobertura simulada de ${diasCobertura} días para ${nombre}, por debajo del mínimo de ${diasMinimos} días.`,
     impacto_economico_estimado: 0,
   };
 }
