@@ -167,7 +167,7 @@ export default function DashboardPage() {
             tcVenta={bccr?.venta ?? null}
           />
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <div className="lg:col-span-7 bg-white rounded-xl border border-blue-100 overflow-hidden shadow-2xs dark:bg-slate-900 dark:border-slate-800">
+          <div className="lg:col-span-8 bg-white rounded-xl border border-blue-100 overflow-hidden shadow-2xs dark:bg-slate-900 dark:border-slate-800">
             <div className="bg-[#0F294A] text-white px-5 py-3 flex items-center gap-2">
               <Bot className="w-4 h-4 text-emerald-400" />
               <h2 className="text-sm font-bold uppercase tracking-wide">Asistente RAG del Negocio (AG-02)</h2>
@@ -199,7 +199,7 @@ export default function DashboardPage() {
             </form>
           </div>
 
-          <div className="lg:col-span-5 space-y-4">
+          <div className="lg:col-span-4 space-y-4">
             <div className="bg-white rounded-xl border border-blue-100 p-5 shadow-2xs space-y-3 dark:bg-slate-900 dark:border-slate-800">
               <h2 className="text-sm font-bold text-blue-950 uppercase dark:text-blue-200">Accesos del Portal</h2>
               <div className="grid gap-2.5">

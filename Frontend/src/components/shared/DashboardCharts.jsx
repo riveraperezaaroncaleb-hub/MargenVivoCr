@@ -124,7 +124,7 @@ export default function DashboardCharts({ ventas = [], compras = [], gastos = []
           <span className="text-[11px] text-blue-200">{ventas.length + compras.length + gastos.length} reg.</span>
         </div>
         <div className="p-5">
-          <svg viewBox="0 0 360 175" className="w-full h-48 overflow-visible" role="img" aria-label="Diagrama de barras de flujo financiero">
+          <svg viewBox="0 0 360 175" className="w-full h-64 xl:h-80 overflow-visible" role="img" aria-label="Diagrama de barras de flujo financiero">
             {[0, 0.25, 0.5, 0.75, 1].map((t) => {
               const y = 20 + (1 - t) * 120;
               return (
@@ -170,7 +170,7 @@ export default function DashboardCharts({ ventas = [], compras = [], gastos = []
           {!lineChart ? (
             <p className="text-sm text-slate-500">Registra ventas para visualizar el diagrama de márgenes.</p>
           ) : (
-            <svg viewBox={`0 0 ${lineChart.W} ${lineChart.H + 22}`} className="w-full h-48" role="img" aria-label="Diagrama de línea de margen por venta">
+            <svg viewBox={`0 0 ${lineChart.W} ${lineChart.H + 22}`} className="w-full h-64 xl:h-80" role="img" aria-label="Diagrama de línea de margen por venta">
               <defs>
                 <linearGradient id="mvAreaGrad" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="#1D4ED8" stopOpacity="0.35" />
