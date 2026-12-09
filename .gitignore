@@ -1,0 +1,4 @@
+# Variables de entorno locales: nunca commitear
+Frontend/.env
+Frontend/.env.*
+!Frontend/.env.example
