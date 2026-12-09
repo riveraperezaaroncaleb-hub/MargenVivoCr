@@ -9,7 +9,7 @@ jest.mock('../../models', () => ({
   ItemCatalogo: { findOne: jest.fn() },
   MovimientoInventario: { create: jest.fn() },
   CompraProveedor: { create: jest.fn() },
-  DetalleCompra: { create: jest.fn() },
+  DetalleCompra: { create: jest.fn(), findOne: jest.fn() },
   Venta: { create: jest.fn() },
   DetalleVenta: { create: jest.fn() },
   CategoriaOperativa: { findOne: jest.fn() },
@@ -61,6 +61,7 @@ beforeEach(() => {
   models.CompraProveedor.create.mockResolvedValue(crearCompra());
   models.Venta.create.mockResolvedValue(crearVenta());
   models.DetalleCompra.create.mockResolvedValue({});
+  models.DetalleCompra.findOne.mockResolvedValue(null);
   models.DetalleVenta.create.mockResolvedValue({});
   models.MovimientoInventario.create.mockResolvedValue({});
   models.AlertaAnomalia.create.mockResolvedValue({});
