@@ -47,14 +47,14 @@ export default function MercadoGlobalWidget({ ventas = [], gastos = [], items = 
   const tieneBccr = bccr?.compra != null && bccr?.venta != null;
 
   return (
-    <div className="bg-white rounded-xl border border-blue-100 overflow-hidden shadow-2xs dark:bg-slate-900 dark:border-slate-800">
-      <div className="bg-[#0F294A] text-white px-5 py-3 flex flex-wrap items-center justify-between gap-2">
+    <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs dark:bg-slate-900 dark:border-slate-800">
+      <div className="bg-[#0F172A] text-white px-5 py-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Globe className="w-4 h-4 text-sky-300" />
           <h2 className="text-sm font-bold uppercase tracking-wide">Mercado Global y Tesorería PyME</h2>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-blue-200 tabular-nums">
+          <span className="text-[11px] text-slate-200 tabular-nums">
             BCCR: {tieneBccr ? `Compra ₡${formatNumber(bccr.compra, 2)} | Venta ₡${formatNumber(bccr.venta, 2)}` : 'No disponible'}
           </span>
           <button
@@ -63,7 +63,7 @@ export default function MercadoGlobalWidget({ ventas = [], gastos = [], items = 
             disabled={cargando}
             aria-label="Actualizar cotizaciones reales"
             title="Actualizar cotizaciones reales"
-            className="p-1 rounded text-blue-200 hover:text-white hover:bg-white/10 transition-colors cursor-pointer disabled:opacity-50"
+            className="p-1 rounded text-slate-200 hover:text-white hover:bg-white/10 transition-colors cursor-pointer disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${cargando ? 'animate-spin' : ''}`} />
           </button>
@@ -72,7 +72,7 @@ export default function MercadoGlobalWidget({ ventas = [], gastos = [], items = 
 
       <div className="p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
         <div className="lg:col-span-8 space-y-2.5">
-          <p className="text-xs font-bold uppercase text-blue-900/80 dark:text-blue-300">
+          <p className="text-xs font-bold uppercase text-[#475569] dark:text-[#38BDF8]">
             Cotizaciones reales de mercados e insumos
           </p>
 
@@ -88,7 +88,7 @@ export default function MercadoGlobalWidget({ ventas = [], gastos = [], items = 
                 return (
                   <div
                     key={idx.simbolo}
-                    className="rounded-lg border border-blue-100 bg-blue-50/30 p-3 flex items-center justify-between gap-2 dark:bg-slate-800/50 dark:border-slate-700"
+                    className="rounded-lg border border-slate-200 bg-[#F8FAFC] p-3 flex items-center justify-between gap-2 dark:bg-slate-800/50 dark:border-slate-700"
                   >
                     <div>
                       <p className="text-xs font-bold text-slate-900 dark:text-slate-100">{idx.nombre}</p>
@@ -130,7 +130,7 @@ export default function MercadoGlobalWidget({ ventas = [], gastos = [], items = 
                   href={idx.url_verificacion}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-0.5 text-blue-700 hover:underline dark:text-blue-300"
+                  className="inline-flex items-center gap-0.5 text-[#0284C7] hover:underline dark:text-[#38BDF8]"
                 >
                   {idx.simbolo} <ExternalLink className="w-3 h-3" />
                 </a>
@@ -140,7 +140,7 @@ export default function MercadoGlobalWidget({ ventas = [], gastos = [], items = 
         </div>
 
         <div className="lg:col-span-4 space-y-3">
-          <p className="text-xs font-bold uppercase text-blue-900/80 dark:text-blue-300 flex items-center gap-1.5">
+          <p className="text-xs font-bold uppercase text-[#475569] dark:text-[#38BDF8] flex items-center gap-1.5">
             <Landmark className="w-3.5 h-3.5" />
             Tesorería PyME (datos del sistema)
           </p>

@@ -51,18 +51,18 @@ export default function AccessibilityToolbar() {
           id="panel-accesibilidad"
           role="dialog"
           aria-label="Opciones de accesibilidad"
-          className="mb-3 w-76 rounded-2xl bg-white border-2 border-blue-700 shadow-2xl p-4 space-y-3 text-slate-900 dark:bg-slate-900 dark:text-slate-100"
+          className="mb-3 w-76 rounded-2xl bg-white border-2 border-[#059669] shadow-2xl p-4 space-y-3 text-slate-900 dark:bg-slate-900 dark:text-slate-100"
         >
           <div className="flex items-center justify-between border-b border-slate-200 pb-2 dark:border-slate-700">
             <h2 className="text-sm font-bold flex items-center gap-2">
-              <Accessibility className="w-4 h-4 text-blue-700 dark:text-blue-300" aria-hidden="true" />
+              <Accessibility className="w-4 h-4 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
               Accesibilidad (WCAG 2.1)
             </h2>
             <button
               type="button"
               onClick={resetPrefs}
               aria-label="Restablecer opciones de accesibilidad"
-              className="text-xs text-blue-700 hover:underline inline-flex items-center gap-1 cursor-pointer dark:text-blue-300"
+              className="text-xs text-[#0284C7] hover:underline inline-flex items-center gap-1 cursor-pointer dark:text-[#38BDF8]"
             >
               <RotateCcw className="w-3 h-3" aria-hidden="true" />
               Restablecer
@@ -88,7 +88,7 @@ export default function AccessibilityToolbar() {
                   onClick={() => setFontScale(scale)}
                   className={`py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${
                     prefs.fontScale === scale
-                      ? 'bg-blue-700 text-white border-blue-700'
+                      ? 'bg-[#059669] text-white border-[#059669]'
                       : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-600'
                   }`}
                 >
@@ -123,7 +123,7 @@ export default function AccessibilityToolbar() {
               onClick={toggleReducedMotion}
               className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold border cursor-pointer ${
                 prefs.reducedMotion
-                  ? 'bg-blue-700 text-white border-blue-700'
+                  ? 'bg-[#059669] text-white border-[#059669]'
                   : 'bg-slate-50 text-slate-800 border-slate-300 hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-600'
               }`}
             >
@@ -140,7 +140,7 @@ export default function AccessibilityToolbar() {
               onClick={toggleReadableSpacing}
               className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold border cursor-pointer ${
                 prefs.readableSpacing
-                  ? 'bg-blue-700 text-white border-blue-700'
+                  ? 'bg-[#059669] text-white border-[#059669]'
                   : 'bg-slate-50 text-slate-800 border-slate-300 hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-600'
               }`}
             >
@@ -176,7 +176,7 @@ export default function AccessibilityToolbar() {
         aria-expanded={open}
         aria-controls="panel-accesibilidad"
         aria-label="Abrir menú de accesibilidad"
-        className="flex items-center gap-2 px-4 py-3 rounded-full bg-blue-700 hover:bg-blue-800 text-white font-semibold text-xs shadow-xl border-2 border-white cursor-pointer"
+        className="flex items-center gap-2 px-4 py-3 rounded-full bg-[#059669] hover:bg-[#047857] text-white font-semibold text-xs shadow-xl border-2 border-white cursor-pointer"
       >
         <Accessibility className="w-5 h-5" aria-hidden="true" />
         <span className="hidden sm:inline">Accesibilidad</span>

@@ -52,7 +52,7 @@ export default function ResetPasswordPage() {
         title="Enlace inválido"
         subtitle="El enlace de recuperación está incompleto"
         footer={
-          <Link to="/login" className="font-semibold text-blue-700 hover:text-blue-800 dark:text-blue-300">
+          <Link to="/login" className="font-semibold text-[#0284C7] hover:text-[#0F172A] dark:text-[#38BDF8]">
             Volver a iniciar sesión
           </Link>
         }
@@ -63,7 +63,7 @@ export default function ResetPasswordPage() {
           </div>
           <Link
             to="/recuperar-password"
-            className="block w-full text-center py-2.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white font-semibold text-sm transition-colors dark:bg-blue-600 dark:hover:bg-blue-500"
+            className="block w-full text-center py-2.5 rounded-lg bg-[#059669] hover:bg-[#047857] text-white font-semibold text-sm transition-colors dark:bg-[#059669] dark:hover:bg-emerald-500"
           >
             Solicitar nuevo enlace
           </Link>
@@ -77,7 +77,7 @@ export default function ResetPasswordPage() {
       title="Nueva contraseña"
       subtitle="Crea una contraseña segura para tu cuenta"
       footer={
-        <Link to="/login" className="font-semibold text-blue-700 hover:text-blue-800 dark:text-blue-300">
+        <Link to="/login" className="font-semibold text-[#0284C7] hover:text-[#0F172A] dark:text-[#38BDF8]">
           Volver a iniciar sesión
         </Link>
       }
@@ -89,7 +89,7 @@ export default function ResetPasswordPage() {
           </div>
           <Link
             to="/login"
-            className="block w-full text-center py-2.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white font-semibold text-sm transition-colors dark:bg-blue-600 dark:hover:bg-blue-500"
+            className="block w-full text-center py-2.5 rounded-lg bg-[#059669] hover:bg-[#047857] text-white font-semibold text-sm transition-colors dark:bg-[#059669] dark:hover:bg-emerald-500"
           >
             Iniciar sesión
           </Link>
@@ -114,7 +114,7 @@ export default function ResetPasswordPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Mín. 8 chars, mayúscula, minúscula, número y símbolo"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 dark:bg-slate-950 dark:border-slate-700 dark:text-slate-100 dark:placeholder:text-slate-500"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#059669] focus:border-[#059669] dark:bg-slate-950 dark:border-slate-700 dark:text-slate-100 dark:placeholder:text-slate-500"
             />
           </div>
 
@@ -133,14 +133,14 @@ export default function ResetPasswordPage() {
               value={confirmacion}
               onChange={(e) => setConfirmacion(e.target.value)}
               placeholder="Repite la nueva contraseña"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 dark:bg-slate-950 dark:border-slate-700 dark:text-slate-100 dark:placeholder:text-slate-500"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#059669] focus:border-[#059669] dark:bg-slate-950 dark:border-slate-700 dark:text-slate-100 dark:placeholder:text-slate-500"
             />
           </div>
 
           <button
             type="submit"
             disabled={submitting}
-            className="w-full py-2.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white font-semibold text-sm transition-colors cursor-pointer disabled:opacity-50 shadow-sm dark:bg-blue-600 dark:hover:bg-blue-500"
+            className="w-full py-2.5 rounded-lg bg-[#059669] hover:bg-[#047857] text-white font-semibold text-sm transition-colors cursor-pointer disabled:opacity-50 shadow-sm dark:bg-[#059669] dark:hover:bg-emerald-500"
           >
             {submitting ? 'Actualizando...' : 'Guardar nueva contraseña'}
           </button>
