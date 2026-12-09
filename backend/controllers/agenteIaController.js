@@ -63,8 +63,13 @@ exports.ejecutar = async (req, res) => {
       roles,
     });
 
-    const codigo = resultado.estado_ejecucion === 'FALLIDA' ? resultado.codigo_http || 502 : 200;
-    return res.status(codigo).json(resultado);
+    if (resultado.estado_ejecucion === 'FALLIDA') {
+      return res.status(resultado.codigo_http || 502).json({
+        ...resultado,
+        error: resultado.diagnostico || 'No fue posible ejecutar el agente',
+      });
+    }
+    return res.status(200).json(resultado);
   } catch (err) {
     if (err.code === 'AGENTE_NO_ENCONTRADO') {
       return res.status(404).json({ error: 'Agente no encontrado' });

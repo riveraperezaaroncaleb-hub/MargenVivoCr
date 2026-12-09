@@ -145,6 +145,8 @@ if (require.main === module) {
         const { iniciarSchedulerReporteEmpresas } = require('./services/reporteEmpresasScheduler');
         iniciarSchedulerReporteEmpresas();
       }
+      const { iniciarSchedulerAnalistaAutonomo } = require('./services/analistaAutonomoScheduler');
+      iniciarSchedulerAnalistaAutonomo();
       app.listen(PORT, () => {
         console.log(`Servidor seguro corriendo en http://localhost:${PORT}`);
       });

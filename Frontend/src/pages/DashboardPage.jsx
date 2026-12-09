@@ -108,12 +108,21 @@ export default function DashboardPage() {
     e.preventDefault();
     if (!ragConsulta.trim()) return;
     try {
-      const { data } = await axiosClient.post('/agentes-ia/2/ejecutar', {
-        contexto: { consulta: ragConsulta.trim() },
-      });
+      const { data } = await axiosClient.post(
+        '/agentes-ia/2/ejecutar',
+        { contexto: { consulta: ragConsulta.trim() } },
+        { timeout: 60000 }
+      );
       setRagRespuesta(data.diagnostico || 'Sin respuesta.');
-    } catch {
-      toast.error('No fue posible consultar el asistente RAG');
+    } catch (err) {
+      const data = err.response?.data;
+      const mensaje =
+        data?.error ||
+        data?.diagnostico ||
+        (err.code === 'ECONNABORTED'
+          ? 'El asistente tardó demasiado en responder. Intenta de nuevo.'
+          : 'No fue posible consultar el asistente RAG');
+      toast.error(mensaje);
     }
   };
 

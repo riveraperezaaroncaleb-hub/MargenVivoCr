@@ -8,6 +8,7 @@ import {
   Building2,
   Calculator,
   CheckCircle2,
+  ChevronDown,
   ClipboardCheck,
   Clock,
   Cpu,
@@ -157,6 +158,7 @@ export default function Sidebar({ open = false, onClose = () => {} }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [filtroMenu, setFiltroMenu] = useState('');
+  const [seccionesColapsadas, setSeccionesColapsadas] = useState(() => new Set());
 
   const handleLogout = async () => {
     await logout();
@@ -165,13 +167,30 @@ export default function Sidebar({ open = false, onClose = () => {} }) {
 
   const rolActual = user?.rol || 'Cliente';
   const query = filtroMenu.trim().toLowerCase();
-  const visibleLinks = LINKS_POR_ROL.filter(
+  const buscando = query.length > 0;
+  const linksRol = LINKS_POR_ROL.filter((l) => l.roles.includes(rolActual));
+  const visibleLinks = linksRol.filter(
     (l) =>
-      l.roles.includes(rolActual) &&
-      (!query || l.label.toLowerCase().includes(query) || (l.seccion || '').toLowerCase().includes(query))
+      !buscando ||
+      l.label.toLowerCase().includes(query) ||
+      (l.seccion || '').toLowerCase().includes(query)
   );
 
-  const secciones = Array.from(new Set(visibleLinks.map((l) => l.seccion || 'General')));
+  const secciones = Array.from(new Set(linksRol.map((l) => l.seccion || 'General')));
+
+  const toggleSeccion = (sec) => {
+    setSeccionesColapsadas((prev) => {
+      const next = new Set(prev);
+      if (next.has(sec)) next.delete(sec);
+      else next.add(sec);
+      return next;
+    });
+  };
+
+  const todasExpandidas = secciones.every((sec) => !seccionesColapsadas.has(sec));
+  const alternarTodas = () => {
+    setSeccionesColapsadas(todasExpandidas ? new Set(secciones) : new Set());
+  };
 
   return (
     <aside
@@ -208,34 +227,66 @@ export default function Sidebar({ open = false, onClose = () => {} }) {
           />
         </div>
 
-        <nav aria-label="Navegación principal" className="space-y-4">
-          {secciones.map((sec) => (
-            <div key={sec} className="space-y-0.5">
-              <p className="px-2 text-[10px] font-bold uppercase tracking-wider text-emerald-400/90 mb-1">
-                {sec}
-              </p>
-              {visibleLinks
-                .filter((l) => (l.seccion || 'General') === sec)
-                .map(({ to, label, icon: Icon }) => (
-                  <NavLink
-                    key={to}
-                    to={to}
-                    end
-                    onClick={onClose}
-                    className={({ isActive }) =>
-                      `flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                        isActive
-                          ? 'bg-[var(--mv-emerald-dark)] text-white shadow-sm'
-                          : 'text-[var(--mv-lienzo)] hover:bg-[var(--mv-emerald-dark)] hover:text-white'
-                      }`
-                    }
-                  >
-                    <Icon className="w-3.5 h-3.5 shrink-0" />
-                    <span className="truncate">{label}</span>
-                  </NavLink>
-                ))}
-            </div>
-          ))}
+        <div className="flex items-center justify-between gap-2 mb-2 px-1">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400/90">
+            Opciones ({visibleLinks.length})
+          </span>
+          <button
+            type="button"
+            onClick={alternarTodas}
+            aria-label={todasExpandidas ? 'Ocultar todas las opciones' : 'Ver todas las opciones'}
+            className="flex items-center gap-1 text-[11px] font-semibold text-emerald-300 hover:text-emerald-200 cursor-pointer"
+          >
+            <ChevronDown
+              className={`w-3.5 h-3.5 transition-transform ${todasExpandidas ? 'rotate-180' : ''}`}
+            />
+            {todasExpandidas ? 'Ocultar opciones' : 'Ver todas las opciones'}
+          </button>
+        </div>
+
+        <nav aria-label="Navegación principal" className="space-y-2">
+          {secciones.map((sec) => {
+            const items = visibleLinks.filter((l) => (l.seccion || 'General') === sec);
+            if (buscando && items.length === 0) return null;
+            const abierta = buscando || !seccionesColapsadas.has(sec);
+            return (
+              <div key={sec} className="space-y-0.5">
+                <button
+                  type="button"
+                  onClick={() => toggleSeccion(sec)}
+                  aria-expanded={abierta}
+                  className="w-full flex items-center justify-between gap-2 px-2 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider text-emerald-400/90 hover:bg-slate-800/60 cursor-pointer"
+                >
+                  <span className="truncate">{sec}</span>
+                  <span className="flex items-center gap-1 shrink-0">
+                    <span className="text-[10px] font-semibold text-slate-400">{items.length}</span>
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 transition-transform ${abierta ? '' : '-rotate-90'}`}
+                    />
+                  </span>
+                </button>
+                {abierta &&
+                  items.map(({ to, label, icon: Icon }) => (
+                    <NavLink
+                      key={to}
+                      to={to}
+                      end
+                      onClick={onClose}
+                      className={({ isActive }) =>
+                        `flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                          isActive
+                            ? 'bg-[var(--mv-emerald-dark)] text-white shadow-sm'
+                            : 'text-[var(--mv-lienzo)] hover:bg-[var(--mv-emerald-dark)] hover:text-white'
+                        }`
+                      }
+                    >
+                      <Icon className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">{label}</span>
+                    </NavLink>
+                  ))}
+              </div>
+            );
+          })}
         </nav>
       </div>
 

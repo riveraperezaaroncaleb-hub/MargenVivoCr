@@ -18,7 +18,6 @@ const { eliminarContactoPii, seudonimizarTexto } = require('../utils/piiSanitize
 const { analizarFactura } = require('./agents/ag01FacturaService');
 const { analizarMargenes } = require('./agents/ag07MargenesService');
 const {
-  cargarMemoriaAgente,
   consultarModelo,
   registrarEjecucion,
   resumenSeguro,
@@ -398,6 +397,10 @@ const ANALISTAS = {
   8: ejecutarAg08Gobernanza,
 };
 
+// AG-04, AG-05 y AG-07 son procesos 100% automáticos: no tienen modo chatbot
+// ni memoria conversacional (no reciben ni guardan historial de chat).
+const ANALISTAS_AUTONOMOS = new Set([4, 5, 7]);
+
 function listarAgentes() {
   return AGENTES.map((ag) => ({
     ...ag,
@@ -405,9 +408,10 @@ function listarAgentes() {
   }));
 }
 
-async function ejecutarProcesosAutomaticos({ id_empresa, id_usuario, roles = [] }) {
+async function ejecutarProcesosAutomaticos({ id_empresa, id_usuario, roles = [], agentes = [4, 7, 8] }) {
+  const numeros = Array.isArray(agentes) && agentes.length ? agentes.map(Number) : [4, 7, 8];
   const automaticos = AGENTES.filter(
-    (ag) => !ag.es_chatbot && [4, 7, 8].includes(ag.numero) && roles.some((r) => ag.roles_permitidos.includes(r))
+    (ag) => !ag.es_chatbot && numeros.includes(ag.numero) && roles.some((r) => ag.roles_permitidos.includes(r))
   );
 
   const resultados = [];
@@ -526,23 +530,26 @@ async function ejecutarAgente({ numero, id_empresa, id_usuario, contexto = {}, r
   let errorCodigo = null;
 
   let memoriaTurnos = 0;
+  const esAnalistaAutonomo = ANALISTAS_AUTONOMOS.has(agente.numero);
 
   try {
     const [analisis, historial] = await Promise.all([
       ANALISTAS[agente.numero]({ id_empresa, contexto, roles }),
-      typeof cargarMemoriaAgente === 'function'
+      !esAnalistaAutonomo && typeof cargarMemoriaAgente === 'function'
         ? cargarMemoriaAgente({ id_empresa, id_usuario, numero_agente: agente.numero })
         : Promise.resolve([]),
     ]);
     datos = analisis.datos;
     memoriaTurnos = historial.length;
 
-    const historialMemoria = await cargarMemoriaAgente({
-      id_empresa,
-      id_usuario,
-      numero_agente: agente.numero,
-      limite: 6,
-    });
+    const historialMemoria = esAnalistaAutonomo
+      ? []
+      : await cargarMemoriaAgente({
+          id_empresa,
+          id_usuario,
+          numero_agente: agente.numero,
+          limite: 6,
+        });
 
     const sistemaPrompt =
       agente.numero === 3
@@ -560,23 +567,25 @@ async function ejecutarAgente({ numero, id_empresa, id_usuario, contexto = {}, r
     tokens = respuesta.tokens;
     estado = respuesta.parcial ? 'PARCIAL' : 'EXITOSA';
 
-    await guardarMemoriaAgente({
-      id_empresa,
-      id_usuario,
-      numero_agente: agente.numero,
-      rol_mensaje: 'user',
-      clave_memoria: `entrada_${agente.codigo.toLowerCase()}`,
-      contenido: JSON.stringify(contexto && Object.keys(contexto).length ? contexto : datos).slice(0, 1200),
-    });
-    await guardarMemoriaAgente({
-      id_empresa,
-      id_usuario,
-      numero_agente: agente.numero,
-      rol_mensaje: 'assistant',
-      clave_memoria: `respuesta_${agente.codigo.toLowerCase()}`,
-      contenido: diagnostico,
-      metadatos: { proveedor_modelo: proveedor, estado_ejecucion: estado },
-    });
+    if (!esAnalistaAutonomo) {
+      await guardarMemoriaAgente({
+        id_empresa,
+        id_usuario,
+        numero_agente: agente.numero,
+        rol_mensaje: 'user',
+        clave_memoria: `entrada_${agente.codigo.toLowerCase()}`,
+        contenido: JSON.stringify(contexto && Object.keys(contexto).length ? contexto : datos).slice(0, 1200),
+      });
+      await guardarMemoriaAgente({
+        id_empresa,
+        id_usuario,
+        numero_agente: agente.numero,
+        rol_mensaje: 'assistant',
+        clave_memoria: `respuesta_${agente.codigo.toLowerCase()}`,
+        contenido: diagnostico,
+        metadatos: { proveedor_modelo: proveedor, estado_ejecucion: estado },
+      });
+    }
   } catch (err) {
     estado = 'FALLIDA';
     proveedor = err?.proveedor || 'error-proveedor';

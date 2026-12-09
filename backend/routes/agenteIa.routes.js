@@ -11,7 +11,7 @@ const { validateIdParam } = require('../middlewares/validateMiddleware');
 router.use(authenticateJWT);
 
 router.get('/', ctrl.catalogo);
-router.get('/bitacora', authorizeRoles('Administrador', 'Auditor'), ctrl.bitacora);
+router.get('/bitacora', authorizeRoles('Administrador', 'Auditor', 'Colaborador'), ctrl.bitacora);
 
 // CRUD de memoria persistente en BD para los agentes IA
 router.get('/memorias', memoriaCtrl.listar);
