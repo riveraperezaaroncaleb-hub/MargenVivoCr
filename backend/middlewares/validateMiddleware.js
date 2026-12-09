@@ -95,9 +95,15 @@ const reglasLiveness = [
     .withMessage('No se detectaron micro-movimientos faciales reales'),
 ];
 
+const validateFacialChallenge = [
+  body('correo').trim().isEmail().normalizeEmail().withMessage('Correo electrónico inválido'),
+  handleValidationErrors,
+];
+
 const validateLoginFacial = [
   body('correo').trim().isEmail().normalizeEmail().withMessage('Correo electrónico inválido'),
   body('password').isString().notEmpty().withMessage('Contraseña requerida'),
+  body('desafio').optional().isString().withMessage('Desafío facial inválido'),
   body('descriptor')
     .isArray({ min: 128, max: 128 })
     .withMessage('El descriptor facial debe contener 128 valores'),
@@ -211,6 +217,7 @@ module.exports = {
   validateRegister,
   validateSolicitudRegistro,
   validateLogin,
+  validateFacialChallenge,
   validateLoginFacial,
   validateSolicitudBaja,
   validateForgotPassword,
