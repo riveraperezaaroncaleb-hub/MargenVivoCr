@@ -131,6 +131,7 @@ const CONFIG_MODULOS = {
     descripcion: 'Gestiona solicitudes de supresión de datos personales (Ley N.º 8968).',
     endpoint: '/solicitudes-eliminacion',
     campos: ['id_solicitud', 'id_usuario', 'motivo', 'estado', 'fecha_solicitud'],
+    accionResolverSolicitud: 'id_solicitud',
   },
 
   // === RAG Y FACTURAS ===
@@ -325,6 +326,16 @@ export default function ModuloFuncionalPage({ modulo }) {
     }
   };
 
+  const handleResolverSolicitud = async (id) => {
+    try {
+      await axiosClient.patch(`${cfg.endpoint}/${id}/resolver`, { estado: 'COMPLETADA' });
+      toast.success(`Solicitud #${id} resuelta`);
+      cargar();
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'No se pudo resolver la solicitud');
+    }
+  };
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -462,13 +473,13 @@ export default function ModuloFuncionalPage({ modulo }) {
                 {cfg.campos.map((c) => (
                   <th key={c} className="px-4 py-2.5 font-semibold">{c}</th>
                 ))}
-                {(cfg.accionesBorrador || cfg.accionEliminarId) && <th className="px-4 py-2.5 font-semibold">Acciones</th>}
+                {(cfg.accionesBorrador || cfg.accionEliminarId || cfg.accionResolverSolicitud) && <th className="px-4 py-2.5 font-semibold">Acciones</th>}
               </tr>
             </thead>
             <tbody>
               {datos.length === 0 ? (
                 <tr>
-                  <td colSpan={cfg.campos.length + (cfg.accionesBorrador || cfg.accionEliminarId ? 1 : 0)} className="px-4 py-6 text-center text-slate-500">
+                  <td colSpan={cfg.campos.length + (cfg.accionesBorrador || cfg.accionEliminarId || cfg.accionResolverSolicitud ? 1 : 0)} className="px-4 py-6 text-center text-slate-500">
                     {cargando ? 'Cargando registros...' : 'No hay registros para mostrar en este módulo.'}
                   </td>
                 </tr>
@@ -509,6 +520,19 @@ export default function ModuloFuncionalPage({ modulo }) {
                           title="Eliminar"
                         >
                           <XCircle className="w-4 h-4" />
+                        </button>
+                      </td>
+                    )}
+                    {cfg.accionResolverSolicitud && (
+                      <td className="px-4 py-2.5">
+                        <button
+                          type="button"
+                          onClick={() => handleResolverSolicitud(fila[cfg.accionResolverSolicitud])}
+                          className="inline-flex items-center gap-1 px-2 py-1 text-emerald-700 hover:bg-emerald-50 rounded cursor-pointer"
+                          title="Resolver"
+                        >
+                          <CheckCircle2 className="w-4 h-4" />
+                          Resolver
                         </button>
                       </td>
                     )}
