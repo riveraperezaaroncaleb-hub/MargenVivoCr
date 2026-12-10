@@ -63,11 +63,13 @@ test('AG-01 extrae líneas e impuestos desde XML de factura', () => {
 test('la firma HMAC del webhook es verificable y rechaza modificaciones', () => {
   const secreto = 'secreto-de-prueba-no-produccion';
   const cuerpo = JSON.stringify({ id_empresa: 1, texto_factura: facturaOcr });
-  const firma = calcularFirma(cuerpo, secreto);
+  const timestamp = String(Math.floor(Date.now() / 1000));
+  const firma = calcularFirma(cuerpo, secreto, timestamp);
 
-  assert.equal(verificarFirma(cuerpo, firma, secreto), true);
-  assert.equal(verificarFirma(`${cuerpo} `, firma, secreto), false);
-  assert.equal(verificarFirma(cuerpo, 'sha256=invalido', secreto), false);
+  assert.equal(verificarFirma(cuerpo, firma, secreto, timestamp), true);
+  assert.equal(verificarFirma(`${cuerpo} `, firma, secreto, timestamp), false);
+  assert.equal(verificarFirma(cuerpo, 'sha256=invalido', secreto, timestamp), false);
+  assert.equal(verificarFirma(cuerpo, firma, secreto, String(Number(timestamp) - 1)), false);
 });
 
 test('el proveedor deepseek usa base_url y modelo vigentes', () => {

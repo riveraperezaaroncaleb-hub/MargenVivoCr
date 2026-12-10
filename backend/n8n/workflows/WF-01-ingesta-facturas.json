@@ -13,7 +13,7 @@
       "El backend notifica al colaborador por correo para que confirme el registro"
     ],
     "agentes": ["AG-01"],
-    "seguridad": "X-N8N-Signature = HMAC-SHA256 del cuerpo JSON con N8N_WEBHOOK_SECRET; sin tokens versionados"
+    "seguridad": "X-N8N-Signature = HMAC-SHA256 de timestamp.cuerpo JSON con N8N_WEBHOOK_SECRET; X-Timestamp en epoch segundos con ventana de 5 minutos; sin tokens versionados"
   },
   "settings": { "executionOrder": "v1" },
   "pinData": {},
@@ -88,7 +88,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const crypto = require('crypto');\nconst payload = $input.first().json;\nconst rawBody = JSON.stringify(payload);\nconst firma = 'sha256=' + crypto.createHmac('sha256', $env.N8N_WEBHOOK_SECRET).update(rawBody).digest('hex');\nreturn [{ json: { payload, rawBody, firma } }];"
+        "jsCode": "const crypto = require('crypto');\nconst payload = $input.first().json;\nconst timestamp = String(Math.floor(Date.now() / 1000));\nconst rawBody = JSON.stringify(payload);\nconst firma = 'sha256=' + crypto.createHmac('sha256', $env.N8N_WEBHOOK_SECRET).update(timestamp + '.' + rawBody).digest('hex');\nreturn [{ json: { payload, rawBody, firma, timestamp } }];"
       },
       "id": "wf01-firmar",
       "name": "Firmar payload",
@@ -104,7 +104,8 @@
         "headerParameters": {
           "parameters": [
             { "name": "Content-Type", "value": "application/json" },
-            { "name": "X-N8N-Signature", "value": "={{ $json.firma }}" }
+            { "name": "X-N8N-Signature", "value": "={{ $json.firma }}" },
+            { "name": "X-Timestamp", "value": "={{ $json.timestamp }}" }
           ]
         },
         "sendBody": true,
