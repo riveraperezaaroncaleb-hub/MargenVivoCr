@@ -32,6 +32,8 @@ jest.mock('../../models', () => {
 });
 
 process.env.JWT_SECRET = 'secreto-de-pruebas-http-con-mas-de-32-caracteres';
+process.env.DATA_HASH_KEY = process.env.DATA_HASH_KEY || 'hash-key-de-pruebas-con-mas-de-32-caracteres';
+process.env.DATA_ENCRYPTION_KEY = process.env.DATA_ENCRYPTION_KEY || 'a'.repeat(64);
 process.env.NODE_ENV = 'test';
 
 const app = require('../../app');
