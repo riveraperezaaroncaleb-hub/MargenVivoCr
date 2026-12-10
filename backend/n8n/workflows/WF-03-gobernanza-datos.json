@@ -14,7 +14,7 @@
       "El backend registra bitacora_auditoria y ejecuciones_n8n (WF-03)"
     ],
     "agentes": [],
-    "seguridad": "Doble verificación: HMAC del webhook n8n más correo del titular y confirmación explícita ANONIMIZAR; sin tokens versionados"
+    "seguridad": "Doble verificación: HMAC del webhook n8n con X-Timestamp (ventana de 5 minutos) más correo del titular y confirmación explícita ANONIMIZAR; sin tokens versionados"
   },
   "settings": { "executionOrder": "v1" },
   "pinData": {},
@@ -59,7 +59,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const crypto = require('crypto');\nconst payload = { id_usuario: Number($json.id_usuario), id_empresa: $json.id_empresa ? Number($json.id_empresa) : undefined, acepto_terminos: $json.acepto_terminos === true, acepto_privacidad: $json.acepto_privacidad === true, version_terminos: $json.version_terminos || 'v1.0', version_privacidad: $json.version_privacidad || 'v1.0-Ley8968', ip_registro: $json.ip_registro || null, fecha_aceptacion: $json.fecha_aceptacion || new Date().toISOString(), disparador: 'onboarding' };\nconst rawBody = JSON.stringify(payload);\nconst firma = 'sha256=' + crypto.createHmac('sha256', $env.N8N_WEBHOOK_SECRET).update(rawBody).digest('hex');\nreturn [{ json: { payload, rawBody, firma } }];"
+        "jsCode": "const crypto = require('crypto');\nconst payload = { id_usuario: Number($json.id_usuario), id_empresa: $json.id_empresa ? Number($json.id_empresa) : undefined, acepto_terminos: $json.acepto_terminos === true, acepto_privacidad: $json.acepto_privacidad === true, version_terminos: $json.version_terminos || 'v1.0', version_privacidad: $json.version_privacidad || 'v1.0-Ley8968', ip_registro: $json.ip_registro || null, fecha_aceptacion: $json.fecha_aceptacion || new Date().toISOString(), disparador: 'onboarding' };\nconst timestamp = String(Math.floor(Date.now() / 1000));\nconst rawBody = JSON.stringify(payload);\nconst firma = 'sha256=' + crypto.createHmac('sha256', $env.N8N_WEBHOOK_SECRET).update(timestamp + '.' + rawBody).digest('hex');\nreturn [{ json: { payload, rawBody, firma, timestamp } }];"
       },
       "id": "wf03-firmar-onboarding",
       "name": "Firmar onboarding",
@@ -75,7 +75,8 @@
         "headerParameters": {
           "parameters": [
             { "name": "Content-Type", "value": "application/json" },
-            { "name": "X-N8N-Signature", "value": "={{ $json.firma }}" }
+            { "name": "X-N8N-Signature", "value": "={{ $json.firma }}" },
+            { "name": "X-Timestamp", "value": "={{ $json.timestamp }}" }
           ]
         },
         "sendBody": true,
@@ -91,7 +92,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const crypto = require('crypto');\nconst payload = { id_usuario: Number($json.id_usuario), correo: $json.correo, confirmacion: 'ANONIMIZAR', motivo: $json.motivo || 'Solicitud de baja del titular', ip_registro: $json.ip_registro || null, disparador: 'baja' };\nconst rawBody = JSON.stringify(payload);\nconst firma = 'sha256=' + crypto.createHmac('sha256', $env.N8N_WEBHOOK_SECRET).update(rawBody).digest('hex');\nreturn [{ json: { payload, rawBody, firma } }];"
+        "jsCode": "const crypto = require('crypto');\nconst payload = { id_usuario: Number($json.id_usuario), correo: $json.correo, confirmacion: 'ANONIMIZAR', motivo: $json.motivo || 'Solicitud de baja del titular', ip_registro: $json.ip_registro || null, disparador: 'baja' };\nconst timestamp = String(Math.floor(Date.now() / 1000));\nconst rawBody = JSON.stringify(payload);\nconst firma = 'sha256=' + crypto.createHmac('sha256', $env.N8N_WEBHOOK_SECRET).update(timestamp + '.' + rawBody).digest('hex');\nreturn [{ json: { payload, rawBody, firma, timestamp } }];"
       },
       "id": "wf03-firmar-baja",
       "name": "Firmar baja",
@@ -107,7 +108,8 @@
         "headerParameters": {
           "parameters": [
             { "name": "Content-Type", "value": "application/json" },
-            { "name": "X-N8N-Signature", "value": "={{ $json.firma }}" }
+            { "name": "X-N8N-Signature", "value": "={{ $json.firma }}" },
+            { "name": "X-Timestamp", "value": "={{ $json.timestamp }}" }
           ]
         },
         "sendBody": true,

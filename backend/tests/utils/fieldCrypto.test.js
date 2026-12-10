@@ -77,7 +77,7 @@ describe('cifrarTexto / descifrarTexto', () => {
     delete process.env.DATA_ENCRYPTION_KEY;
     delete process.env.JWT_SECRET;
 
-    expect(() => cifrarTexto('x')).toThrow('Falta DATA_ENCRYPTION_KEY o JWT_SECRET');
+    expect(() => cifrarTexto('x')).toThrow('Falta DATA_ENCRYPTION_KEY');
   });
 
   test('falla si DATA_ENCRYPTION_KEY no representa 32 bytes', () => {

@@ -124,8 +124,9 @@ ejecutan heurísticas locales deterministas (`heuristica-local`).
 - Pasos: leer adjunto → extraer texto (PDF) o usar XML/texto plano → firmar el cuerpo con HMAC-SHA256 →
   `POST /api/webhooks/n8n/facturas` → AG-01 → borrador → notificación al colaborador → bitácoras.
 - Problema: elimina la digitación manual de facturas recibidas por correo.
-- Seguridad: cabecera `X-N8N-Signature` calculada con `N8N_WEBHOOK_SECRET`; la ruta está exenta de CSRF solo
-  porque exige esa firma. El secreto no se versiona.
+- Seguridad: cabecera `X-N8N-Signature` = HMAC-SHA256 de `X-Timestamp + "." + cuerpo` con `N8N_WEBHOOK_SECRET`;
+  `X-Timestamp` (epoch en segundos) debe estar a no más de 5 minutos del servidor, si no la petición se rechaza.
+  La ruta está exenta de CSRF solo porque exige esa firma. El secreto no se versiona.
 
 **WF-02 — Resumen ejecutivo diario de márgenes** (`n8n/workflows/WF-02-resumen-ejecutivo.json`):
 
