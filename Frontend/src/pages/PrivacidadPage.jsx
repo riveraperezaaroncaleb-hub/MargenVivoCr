@@ -57,7 +57,7 @@ const SECCIONES = [
       'Ministerio de Hacienda de Costa Rica: consulta del estado tributario de un número de identificación que la empresa ingresa para validar a un tercero. Esta consulta se limita a ese número.',
       'Proveedores de cotizaciones de mercado (Yahoo Finance): consulta de precios públicos. No se envían datos personales.',
       'Proveedor de correo transaccional (Resend): recibe la dirección de correo del destinatario y el contenido del mensaje (restablecimiento de contraseña y constancias).',
-      'Proveedores de modelos de lenguaje (por ejemplo DeepSeek u OpenAI, según la configuración del servicio): reciben texto pseudonimizado para generar el análisis del agente.',
+      'Proveedores de modelos de lenguaje (por ejemplo DeepSeek, OpenAI o Gemini de Google, según la configuración del servicio): reciben texto pseudonimizado para generar el análisis del agente.',
       'Proveedores de alojamiento, base de datos y automatización (n8n): almacenan o procesan los datos bajo sus propias medidas de seguridad. Las llamadas automatizadas se firman para verificar su origen.',
     ],
   },
