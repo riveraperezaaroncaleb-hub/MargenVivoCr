@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { BarChart3, PieChart, TrendingUp } from 'lucide-react';
 import { formatCurrency, formatNumber } from '../../utils/formatters';
 
-const DONUT_COLORS = ['#2563EB', '#059669', '#D97706', '#0284C7', '#7C3AED'];
+const DONUT_COLORS = ['#059669', '#0284C7', '#10B981', '#D97706', '#475569'];
 
 export default function DashboardCharts({ ventas = [], compras = [], gastos = [], items = [], alertas = [], tcVenta = null }) {
   const tasaCambio = Number(tcVenta) > 0 ? Number(tcVenta) : null;
@@ -26,10 +26,10 @@ export default function DashboardCharts({ ventas = [], compras = [], gastos = []
     return {
       maxVal,
       series: [
-        { label: 'Ventas', valor: totalVentas, fill: '#1D4ED8' },
-        { label: 'Compras', valor: totalCompras, fill: '#059669' },
+        { label: 'Ventas', valor: totalVentas, fill: '#059669' },
+        { label: 'Compras', valor: totalCompras, fill: '#0284C7' },
         { label: 'Gastos', valor: totalGastos, fill: '#D97706' },
-        { label: 'Margen', valor: Math.max(margenNeto, 0), fill: '#0284C7' },
+        { label: 'Margen', valor: Math.max(margenNeto, 0), fill: '#10B981' },
       ],
     };
   }, [ventas, compras, gastos, tasaCambio]);
@@ -115,13 +115,13 @@ export default function DashboardCharts({ ventas = [], compras = [], gastos = []
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
       {/* 1. Diagrama de Barras Verticales: Flujo Financiero */}
-      <div className="bg-white rounded-xl border border-blue-100 overflow-hidden shadow-2xs dark:bg-slate-900 dark:border-slate-800">
-        <div className="bg-[#0F294A] text-white px-5 py-3 flex items-center justify-between">
+      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs dark:bg-slate-900 dark:border-slate-800">
+        <div className="bg-[#0F172A] text-white px-5 py-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <BarChart3 className="w-4 h-4 text-blue-300" />
+            <BarChart3 className="w-4 h-4 text-[#38BDF8]" />
             <h2 className="text-sm font-bold uppercase tracking-wide">Diagrama de Flujo Financiero (CRC)</h2>
           </div>
-          <span className="text-[11px] text-blue-200">{ventas.length + compras.length + gastos.length} reg.</span>
+          <span className="text-[11px] text-slate-200">{ventas.length + compras.length + gastos.length} reg.</span>
         </div>
         <div className="p-5">
           <svg viewBox="0 0 360 175" className="w-full h-48 overflow-visible" role="img" aria-label="Diagrama de barras de flujo financiero">
@@ -158,8 +158,8 @@ export default function DashboardCharts({ ventas = [], compras = [], gastos = []
       </div>
 
       {/* 2. Diagrama de Línea y Área: Evolución de Margen % */}
-      <div className="bg-white rounded-xl border border-blue-100 overflow-hidden shadow-2xs dark:bg-slate-900 dark:border-slate-800">
-        <div className="bg-[#0F294A] text-white px-5 py-3 flex items-center justify-between">
+      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs dark:bg-slate-900 dark:border-slate-800">
+        <div className="bg-[#0F172A] text-white px-5 py-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <TrendingUp className="w-4 h-4 text-emerald-400" />
             <h2 className="text-sm font-bold uppercase tracking-wide">Diagrama de Evolución de Margen (%)</h2>
@@ -223,8 +223,8 @@ export default function DashboardCharts({ ventas = [], compras = [], gastos = []
       </div>
 
       {/* 3. Diagrama de Dona (Donut SVG): Gastos por Categoría y Alertas */}
-      <div className="bg-white rounded-xl border border-blue-100 overflow-hidden shadow-2xs dark:bg-slate-900 dark:border-slate-800">
-        <div className="bg-[#0F294A] text-white px-5 py-3 flex items-center gap-2">
+      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs dark:bg-slate-900 dark:border-slate-800">
+        <div className="bg-[#0F172A] text-white px-5 py-3 flex items-center gap-2">
           <PieChart className="w-4 h-4 text-amber-300" />
           <h2 className="text-sm font-bold uppercase tracking-wide">Diagrama de Gastos por Categoría y Alertas</h2>
         </div>
@@ -285,17 +285,17 @@ export default function DashboardCharts({ ventas = [], compras = [], gastos = []
               <p className="text-[10px] font-semibold text-amber-700 dark:text-amber-300">RUNWAY</p>
               <p className="text-base font-bold tabular-nums text-amber-800 dark:text-amber-200">{conteoAlertas.RUNWAY}</p>
             </div>
-            <div className="rounded-lg bg-blue-50 border border-blue-200 p-2 dark:bg-blue-950/40 dark:border-blue-900">
-              <p className="text-[10px] font-semibold text-blue-700 dark:text-blue-300">FUGA</p>
-              <p className="text-base font-bold tabular-nums text-blue-800 dark:text-blue-200">{conteoAlertas.FUGA}</p>
+            <div className="rounded-lg bg-[#F8FAFC] border border-slate-200 p-2 dark:bg-[#0F172A]/90 dark:border-slate-800">
+              <p className="text-[10px] font-semibold text-[#0284C7] dark:text-[#38BDF8]">FUGA</p>
+              <p className="text-base font-bold tabular-nums text-[#0F172A] dark:text-slate-200">{conteoAlertas.FUGA}</p>
             </div>
           </div>
         </div>
       </div>
 
       {/* 4. Diagrama de Barras Horizontales: Capital Inmovilizado Stock × CPP */}
-      <div className="bg-white rounded-xl border border-blue-100 overflow-hidden shadow-2xs dark:bg-slate-900 dark:border-slate-800">
-        <div className="bg-[#0F294A] text-white px-5 py-3 flex items-center gap-2">
+      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs dark:bg-slate-900 dark:border-slate-800">
+        <div className="bg-[#0F172A] text-white px-5 py-3 flex items-center gap-2">
           <BarChart3 className="w-4 h-4 text-sky-300" />
           <h2 className="text-sm font-bold uppercase tracking-wide">Diagrama de Capital en Inventario (Stock × CPP)</h2>
         </div>
@@ -309,12 +309,12 @@ export default function DashboardCharts({ ventas = [], compras = [], gastos = []
                   <span className="font-medium text-slate-800 dark:text-slate-200 truncate pr-2">{it.nombre}</span>
                   <span className="tabular-nums font-semibold text-slate-900 dark:text-slate-100 shrink-0">
                     {formatCurrency(it.valor, 'CRC')} ·{' '}
-                    <span className={it.cobertura < 7 ? 'text-rose-600' : 'text-blue-700'}>{it.cobertura}d</span>
+                    <span className={it.cobertura < 7 ? 'text-rose-600' : 'text-[#0284C7]'}>{it.cobertura}d</span>
                   </span>
                 </div>
                 <div className="w-full h-3 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                   <div
-                    className={`h-full rounded-full ${it.cobertura < 7 ? 'bg-rose-500' : 'bg-blue-600'}`}
+                    className={`h-full rounded-full ${it.cobertura < 7 ? 'bg-rose-500' : 'bg-[#059669]'}`}
                     style={{ width: `${Math.max(it.valor > 0 ? 4 : 0, it.pct)}%` }}
                   />
                 </div>

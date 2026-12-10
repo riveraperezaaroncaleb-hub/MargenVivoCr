@@ -32,7 +32,7 @@ export default function ForgotPasswordPage() {
       title="Recuperar acceso"
       subtitle="Te enviaremos un enlace seguro para crear una nueva contraseña"
       footer={
-        <Link to="/login" className="font-semibold text-blue-700 hover:text-blue-800 dark:text-blue-300">
+        <Link to="/login" className="font-semibold text-[#0284C7] hover:text-[#0F172A] dark:text-[#38BDF8]">
           Volver a iniciar sesión
         </Link>
       }
@@ -67,14 +67,14 @@ export default function ForgotPasswordPage() {
               value={correo}
               onChange={(e) => setCorreo(e.target.value)}
               placeholder="usuario@empresa.cr"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 dark:bg-slate-950 dark:border-slate-700 dark:text-slate-100 dark:placeholder:text-slate-500"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#059669] focus:border-[#059669] dark:bg-slate-950 dark:border-slate-700 dark:text-slate-100 dark:placeholder:text-slate-500"
             />
           </div>
 
           <button
             type="submit"
             disabled={submitting}
-            className="w-full py-2.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white font-semibold text-sm transition-colors cursor-pointer disabled:opacity-50 shadow-sm dark:bg-blue-600 dark:hover:bg-blue-500"
+            className="w-full py-2.5 rounded-lg bg-[#059669] hover:bg-[#047857] text-white font-semibold text-sm transition-colors cursor-pointer disabled:opacity-50 shadow-sm dark:bg-[#059669] dark:hover:bg-emerald-500"
           >
             {submitting ? 'Enviando...' : 'Enviar enlace de recuperación'}
           </button>

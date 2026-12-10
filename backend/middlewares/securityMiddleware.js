@@ -5,10 +5,22 @@ const cors = require('cors');
 const hpp = require('hpp');
 const rateLimit = require('express-rate-limit');
 
-const allowedOrigins = (process.env.CORS_ORIGINS || 'http://localhost:5173')
-  .split(',')
-  .map((o) => o.trim())
-  .filter(Boolean);
+const allowedOrigins = Array.from(
+  new Set(
+    [
+      process.env.CORS_ORIGINS,
+      process.env.CORS_ORIGIN,
+      process.env.FRONTEND_URL,
+      ...(process.env.CORS_ORIGINS || process.env.CORS_ORIGIN || process.env.FRONTEND_URL
+        ? []
+        : ['http://localhost:5173']),
+    ]
+      .filter(Boolean)
+      .flatMap((valor) => valor.split(','))
+      .map((o) => o.trim().replace(/\/$/, ''))
+      .filter(Boolean)
+  )
+);
 
 const helmetMiddleware = helmet({
   contentSecurityPolicy: {

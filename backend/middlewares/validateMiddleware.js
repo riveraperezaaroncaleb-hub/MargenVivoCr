@@ -173,7 +173,16 @@ const validateCreatePoliticaCabys = [
 ];
 
 const validateExtraccionFactura = [
-  body('texto_factura').isString().isLength({ min: 10, max: 50000 }).withMessage('texto_factura requerido (10 a 50000 caracteres)'),
+  body('texto_factura').optional().isString().isLength({ max: 100000 }).withMessage('texto_factura inválido'),
+  body('archivo_base64').optional().isString().isLength({ max: 6000000 }).withMessage('archivo_base64 excede tamaño permitido'),
+  body().custom((value) => {
+    const tieneTexto = typeof value?.texto_factura === 'string' && value.texto_factura.trim().length >= 10;
+    const tieneArchivo = typeof value?.archivo_base64 === 'string' && value.archivo_base64.trim().length >= 10;
+    if (!tieneTexto && !tieneArchivo) {
+      throw new Error('Debe enviar texto_factura o archivo_base64');
+    }
+    return true;
+  }),
   body('nombre_archivo').optional().isString().isLength({ max: 255 }).withMessage('nombre_archivo inválido'),
   body('tipo_mime').optional().isString().isLength({ max: 100 }).withMessage('tipo_mime inválido'),
   body('emisor').optional().isString().isLength({ max: 180 }).withMessage('emisor inválido'),

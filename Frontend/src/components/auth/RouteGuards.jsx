@@ -1,6 +1,16 @@
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../../context/useAuth';
 
+export const RUTA_INICIO_POR_ROL = {
+  Administrador: '/dashboard',
+  Colaborador: '/ventas',
+  Cliente: '/cliente',
+};
+
+export function obtenerRutaInicioPorRol(rol) {
+  return RUTA_INICIO_POR_ROL[rol] || '/';
+}
+
 export function LoadingScreen() {
   return (
     <div className="min-h-screen flex items-center justify-center text-sm text-slate-500 dark:text-slate-400">
@@ -26,19 +36,22 @@ export function RoleRoute({ roles, children }) {
   if (loading) {
     return <LoadingScreen />;
   }
-  if (!user || !roles.includes(user.rol)) {
-    return <Navigate to="/dashboard" replace />;
+  if (!user) {
+    return <Navigate to="/" replace />;
+  }
+  if (!roles.includes(user.rol)) {
+    return <Navigate to={obtenerRutaInicioPorRol(user.rol)} replace />;
   }
   return children;
 }
 
 export function PublicOnlyRoute({ children }) {
-  const { isAuthenticated, loading } = useAuth();
+  const { isAuthenticated, loading, user } = useAuth();
   if (loading) {
     return <LoadingScreen />;
   }
   if (isAuthenticated) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to={obtenerRutaInicioPorRol(user?.rol)} replace />;
   }
   return children;
 }

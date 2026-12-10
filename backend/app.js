@@ -26,6 +26,7 @@ app.use(helmetMiddleware);
 app.use(corsMiddleware);
 app.use(globalRateLimiter);
 app.use(cookieParser());
+app.use('/api/agentes-ia/ag01', express.json({ limit: '5mb' }));
 app.use(
   express.json({
     limit: '100kb',
@@ -74,6 +75,7 @@ app.use(
 
 // Lote 1: Auth, RBAC, Gobernanza Ley N.º 8968 y BCCR
 app.use('/api/auth', require('./routes/auth.routes'));
+app.use('/api/publico', require('./routes/publico.routes'));
 app.use('/api/gobernanza', require('./routes/gobernanza.routes'));
 app.use('/api/integraciones', require('./routes/integracion.routes'));
 
@@ -112,6 +114,9 @@ app.use('/api/politicas-margen', require('./routes/politicaMargenCabysRoutes'));
 
 app.use('/api/health', require('./routes/health.routes'));
 app.use('/api/dashboard', require('./routes/dashboard.routes'));
+app.use('/api/reportes', require('./routes/reporte.routes'));
+app.use('/api/publico', require('./routes/publico.routes'));
+app.use('/api/portal-cliente', require('./routes/portalCliente.routes'));
 
 app.get('/', (_req, res) => {
   res.status(200).json({ message: 'MargenVivo API segura funcionando correctamente' });
@@ -136,6 +141,12 @@ if (require.main === module) {
     .authenticate()
     .then(() => {
       console.log('Conexión a MySQL establecida correctamente.');
+      if (process.env.REPORTE_EMPRESAS_AUTO === 'true' || process.env.PROCESOS_AUTOMATICOS_IA === 'true') {
+        const { iniciarSchedulerReporteEmpresas } = require('./services/reporteEmpresasScheduler');
+        iniciarSchedulerReporteEmpresas();
+      }
+      const { iniciarSchedulerAnalistaAutonomo } = require('./services/analistaAutonomoScheduler');
+      iniciarSchedulerAnalistaAutonomo();
       app.listen(PORT, () => {
         console.log(`Servidor seguro corriendo en http://localhost:${PORT}`);
       });

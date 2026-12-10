@@ -41,9 +41,10 @@ exports.haciendaContribuyente = async (req, res) => {
       detalle_cambio: { identificacion_hash: identificacionHash },
     });
     const resultado = await consultarContribuyente(req.params.identificacion);
-    return res.status(200).json(resultado);
+    const status = resultado.validado ? 200 : (resultado.codigo_http || 503);
+    return res.status(status).json(resultado);
   } catch {
-    return res.status(200).json({
+    return res.status(503).json({
       validado: false,
       mensaje: 'Error consultando Hacienda CR; puede continuar manualmente',
     });

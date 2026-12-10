@@ -3,7 +3,12 @@
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { analizarFactura } = require('../services/agents/ag01FacturaService');
+const zlib = require('zlib');
+const {
+  analizarFactura,
+  extraerTextoDePdf,
+  construirFacturaFormateada,
+} = require('../services/agents/ag01FacturaService');
 const { obtenerConfiguracionModelo } = require('../services/agents/shared/iaModeloService');
 const { calcularFirma, verificarFirma } = require('../middlewares/n8nAuthMiddleware');
 const { verifyCsrfToken } = require('../middlewares/csrfMiddleware');
@@ -136,4 +141,81 @@ test('WF-01 usa IMAP/webhook, firma HMAC y no versiona credenciales', () => {
   assert.ok(texto.includes('X-N8N-Signature'));
   assert.equal(texto.includes('BACKEND_BEARER_TOKEN'), false);
   assert.ok(workflow.documentacion.problema_negocio.length > 20);
+});
+
+test('AG-01 extrae XML oficial de Hacienda CR y enmascara IBAN y correos', () => {
+  const xmlHacienda = `<?xml version="1.0" encoding="utf-8"?>
+<FacturaElectronica>
+  <NumeroConsecutivo>00100001010000000425</NumeroConsecutivo>
+  <FechaEmision>2026-12-07T09:15:00-06:00</FechaEmision>
+  <Emisor>
+    <Nombre>Insumos del Valle S.A.</Nombre>
+    <Identificacion>
+      <Tipo>02</Tipo>
+      <Numero>3101554433</Numero>
+    </Identificacion>
+    <CorreoElectronico>facturacion@insumosvalle.cr</CorreoElectronico>
+  </Emisor>
+  <DetalleServicio>
+    <LineaDetalle>
+      <Cantidad>3</Cantidad>
+      <Detalle>Café molido gourmet 500g (Transferencia CR05015202001026284066)</Detalle>
+      <PrecioUnitario>4500</PrecioUnitario>
+      <SubTotal>13500</SubTotal>
+    </LineaDetalle>
+  </DetalleServicio>
+  <ResumenFactura>
+    <TotalImpuesto>1755</TotalImpuesto>
+    <TotalComprobante>15255</TotalComprobante>
+  </ResumenFactura>
+</FacturaElectronica>`;
+
+  const { datos, fallback } = analizarFactura({
+    texto_factura: xmlHacienda,
+    tipo_mime: 'application/xml',
+  });
+  const serializado = JSON.stringify({ datos, fallback });
+
+  assert.equal(serializado.includes('facturacion@insumosvalle.cr'), false);
+  assert.equal(serializado.includes('CR05015202001026284066'), false);
+  assert.equal(datos.emisor, 'Insumos del Valle S.A.');
+  assert.equal(datos.cedula, '3101554433');
+  assert.equal(datos.fecha, '2026-12-07T09:15:00-06:00');
+  assert.equal(datos.impuestos, 1755);
+  assert.equal(datos.total, 15255);
+  assert.equal(datos.lineas.length, 1);
+  assert.equal(datos.lineas[0].cantidad, 3);
+  assert.equal(datos.lineas[0].precio_unitario, 4500);
+});
+
+test('AG-01 rechaza formatos no reconocidos sin inventar datos', () => {
+  assert.throws(
+    () => analizarFactura({ texto_factura: 'Hola mundo, esto es un mensaje cualquiera.' }),
+    (err) => err.code === 'FORMATO_FACTURA_INVALIDO' && err.statusCode === 422
+  );
+
+  assert.throws(
+    () => analizarFactura({ texto_factura: '<Catalogo><Item>Prueba</Item></Catalogo>' }),
+    (err) => err.code === 'FORMATO_FACTURA_INVALIDO' && err.statusCode === 422
+  );
+});
+
+test('AG-01 extrae texto de PDF comprimido y genera factura legible (no solo JSON)', () => {
+  const contenidoStream = 'BT (Emisor: Cafe del Sur S.A.) Tj (Cedula: 3-101-778899) Tj (Fecha: 2026-12-07) Tj (Total: 11300) Tj (IVA: 1300) Tj ET';
+  const comprimido = zlib.deflateSync(Buffer.from(contenidoStream, 'latin1'));
+  const pdfBuffer = Buffer.concat([
+    Buffer.from('%PDF-1.4\n1 0 obj\n<< /Filter /FlateDecode >>\nstream\n', 'latin1'),
+    comprimido,
+    Buffer.from('\nendstream\nendobj\n%%EOF', 'latin1'),
+  ]);
+
+  const textoExtraido = extraerTextoDePdf(pdfBuffer);
+  assert.ok(textoExtraido.includes('Cafe del Sur S.A.'));
+
+  const { datos } = analizarFactura({ texto_factura: textoExtraido, nombre_archivo: 'factura.pdf' });
+  const formateada = construirFacturaFormateada(datos);
+  assert.equal(formateada.encabezado.emisor, 'Cafe del Sur S.A.');
+  assert.equal(formateada.totales.total, 11300);
+  assert.ok(formateada.resumen_legible.includes('COMPROBANTE EXTRAÍDO'));
+  assert.ok(formateada.resumen_legible.includes('Total:'));
 });

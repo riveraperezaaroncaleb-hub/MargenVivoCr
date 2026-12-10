@@ -31,6 +31,9 @@ module.exports = (sequelize, DataTypes) => {
         defaultValue: 'PENDIENTE',
       },
       url_respaldo_archivo: { type: DataTypes.STRING(255), allowNull: true },
+      estado: { type: DataTypes.ENUM('ACTIVO', 'ANULADO'), allowNull: false, defaultValue: 'ACTIVO' },
+      anulado_en: { type: DataTypes.DATE, allowNull: true },
+      motivo_anulacion: { type: DataTypes.STRING(255), allowNull: true },
     },
     {
       sequelize,
