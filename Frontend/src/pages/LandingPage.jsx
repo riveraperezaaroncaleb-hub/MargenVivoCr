@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { lazy, Suspense, useRef } from 'react';
+import { useRef } from 'react';
 import {
   ArrowRight,
   BarChart3,
@@ -24,7 +24,6 @@ import Footer from '../components/layout/Footer';
 import { useTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/useLanguage';
 
-const AsistenteLanding = lazy(() => import('../components/shared/AsistenteLanding'));
 import { usePageTranslation } from '../hooks/usePageTranslation';
 
 const CAPACIDADES = [
@@ -275,9 +274,6 @@ export default function LandingPage() {
       </section>
 
       <Footer />
-      <Suspense fallback={null}>
-        <AsistenteLanding />
-      </Suspense>
     </main>
   );
 }
