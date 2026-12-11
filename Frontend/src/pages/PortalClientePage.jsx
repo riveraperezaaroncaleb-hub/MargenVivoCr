@@ -8,6 +8,10 @@ import {
 } from '../api/portalClienteService';
 import { formatCurrency, formatNumber } from '../utils/formatters';
 
+function obtenerDatosPortal() {
+  return Promise.all([getCatalogoCliente(), getMisComprasCliente()]);
+}
+
 export default function PortalClientePage() {
   const [catalogo, setCatalogo] = useState([]);
   const [tipoCambio, setTipoCambio] = useState(null);
@@ -24,10 +28,7 @@ export default function PortalClientePage() {
     setCargando(true);
     setError('');
     try {
-      const [catRes, comprasRes] = await Promise.all([
-        getCatalogoCliente(),
-        getMisComprasCliente(),
-      ]);
+      const [catRes, comprasRes] = await obtenerDatosPortal();
       setCatalogo(catRes.items);
       setTipoCambio(catRes.tipo_cambio);
       setCompras(comprasRes);
@@ -39,8 +40,26 @@ export default function PortalClientePage() {
   }, []);
 
   useEffect(() => {
-    cargar();
-  }, [cargar]);
+    let activo = true;
+    obtenerDatosPortal()
+      .then(([catRes, comprasRes]) => {
+        if (!activo) return;
+        setCatalogo(catRes.items);
+        setTipoCambio(catRes.tipo_cambio);
+        setCompras(comprasRes);
+      })
+      .catch((err) => {
+        if (activo) {
+          setError(err?.response?.data?.error || 'No fue posible cargar la información del portal.');
+        }
+      })
+      .finally(() => {
+        if (activo) setCargando(false);
+      });
+    return () => {
+      activo = false;
+    };
+  }, []);
 
   const productosFiltrados = useMemo(() => {
     const q = busqueda.trim().toLowerCase();

@@ -14,7 +14,6 @@ import {
   Cpu,
   Database,
   DollarSign,
-  Download,
   FileCheck2,
   FileSpreadsheet,
   FileText,
@@ -26,18 +25,14 @@ import {
   KeyRound,
   Layers,
   LayoutDashboard,
-  Lock,
   LogOut,
   Megaphone,
   MessageSquare,
   Package,
-  PackageCheck,
   Percent,
-  PlusCircle,
   Receipt,
   ScanFace,
   ScrollText,
-  Search,
   Settings,
   Shield,
   ShieldAlert,
@@ -49,9 +44,7 @@ import {
   Store,
   Tag,
   TrendingUp,
-  Upload,
   User,
-  UserCheck,
   UserPlus,
   Users,
   Wallet,
@@ -61,7 +54,7 @@ import {
 import { useAuth } from '../../context/useAuth';
 import MargenVivoLogo from '../shared/MargenVivoLogo';
 
-export const LINKS_POR_ROL = [
+const LINKS_POR_ROL = [
   // === ADMINISTRADOR (48 opciones independientes y funcionales) ===
   { to: '/dashboard', label: 'Dashboard', seccion: 'Ejecutivo', icon: LayoutDashboard, roles: ['Administrador'] },
   { to: '/kpis', label: 'KPIs Ejecutivos', seccion: 'Ejecutivo', icon: BarChart3, roles: ['Administrador'] },
