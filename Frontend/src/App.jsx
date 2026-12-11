@@ -37,8 +37,6 @@ import ModuloFuncionalPage from './pages/ModuloFuncionalPage';
 import ReportesAutomaticosPage from './pages/ReportesAutomaticosPage';
 import PortalClientePage from './pages/PortalClientePage';
 
-const ROLES_GESTION = ['Administrador', 'Colaborador', 'Auditor'];
-
 export default function App() {
   return (
     <ThemeProvider>

@@ -47,8 +47,14 @@ function leerArchivoBase64(file) {
 export default function AgentesIaPage() {
   const { user } = useAuth();
   const [searchParams] = useSearchParams();
+  const tipoParam = searchParams.get('tipo');
   const [agentes, setAgentes] = useState([]);
-  const [filtroTipo, setFiltroTipo] = useState('TODOS');
+  const [filtroTipo, setFiltroTipo] = useState(() => {
+    if (tipoParam === 'automaticos') return 'AUTOMATICOS';
+    if (tipoParam === 'chatbots') return 'CHATBOTS';
+    return 'TODOS';
+  });
+  const [tipoParamAnterior, setTipoParamAnterior] = useState(tipoParam);
   const [seleccionado, setSeleccionado] = useState(null);
   const [contextoTexto, setContextoTexto] = useState('');
   const [campanaForm, setCampanaForm] = useState({
@@ -71,6 +77,12 @@ export default function AgentesIaPage() {
     fuente_referencia: '',
     contenido_texto: '',
   });
+
+  if (tipoParamAnterior !== tipoParam) {
+    setTipoParamAnterior(tipoParam);
+    if (tipoParam === 'automaticos') setFiltroTipo('AUTOMATICOS');
+    else if (tipoParam === 'chatbots') setFiltroTipo('CHATBOTS');
+  }
 
   const rolActual = user?.rol || 'Cliente';
   const puedeFacturas = rolActual === 'Administrador' || rolActual === 'Colaborador';
@@ -103,25 +115,12 @@ export default function AgentesIaPage() {
         const permitidos = lista.filter((ag) => ag.roles_permitidos?.includes(rolActual));
         const autonomoPermitido = permitidos.find((ag) => AGENTES_AUTONOMOS.includes(ag.numero));
         setSeleccionado(porParam || autonomoPermitido || permitidos[0] || lista[0] || null);
+        if (porParam) setResultado(null);
       })
       .catch(() => toast.error('No se pudo cargar el catálogo de agentes IA'));
     cargarDocsRag();
     cargarBorradores();
   }, [cargarBorradores, cargarDocsRag, rolActual, searchParams]);
-
-  useEffect(() => {
-    const tipoParam = searchParams.get('tipo');
-    if (tipoParam === 'automaticos') setFiltroTipo('AUTOMATICOS');
-    else if (tipoParam === 'chatbots') setFiltroTipo('CHATBOTS');
-    const paramAgente = Number(searchParams.get('agente'));
-    if (paramAgente && agentes.length > 0) {
-      const encontrado = agentes.find((ag) => ag.numero === paramAgente && ag.roles_permitidos?.includes(rolActual));
-      if (encontrado) {
-        setSeleccionado(encontrado);
-        setResultado(null);
-      }
-    }
-  }, [agentes, rolActual, searchParams]);
 
   useEffect(() => {
     if (!['Administrador', 'Auditor', 'Colaborador'].includes(rolActual)) return undefined;

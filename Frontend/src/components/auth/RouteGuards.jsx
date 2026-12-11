@@ -1,13 +1,13 @@
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../../context/useAuth';
 
-export const RUTA_INICIO_POR_ROL = {
+const RUTA_INICIO_POR_ROL = {
   Administrador: '/dashboard',
   Colaborador: '/ventas',
   Cliente: '/cliente',
 };
 
-export function obtenerRutaInicioPorRol(rol) {
+function obtenerRutaInicioPorRol(rol) {
   return RUTA_INICIO_POR_ROL[rol] || '/';
 }
 

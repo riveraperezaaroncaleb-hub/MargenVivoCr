@@ -8,8 +8,8 @@ const { authorizeRoles } = require('../middlewares/roleMiddleware');
 
 router.use(authenticateJWT);
 
-router.get('/workflows', ctrl.listarWorkflows);
-router.get('/workflows/:codigo', ctrl.obtenerWorkflow);
+router.get('/workflows', authorizeRoles('Administrador', 'Auditor'), ctrl.listarWorkflows);
+router.get('/workflows/:codigo', authorizeRoles('Administrador', 'Auditor'), ctrl.obtenerWorkflow);
 router.get('/', authorizeRoles('Administrador', 'Auditor'), ctrl.listar);
 router.post('/', authorizeRoles('Administrador', 'Colaborador'), ctrl.registrar);
 

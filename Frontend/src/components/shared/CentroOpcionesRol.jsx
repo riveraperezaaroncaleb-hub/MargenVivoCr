@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Search, Sparkles } from 'lucide-react';
 import { useAuth } from '../../context/useAuth';
 
-export const OPCIONES_POR_ROL = {
+const OPCIONES_POR_ROL = {
   Administrador: [
     { id: 'adm-1', categoria: 'Gobierno y Usuarios', titulo: 'Gestión de usuarios', desc: 'Crear, editar y asignar roles de acceso.', to: '/usuarios' },
     { id: 'adm-2', categoria: 'Gobierno y Usuarios', titulo: 'Control RBAC por rol', desc: 'Revisar permisos de Administrador, Colaborador y Cliente.', to: '/usuarios' },
