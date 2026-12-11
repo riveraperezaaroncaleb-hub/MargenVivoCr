@@ -25,6 +25,8 @@ jobs:
 
   backend:
     runs-on: ubuntu-latest
+    env:
+      JWT_SECRET: ci-test-only-jwt-secret-0123456789
     defaults:
       run:
         working-directory: backend
