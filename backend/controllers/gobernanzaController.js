@@ -35,6 +35,15 @@ exports.solicitudBaja = async (req, res) => {
 
     res.clearCookie('access_token', { path: '/' });
 
+    if (notificacion.proveedor === 'fallido') {
+      return res.status(503).json({
+        error:
+          'La baja se completó, pero no se pudo enviar la constancia por correo. ' +
+          'Verifique la configuración del proveedor de correo o reintente la notificación.',
+        notificacion: notificacion.proveedor,
+      });
+    }
+
     return res.status(200).json({
       message: 'Datos personales anonimizados conforme a la Ley N.º 8968',
       solicitud: {

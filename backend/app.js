@@ -5,6 +5,7 @@ const path = require('path');
 const express = require('express');
 const cookieParser = require('cookie-parser');
 const sequelize = require('./config/database');
+const { validarEntornoProduccion } = require('./config/validarEntorno');
 const {
   helmetMiddleware,
   corsMiddleware,
@@ -136,6 +137,13 @@ app.use((err, _req, res, _next) => {
 });
 
 if (require.main === module) {
+  try {
+    validarEntornoProduccion();
+  } catch (err) {
+    console.error(err.message);
+    process.exit(1);
+  }
+
   sequelize
     .authenticate()
     .then(() => {

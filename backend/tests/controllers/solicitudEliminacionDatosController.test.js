@@ -142,6 +142,22 @@ describe('solicitudEliminacionDatosController.resolve', () => {
     expect(logAccess).toHaveBeenCalledWith(expect.objectContaining({ tipo_evento: 'SOLICITUD_ELIMINACION_RESUELTA' }));
   });
 
+  test('responde 503 cuando el envío de la constancia de baja falla', async () => {
+    const solicitud = { ...solicitudDe(9, 1), motivo: 'Quiero borrar mis datos', usuario: { id_empresa: 1, estado: 'ACTIVO' } };
+    solicitud.reload = jest.fn().mockResolvedValue(undefined);
+    models.SolicitudEliminacionDatos.findByPk.mockResolvedValue(solicitud);
+    anonimizarUsuario.mockResolvedValue({ correo: 'titular@empresa.cr', solicitud });
+    notificarConstanciaBaja.mockResolvedValue({ proveedor: 'fallido' });
+    const res = crearRes();
+
+    await ctrl.resolve(crearReq({ user: admin, params: { id: 11 }, body: { estado: 'COMPLETADA' } }), res);
+
+    expect(res.codigo).toBe(503);
+    expect(res.cuerpo.error).toMatch(/no se pudo enviar la constancia/i);
+    expect(res.cuerpo.notificacion).toBe('fallido');
+    expect(logAccess).toHaveBeenCalledWith(expect.objectContaining({ tipo_evento: 'SOLICITUD_ELIMINACION_RESUELTA' }));
+  });
+
   test('COMPLETADA ignora el flag datos_anonimizados=false del cuerpo: igual anonimiza', async () => {
     const solicitud = { ...solicitudDe(9, 1), motivo: 'Quiero borrar mis datos', usuario: { id_empresa: 1, estado: 'ACTIVO' } };
     solicitud.reload = jest.fn().mockResolvedValue(undefined);
