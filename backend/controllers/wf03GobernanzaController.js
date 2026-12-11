@@ -98,6 +98,15 @@ exports.registrarOnboarding = async (req, res) => {
       },
     });
 
+    if (notificacion.proveedor === 'fallido') {
+      return res.status(503).json({
+        error:
+          'El consentimiento se registró, pero no se pudo enviar la constancia por correo. ' +
+          'Reintente la notificación.',
+        notificacion: notificacion.proveedor,
+      });
+    }
+
     return res.status(reutilizado ? 200 : 201).json({
       message: reutilizado ? 'Consentimiento ya registrado con idéntica evidencia' : 'Consentimiento registrado y constancia enviada',
       consentimiento: {
@@ -205,6 +214,15 @@ exports.anonimizarTitular = async (req, res) => {
         verificado_por: 'WEBHOOK_N8N_CORREO_VERIFICADO',
       },
     });
+
+    if (notificacion.proveedor === 'fallido') {
+      return res.status(503).json({
+        error:
+          'La baja se completó, pero no se pudo enviar la constancia por correo. ' +
+          'Reintente la notificación.',
+        notificacion: notificacion.proveedor,
+      });
+    }
 
     return res.status(200).json({
       message: 'Datos anonimizados y constancia enviada conforme a la Ley N.º 8968',

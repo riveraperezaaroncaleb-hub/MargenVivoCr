@@ -467,6 +467,10 @@ exports.forgotPassword = async (req, res) => {
         expiresMinutes: minutosExpiracionReset(),
       });
     } catch (mailError) {
+      console.error(
+        '[recuperacion-password] No se pudo enviar el correo de recuperación:',
+        mailError.code || mailError.message
+      );
       await logAccess({
         id_empresa: usuario.id_empresa,
         id_usuario: usuario.id_usuario,

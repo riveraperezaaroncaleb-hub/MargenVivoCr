@@ -169,6 +169,15 @@ exports.resolve = async (req, res) => {
       },
     });
 
+    if (notificacion === 'fallido') {
+      return res.status(503).json({
+        error:
+          'La solicitud se resolvió, pero no se pudo enviar la constancia de baja por correo. ' +
+          'Reintente la notificación.',
+        notificacion,
+      });
+    }
+
     return res.status(200).json(solicitud);
   } catch (err) {
     return handleSequelizeError(res, err);
