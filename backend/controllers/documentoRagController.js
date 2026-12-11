@@ -17,15 +17,23 @@ function nivelUsuario(req) {
   return roles.reduce((nivel, rol) => Math.max(nivel, JERARQUIA_ROLES[rol] || 0), 0);
 }
 
+function esVisibleParaCliente(doc) {
+  return doc.es_publico === true || doc.rol_minimo_acceso === 'Cliente';
+}
+
 exports.listar = async (req, res) => {
   try {
     const nivel = nivelUsuario(req);
+    const esCliente = nivel === JERARQUIA_ROLES.Cliente;
     const docs = await DocumentoRag.findAll({
       where: { id_empresa: req.user.id_empresa, activo: true },
       order: [['creado_en', 'DESC']],
     });
 
-    const permitidos = docs.filter((d) => nivel >= (JERARQUIA_ROLES[d.rol_minimo_acceso] || 100));
+    const permitidos = docs.filter((d) => {
+      if (esCliente) return esVisibleParaCliente(d);
+      return nivel >= (JERARQUIA_ROLES[d.rol_minimo_acceso] || 100);
+    });
     return res.status(200).json(permitidos);
   } catch (err) {
     return handleSequelizeError(res, err);
@@ -40,9 +48,12 @@ exports.obtenerPorId = async (req, res) => {
     if (!doc) return res.status(404).json({ error: 'Documento RAG no encontrado' });
 
     const nivel = nivelUsuario(req);
-    const nivelMinimo = JERARQUIA_ROLES[doc.rol_minimo_acceso] || 100;
-    if (nivel < nivelMinimo) {
-      return res.status(403).json({ error: 'Nivel de rol insuficiente para este documento' });
+    const esCliente = nivel === JERARQUIA_ROLES.Cliente;
+    const visible = esCliente
+      ? esVisibleParaCliente(doc)
+      : nivel >= (JERARQUIA_ROLES[doc.rol_minimo_acceso] || 100);
+    if (!visible) {
+      return res.status(404).json({ error: 'Documento RAG no encontrado' });
     }
 
     return res.status(200).json(doc);
