@@ -215,27 +215,32 @@ const CONFIG_MODULOS = {
   },
 };
 
+async function obtenerDatosModulo(cfg) {
+  const { data } = await axiosClient.get(cfg.endpoint);
+  if (cfg.modo === 'resumen_kv') {
+    return { resumen: data, datos: [] };
+  }
+  const lista = Array.isArray(data) ? data : data?.items || data?.rows || [];
+  return { datos: cfg.filtroCliente ? cfg.filtroCliente(lista) : lista };
+}
+
 export default function ModuloFuncionalPage({ modulo }) {
   const cfg = CONFIG_MODULOS[modulo] || CONFIG_MODULOS.kpis;
   const [datos, setDatos] = useState([]);
   const [resumen, setResumen] = useState(null);
-  const [cargando, setCargando] = useState(false);
+  const [cargando, setCargando] = useState(() => cfg.modo !== 'simulador' && cfg.modo !== 'hacienda');
   const [formValues, setFormValues] = useState({});
   const [cedulaHacienda, setCedulaHacienda] = useState('');
   const [simPayload, setSimPayload] = useState({ variacion_tipo_cambio_pct: 5, variacion_costos_pct: 3 });
+  const [moduloAnterior, setModuloAnterior] = useState(modulo);
 
   const cargar = useCallback(async () => {
     if (cfg.modo === 'simulador' || cfg.modo === 'hacienda') return;
     setCargando(true);
     try {
-      const { data } = await axiosClient.get(cfg.endpoint);
-      if (cfg.modo === 'resumen_kv') {
-        setResumen(data);
-        setDatos([]);
-      } else {
-        const lista = Array.isArray(data) ? data : data?.items || data?.rows || [];
-        setDatos(cfg.filtroCliente ? cfg.filtroCliente(lista) : lista);
-      }
+      const resultado = await obtenerDatosModulo(cfg);
+      if (resultado.resumen !== undefined) setResumen(resultado.resumen);
+      setDatos(resultado.datos);
     } catch (err) {
       toast.error(err.response?.data?.error || `No se pudo cargar ${cfg.titulo}`);
       setDatos([]);
@@ -245,12 +250,38 @@ export default function ModuloFuncionalPage({ modulo }) {
     }
   }, [cfg]);
 
-  useEffect(() => {
+  if (moduloAnterior !== modulo) {
+    setModuloAnterior(modulo);
     setFormValues({});
     setResumen(null);
     setDatos([]);
-    cargar();
-  }, [cargar, modulo]);
+    setCargando(cfg.modo !== 'simulador' && cfg.modo !== 'hacienda');
+  }
+
+  useEffect(() => {
+    if (cfg.modo === 'simulador' || cfg.modo === 'hacienda') return undefined;
+
+    let activo = true;
+    obtenerDatosModulo(cfg)
+      .then((resultado) => {
+        if (!activo) return;
+        if (resultado.resumen !== undefined) setResumen(resultado.resumen);
+        setDatos(resultado.datos);
+      })
+      .catch((err) => {
+        if (!activo) return;
+        toast.error(err.response?.data?.error || `No se pudo cargar ${cfg.titulo}`);
+        setDatos([]);
+        setResumen(null);
+      })
+      .finally(() => {
+        if (activo) setCargando(false);
+      });
+
+    return () => {
+      activo = false;
+    };
+  }, [cfg, modulo]);
 
   const handleCrear = async (e) => {
     e.preventDefault();
