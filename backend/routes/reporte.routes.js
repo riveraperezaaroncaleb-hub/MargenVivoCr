@@ -4,11 +4,11 @@ const express = require('express');
 const router = express.Router();
 const ctrl = require('../controllers/reporteContabilidadController');
 const misCtrl = require('../controllers/misOperacionesController');
-const { requireAuth } = require('../middlewares/authMiddleware');
+const { requireAuth, requireRoles } = require('../middlewares/authMiddleware');
 
-router.use(requireAuth);
+router.use(requireAuth, requireRoles('Administrador', 'Colaborador', 'Auditor'));
 
-// Todos los roles autenticados: el controlador filtra por rol y por empresa del token
+// Solo roles internos; Cliente recibe 403.
 router.get('/contabilidad-diaria', ctrl.reporteContabilidadDiario);
 router.get('/mis-operaciones', misCtrl.misOperacionesContables);
 
