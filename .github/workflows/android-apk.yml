@@ -45,7 +45,7 @@ jobs:
 
       - name: Compilar Frontend Vite
         env:
-          VITE_API_URL: ${{ github.event.inputs.vite_api_url || vars.VITE_API_URL || '/api' }}
+          VITE_API_URL: ${{ github.event.inputs.vite_api_url || vars.VITE_API_URL || 'https://margenvivocr-production.up.railway.app/api' }}
         run: npm run build --prefix Frontend
 
       - name: Sincronizar Capacitor Android
