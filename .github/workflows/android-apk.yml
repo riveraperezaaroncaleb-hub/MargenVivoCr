@@ -44,13 +44,17 @@ jobs:
         run: npm ci --prefix Frontend
 
       - name: Compilar Frontend Vite
+        working-directory: Frontend
         env:
           VITE_API_URL: ${{ github.event.inputs.vite_api_url || vars.VITE_API_URL || 'https://margenvivocr-production.up.railway.app/api' }}
-        run: npm run build --prefix Frontend
+        run: npm run build
 
       - name: Sincronizar Capacitor Android
         working-directory: Frontend
-        run: npx cap sync android
+        shell: bash
+        run: |
+          set -o pipefail
+          npx cap sync android 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Compilar APK Debug
         run: |
