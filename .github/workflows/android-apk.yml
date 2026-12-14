@@ -53,8 +53,13 @@ jobs:
         working-directory: Frontend
         shell: bash
         run: |
-          set -o pipefail
-          npx cap sync android 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          if ! npx cap sync android > /tmp/cap-sync.log 2>&1; then
+            cat /tmp/cap-sync.log
+            ERR=$(tr '\n' ' ' < /tmp/cap-sync.log | tail -c 800)
+            echo "::error::cap sync fallo: $ERR"
+            exit 1
+          fi
+          cat /tmp/cap-sync.log
 
       - name: Compilar APK Debug
         run: |
