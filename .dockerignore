@@ -1,0 +1,12 @@
+.git
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+!**/.env.example
+**/*.log
+backend/coverage
+backend/reports
+backend/credentials
+Frontend/android
+Frontend/node_modules
