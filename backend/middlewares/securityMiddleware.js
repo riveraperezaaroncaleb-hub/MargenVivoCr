@@ -5,10 +5,19 @@ const cors = require('cors');
 const hpp = require('hpp');
 const rateLimit = require('express-rate-limit');
 
-const allowedOrigins = (process.env.CORS_ORIGINS || 'http://localhost:5173')
-  .split(',')
-  .map((o) => o.trim())
-  .filter(Boolean);
+const allowedOrigins = Array.from(
+  new Set(
+    [
+      ...(process.env.CORS_ORIGINS || 'http://localhost:5173').split(','),
+      process.env.API_BASE_URL,
+      process.env.FRONTEND_URL,
+      process.env.RAILWAY_PUBLIC_DOMAIN ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}` : null,
+    ]
+      .filter(Boolean)
+      .map((o) => o.trim().replace(/\/$/, ''))
+      .filter(Boolean)
+  )
+);
 
 const helmetMiddleware = helmet({
   contentSecurityPolicy: {
@@ -17,7 +26,12 @@ const helmetMiddleware = helmet({
       scriptSrc: ["'self'"],
       styleSrc: ["'self'", "'unsafe-inline'"],
       imgSrc: ["'self'", 'data:'],
-      connectSrc: ["'self'", ...allowedOrigins],
+      connectSrc: [
+        "'self'",
+        'https://translate.googleapis.com',
+        'https://api.mymemory.translated.net',
+        ...allowedOrigins,
+      ],
       fontSrc: ["'self'"],
       objectSrc: ["'none'"],
       frameAncestors: ["'none'"],
