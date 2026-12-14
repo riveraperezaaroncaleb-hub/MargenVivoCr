@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">MargenVivo</string>
+    <string name="title_activity_main">MargenVivo</string>
+    <string name="package_name">cr.margenvivo.app</string>
+    <string name="custom_url_scheme">cr.margenvivo.app</string>
+</resources>
