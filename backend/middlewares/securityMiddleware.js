@@ -11,6 +11,8 @@ const allowedOrigins = Array.from(
       process.env.CORS_ORIGINS,
       process.env.CORS_ORIGIN,
       process.env.FRONTEND_URL,
+      process.env.API_BASE_URL,
+      process.env.RAILWAY_PUBLIC_DOMAIN ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}` : null,
       ...(process.env.CORS_ORIGINS || process.env.CORS_ORIGIN || process.env.FRONTEND_URL
         ? []
         : ['http://localhost:5173']),
@@ -29,7 +31,12 @@ const helmetMiddleware = helmet({
       scriptSrc: ["'self'"],
       styleSrc: ["'self'", "'unsafe-inline'"],
       imgSrc: ["'self'", 'data:'],
-      connectSrc: ["'self'", ...allowedOrigins],
+      connectSrc: [
+        "'self'",
+        'https://translate.googleapis.com',
+        'https://api.mymemory.translated.net',
+        ...allowedOrigins,
+      ],
       fontSrc: ["'self'"],
       objectSrc: ["'none'"],
       frameAncestors: ["'none'"],

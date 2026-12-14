@@ -5,8 +5,13 @@ WORKDIR /app
 COPY backend/package*.json ./backend/
 RUN npm ci --omit=dev --prefix backend
 
+COPY Frontend/package*.json ./Frontend/
+RUN npm ci --prefix Frontend
+
+COPY Frontend ./Frontend
+RUN VITE_API_URL=/api npm run build --prefix Frontend
+
 COPY backend ./backend
-COPY Frontend/public/landing ./Frontend/public/landing
 
 ENV NODE_ENV=production
 EXPOSE 3000

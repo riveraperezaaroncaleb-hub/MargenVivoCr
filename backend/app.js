@@ -1,6 +1,7 @@
 'use strict';
 
 require('dotenv').config();
+const fs = require('fs');
 const path = require('path');
 const express = require('express');
 const cookieParser = require('cookie-parser');
@@ -118,9 +119,19 @@ app.use('/api/dashboard', require('./routes/dashboard.routes'));
 app.use('/api/reportes', require('./routes/reporte.routes'));
 app.use('/api/portal-cliente', require('./routes/portalCliente.routes'));
 
-app.get('/', (_req, res) => {
-  res.status(200).json({ message: 'MargenVivo API segura funcionando correctamente' });
-});
+const frontendDistDir = path.join(__dirname, '..', 'Frontend', 'dist');
+const tieneFrontendDist = fs.existsSync(path.join(frontendDistDir, 'index.html'));
+
+if (tieneFrontendDist) {
+  app.use(express.static(frontendDistDir));
+  app.get(/^(?!\/api(?:\/|$)|\/landing(?:\/|$)).*/, (_req, res) => {
+    res.sendFile(path.join(frontendDistDir, 'index.html'));
+  });
+} else {
+  app.get('/', (_req, res) => {
+    res.status(200).json({ message: 'MargenVivo API segura funcionando correctamente' });
+  });
+}
 
 app.use((_req, res) => {
   res.status(404).json({ error: 'Recurso no encontrado' });
@@ -154,8 +165,8 @@ if (require.main === module) {
       }
       const { iniciarSchedulerAnalistaAutonomo } = require('./services/analistaAutonomoScheduler');
       iniciarSchedulerAnalistaAutonomo();
-      app.listen(PORT, () => {
-        console.log(`Servidor seguro corriendo en http://localhost:${PORT}`);
+      app.listen(PORT, '0.0.0.0', () => {
+        console.log(`Servidor seguro corriendo en http://0.0.0.0:${PORT}`);
       });
     })
     .catch((err) => {
