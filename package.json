@@ -1,0 +1,13 @@
+{
+  "name": "proyecto-final-root",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Raiz del proyecto. Delega la instalacion y el arranque a backend/ para que Railpack detecte Node.",
+  "scripts": {
+    "postinstall": "npm ci --prefix backend",
+    "start": "npm start --prefix backend"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
