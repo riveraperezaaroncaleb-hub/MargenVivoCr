@@ -27,10 +27,10 @@ jobs:
       - name: Checkout repositorio
         uses: actions/checkout@v4
 
-      - name: Configurar Node.js 22
+      - name: Configurar Node.js 24
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
           cache: 'npm'
           cache-dependency-path: Frontend/package-lock.json
 
@@ -51,15 +51,7 @@ jobs:
 
       - name: Sincronizar Capacitor Android
         working-directory: Frontend
-        shell: bash
-        run: |
-          if ! npx cap sync android > /tmp/cap-sync.log 2>&1; then
-            cat /tmp/cap-sync.log
-            ERR=$(tr '\n' ' ' < /tmp/cap-sync.log | tail -c 800)
-            echo "::error::cap sync fallo: $ERR"
-            exit 1
-          fi
-          cat /tmp/cap-sync.log
+        run: npx cap sync android
 
       - name: Compilar APK Debug
         run: |
