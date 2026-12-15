@@ -9,6 +9,7 @@
     "migrate": "npx sequelize-cli db:migrate",
     "migrate:undo": "npx sequelize-cli db:migrate:undo",
     "seed": "npx sequelize-cli db:seed:all",
+    "admin:reset": "node scripts/resetAdmin.js",
     "test": "jest",
     "test:coverage": "jest --coverage"
   },
