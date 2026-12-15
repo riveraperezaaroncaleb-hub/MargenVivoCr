@@ -27,30 +27,37 @@ function renderLogin(login) {
   );
 }
 
+function completarFormulario(usuario, password) {
+  fireEvent.change(screen.getByLabelText(/Usuario/i), { target: { value: usuario } });
+  fireEvent.change(screen.getByLabelText(/Contraseña/i), { target: { value: password } });
+  fireEvent.click(screen.getByRole('button', { name: /Iniciar sesión/i }));
+}
+
 describe('LoginPage', () => {
   beforeEach(() => {
     toastMock.success.mockReset();
     toastMock.error.mockReset();
     navigateMock.mockReset();
-    vi.stubEnv('VITE_DEMO_PASSWORD', 'iNZ8Z%*5nHgieaS8');
   });
 
-  it('muestra un botón por panel', () => {
+  it('muestra el formulario de usuario y contraseña', () => {
     renderLogin(vi.fn());
-    expect(screen.getByRole('button', { name: /Administrador/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Colaborador/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Auditor/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Cliente/i })).toBeInTheDocument();
+    expect(screen.getByLabelText(/Usuario/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Contraseña/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Iniciar sesión/i })).toBeInTheDocument();
   });
 
-  it('entra al panel seleccionado con credenciales demo', async () => {
-    const login = vi.fn().mockResolvedValue({ rol: 'Colaborador' });
+  it('inicia sesión con el usuario admin usando el correo interno', async () => {
+    const login = vi.fn().mockResolvedValue({ rol: 'Administrador' });
     renderLogin(login);
 
-    fireEvent.click(screen.getByRole('button', { name: /Colaborador/i }));
+    completarFormulario('admin', 'clave-de-prueba');
 
     await waitFor(() =>
-      expect(login).toHaveBeenCalledWith({ email: 'colaborador@margenvivo.cr', password: 'iNZ8Z%*5nHgieaS8' })
+      expect(login).toHaveBeenCalledWith({
+        email: 'admin@margenvivo.cr',
+        password: 'clave-de-prueba',
+      })
     );
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/dashboard'));
   });
@@ -59,9 +66,19 @@ describe('LoginPage', () => {
     const login = vi.fn().mockRejectedValue(new Error('Network Error'));
     renderLogin(login);
 
-    fireEvent.click(screen.getByRole('button', { name: /Administrador/i }));
+    completarFormulario('admin', 'clave-cualquiera');
 
     await waitFor(() => expect(toastMock.error).toHaveBeenCalled());
     expect(toastMock.error.mock.calls[0][0]).toMatch(/Backend no disponible/);
+  });
+
+  it('muestra error con credenciales inválidas', async () => {
+    const login = vi.fn().mockRejectedValue({ response: { status: 401, data: {} } });
+    renderLogin(login);
+
+    completarFormulario('admin', 'clave-incorrecta');
+
+    await waitFor(() => expect(toastMock.error).toHaveBeenCalledWith('Usuario o contraseña incorrectos'));
+    expect(navigateMock).not.toHaveBeenCalled();
   });
 });
