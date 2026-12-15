@@ -23,19 +23,10 @@ export default function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
   const [facialOpen, setFacialOpen] = useState(false);
 
-  const seleccionarRolDemo = (correoDemo) => {
-    setEmail(correoDemo);
-    const claveDemo = import.meta.env.VITE_DEMO_PASSWORD;
-    if (claveDemo) {
-      setPassword(claveDemo);
-    }
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const entrar = async (credenciales) => {
     setSubmitting(true);
     try {
-      const usuario = await login({ email, password });
+      const usuario = await login(credenciales);
       toast.success('Bienvenido a MargenVivo');
       navigate(usuario?.rol === 'Cliente' ? '/cliente' : '/dashboard');
     } catch (err) {
@@ -49,6 +40,19 @@ export default function LoginPage() {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const seleccionarRolDemo = (correoDemo) => {
+    setEmail(correoDemo);
+    const claveDemo = import.meta.env.VITE_DEMO_PASSWORD;
+    if (!claveDemo || submitting) return;
+    setPassword(claveDemo);
+    entrar({ email: correoDemo, password: claveDemo });
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    await entrar({ email, password });
   };
 
   return (
