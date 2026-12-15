@@ -152,8 +152,9 @@ if (require.main === module) {
   try {
     validarEntornoProduccion();
   } catch (err) {
-    console.error(err.message);
-    process.exit(1);
+    console.warn(
+      `${err.message} El servidor iniciará en modo degradado; las funciones que envían correo responderán 503.`
+    );
   }
 
   sequelize
