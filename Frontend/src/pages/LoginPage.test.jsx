@@ -32,7 +32,7 @@ describe('LoginPage', () => {
     toastMock.success.mockReset();
     toastMock.error.mockReset();
     navigateMock.mockReset();
-    vi.stubEnv('VITE_DEMO_PASSWORD', 'DemoMargenVivo2026!');
+    vi.stubEnv('VITE_DEMO_PASSWORD', 'iNZ8Z%*5nHgieaS8');
   });
 
   it('muestra un botón por panel', () => {
@@ -50,7 +50,7 @@ describe('LoginPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /Colaborador/i }));
 
     await waitFor(() =>
-      expect(login).toHaveBeenCalledWith({ email: 'colaborador@margenvivo.cr', password: 'DemoMargenVivo2026!' })
+      expect(login).toHaveBeenCalledWith({ email: 'colaborador@margenvivo.cr', password: 'iNZ8Z%*5nHgieaS8' })
     );
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/dashboard'));
   });
