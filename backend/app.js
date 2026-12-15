@@ -113,6 +113,7 @@ app.use('/api/politicas-margen', require('./routes/politicaMargenCabysRoutes'));
 
 app.use('/api/health', require('./routes/health.routes'));
 app.use('/api/dashboard', require('./routes/dashboard.routes'));
+app.use('/api/publico', require('./routes/publico.routes'));
 
 const frontendDistDir = path.join(__dirname, '..', 'Frontend', 'dist');
 const tieneFrontendDist = fs.existsSync(path.join(frontendDistDir, 'index.html'));
