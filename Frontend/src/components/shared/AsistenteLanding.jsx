@@ -216,7 +216,7 @@ export default function AsistenteLanding() {
           const utterance = new SpeechSynthesisUtterance(frase);
           utterance.lang = vozEs?.lang || 'es-CR';
           if (vozEs) utterance.voice = vozEs;
-          utterance.rate = 0.98;
+          utterance.rate = 1.2;
           utterance.pitch = 1.04;
           utterance.volume = 1;
           if (idx === frases.length - 1) {

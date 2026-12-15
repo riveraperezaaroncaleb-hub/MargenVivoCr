@@ -3,7 +3,7 @@ FROM node:22-alpine
 WORKDIR /app
 
 COPY backend/package*.json ./backend/
-RUN npm ci --omit=dev --prefix backend
+RUN npm ci --prefix backend
 
 COPY Frontend/package*.json ./Frontend/
 RUN npm ci --prefix Frontend
@@ -16,4 +16,4 @@ COPY backend ./backend
 ENV NODE_ENV=production
 EXPOSE 3000
 
-CMD ["npm", "start", "--prefix", "backend"]
+CMD ["sh", "-c", "npm run migrate --prefix backend && (npm run seed --prefix backend || true) && npm start --prefix backend"]
