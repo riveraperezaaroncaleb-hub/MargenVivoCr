@@ -8,6 +8,13 @@ import FacialLoginModal from '../components/auth/FacialLoginModal';
 import MargenVivoLogo from '../components/shared/MargenVivoLogo';
 import ThemeToggle from '../components/shared/ThemeToggle';
 
+const ROLES_DEMO = [
+  { etiqueta: 'Admin', correo: 'admin@margenvivo.cr' },
+  { etiqueta: 'Colaborador', correo: 'colaborador@margenvivo.cr' },
+  { etiqueta: 'Auditor', correo: 'auditor@margenvivo.cr' },
+  { etiqueta: 'Cliente', correo: 'cliente@margenvivo.cr' },
+];
+
 export default function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -15,6 +22,14 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [facialOpen, setFacialOpen] = useState(false);
+
+  const seleccionarRolDemo = (correoDemo) => {
+    setEmail(correoDemo);
+    const claveDemo = import.meta.env.VITE_DEMO_PASSWORD;
+    if (claveDemo) {
+      setPassword(claveDemo);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -85,6 +100,28 @@ export default function LoginPage() {
           </div>
 
           <div className="space-y-4">
+            <div>
+              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                Acceso rápido por rol (demo)
+              </p>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {ROLES_DEMO.map((rol) => (
+                  <button
+                    key={rol.correo}
+                    type="button"
+                    onClick={() => seleccionarRolDemo(rol.correo)}
+                    className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                      email === rol.correo
+                        ? 'border-[#059669] bg-emerald-50 text-[#059669] dark:bg-emerald-950/60 dark:text-[#10B981]'
+                        : 'border-slate-300 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
+                    }`}
+                  >
+                    {rol.etiqueta}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <div>
               <label htmlFor="correo" className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
                 Correo electrónico
