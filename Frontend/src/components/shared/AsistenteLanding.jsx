@@ -24,6 +24,45 @@ function obtenerSpeechRecognition() {
   return window.SpeechRecognition || window.webkitSpeechRecognition || null;
 }
 
+function seleccionarVozNatural(voces) {
+  if (!Array.isArray(voces) || voces.length === 0) return null;
+  const esVoces = voces.filter((v) => v.lang?.toLowerCase().startsWith('es'));
+  if (esVoces.length === 0) return null;
+
+  const puntuar = (voz) => {
+    const nombre = (voz.name || '').toLowerCase();
+    const lang = (voz.lang || '').toLowerCase();
+    let score = 0;
+    if (/natural|online|neural|wavenet|studio/.test(nombre)) score += 60;
+    if (/google/.test(nombre)) score += 45;
+    if (/dalia|sabina|paulina|monica|helena|paloma|elena|camila|luisa|maria/.test(nombre)) score += 20;
+    if (lang === 'es-cr') score += 25;
+    else if (lang === 'es-419' || lang === 'es-mx') score += 15;
+    else if (lang === 'es-es' || lang === 'es-us') score += 10;
+    if (voz.localService === false) score += 15;
+    if (/espeak|robot/.test(nombre)) score -= 50;
+    return score;
+  };
+
+  return [...esVoces].sort((a, b) => puntuar(b) - puntuar(a))[0];
+}
+
+function limpiarTextoParaVoz(texto) {
+  return String(texto || '')
+    .replace(/[*_`#>-]+/g, ' ')
+    .replace(/\[\d+\]/g, '')
+    .replace(/https?:\/\/\S+/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function dividirEnFrases(texto) {
+  const limpio = limpiarTextoParaVoz(texto);
+  if (!limpio) return [];
+  const partes = limpio.match(/[^.!?]+[.!?]*/g) || [limpio];
+  return partes.map((p) => p.trim()).filter(Boolean);
+}
+
 function MascotaZorro({ estado, saludandoEnReposo, size = 'section' }) {
   const imagen =
     estado === 'reposo' && saludandoEnReposo ? POSES.saludo : POSES[estado] || POSES.reposo;
@@ -111,8 +150,22 @@ export default function AsistenteLanding() {
   const silencioTimerRef = useRef(null);
   const celebraTimerRef = useRef(null);
   const listaRef = useRef(null);
+  const vozPreferidaRef = useRef(null);
 
   const soporteReconocimiento = useMemo(() => Boolean(obtenerSpeechRecognition()), []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.speechSynthesis) return undefined;
+    const actualizarVoz = () => {
+      const voces = window.speechSynthesis.getVoices?.() || [];
+      vozPreferidaRef.current = seleccionarVozNatural(voces);
+    };
+    actualizarVoz();
+    window.speechSynthesis.addEventListener?.('voiceschanged', actualizarVoz);
+    return () => {
+      window.speechSynthesis.removeEventListener?.('voiceschanged', actualizarVoz);
+    };
+  }, []);
 
   const limpiarSilencioTimer = useCallback(() => {
     if (silencioTimerRef.current) {
@@ -151,14 +204,27 @@ export default function AsistenteLanding() {
       }
       try {
         window.speechSynthesis.cancel();
-        const utterance = new SpeechSynthesisUtterance(texto);
-        utterance.lang = 'es-CR';
+        const frases = dividirEnFrases(texto);
+        if (frases.length === 0) {
+          onFin?.();
+          return;
+        }
         const voces = window.speechSynthesis.getVoices?.() || [];
-        const vozEs = voces.find((v) => v.lang?.toLowerCase().startsWith('es'));
-        if (vozEs) utterance.voice = vozEs;
-        utterance.onend = () => onFin?.();
-        utterance.onerror = () => onFin?.();
-        window.speechSynthesis.speak(utterance);
+        const vozEs = vozPreferidaRef.current || seleccionarVozNatural(voces);
+
+        frases.forEach((frase, idx) => {
+          const utterance = new SpeechSynthesisUtterance(frase);
+          utterance.lang = vozEs?.lang || 'es-CR';
+          if (vozEs) utterance.voice = vozEs;
+          utterance.rate = 0.98;
+          utterance.pitch = 1.04;
+          utterance.volume = 1;
+          if (idx === frases.length - 1) {
+            utterance.onend = () => onFin?.();
+            utterance.onerror = () => onFin?.();
+          }
+          window.speechSynthesis.speak(utterance);
+        });
       } catch {
         onFin?.();
       }
