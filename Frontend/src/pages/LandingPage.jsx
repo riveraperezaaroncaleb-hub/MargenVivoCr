@@ -7,7 +7,6 @@ import {
   Building2,
   CheckCircle2,
   Download,
-  ExternalLink,
   FileCheck2,
   Landmark,
   LockKeyhole,
@@ -16,7 +15,6 @@ import {
   Receipt,
   ShieldCheck,
   ShoppingCart,
-  Smartphone,
   TrendingUp,
   Zap,
 } from 'lucide-react';
@@ -188,7 +186,7 @@ export default function LandingPage() {
                 className="inline-flex items-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-6 py-3 text-sm font-semibold text-[#10B981] transition-colors hover:bg-emerald-500/20"
               >
                 <Download className="h-4 w-4" aria-hidden="true" />
-                Descargar App / APK
+                Descargar App (PWA)
               </a>
             </div>
             <dl className="mt-10 grid max-w-lg grid-cols-3 gap-4 border-t border-slate-800 pt-6">
@@ -310,112 +308,79 @@ export default function LandingPage() {
       </section>
 
       <section id="descargar" className="mx-auto max-w-7xl px-5 pb-20 sm:px-8">
-        <div className="max-w-2xl">
-          <p className="text-xs font-bold uppercase tracking-widest text-emerald-700 dark:text-emerald-300">
-            Descarga móvil y escritorio
-          </p>
-          <h2 className="mt-3 text-3xl font-bold text-slate-900 sm:text-4xl dark:text-slate-100">
-            Lleva MargenVivo como APK o como App
-          </h2>
-          <p className="mt-4 text-slate-600 dark:text-slate-300">
-            Instala la aplicación nativa en Android mediante APK o agrégala como aplicación web (PWA) en tu teléfono o
-            computadora.
-          </p>
-        </div>
-
-        <div className="mt-10 grid gap-6 md:grid-cols-2">
-          <article className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-7 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+        <div className="rounded-2xl border border-slate-200 bg-white p-7 shadow-sm sm:p-10 dark:border-slate-700 dark:bg-slate-900">
+          <div className="grid items-center gap-8 lg:grid-cols-2">
             <div>
-              <span className="inline-flex rounded-xl bg-emerald-50 p-3 text-[#059669] dark:bg-emerald-950/60 dark:text-[#10B981]">
-                <Smartphone className="h-6 w-6" aria-hidden="true" />
-              </span>
-              <h3 className="mt-4 text-xl font-bold text-slate-900 dark:text-slate-100">Descargar como APK</h3>
-              <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                Paquete oficial de Android compilado con Capacitor y conectado directo a la plataforma en producción.
+              <p className="text-xs font-bold uppercase tracking-widest text-[#059669] dark:text-[#10B981]">
+                Aplicación Web Progresiva (PWA)
               </p>
-              <ul className="mt-4 space-y-2 text-xs text-slate-600 dark:text-slate-300">
-                <li className="flex items-center gap-2">
+              <h2 className="mt-3 text-3xl font-bold text-slate-900 sm:text-4xl dark:text-slate-100">
+                Descarga MargenVivo como App (PWA)
+              </h2>
+              <p className="mt-4 text-slate-600 dark:text-slate-300">
+                Instala la aplicación web directamente en tu teléfono Android, iPhone o computadora Windows/macOS como
+                una app independiente, con ícono propio y actualizaciones automáticas.
+              </p>
+              <ul className="mt-5 space-y-2.5 text-sm text-slate-600 dark:text-slate-300">
+                <li className="flex items-center gap-2.5">
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-[#059669]" aria-hidden="true" />
-                  Compatible con Android y acceso por cámara para login facial
+                  Ventana propia sin barra de navegador e ícono oficial en tu pantalla
                 </li>
-                <li className="flex items-center gap-2">
+                <li className="flex items-center gap-2.5">
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-[#059669]" aria-hidden="true" />
-                  Descarga directa desde GitHub Releases
+                  Instalación ligera al instante desde Chrome, Edge o Safari
+                </li>
+                <li className="flex items-center gap-2.5">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#059669]" aria-hidden="true" />
+                  Siempre actualizada sin descargar instaladores manuales
                 </li>
               </ul>
-            </div>
 
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              <a
-                href={APK_DOWNLOAD_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                download="MargenVivo.apk"
-                className="inline-flex items-center gap-2 rounded-lg bg-[#059669] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#10B981]"
-              >
-                <Download className="h-4 w-4" aria-hidden="true" />
-                Descargar APK (.apk)
-              </a>
-              <a
-                href={RELEASES_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 underline-offset-4 hover:underline dark:text-slate-300"
-              >
-                Ver versiones
-                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-              </a>
-            </div>
-          </article>
-
-          <article className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-7 shadow-sm dark:border-slate-700 dark:bg-slate-900">
-            <div>
-              <span className="inline-flex rounded-xl bg-sky-50 p-3 text-[#0284C7] dark:bg-sky-950/60 dark:text-sky-300">
-                <MonitorSmartphone className="h-6 w-6" aria-hidden="true" />
-              </span>
-              <h3 className="mt-4 text-xl font-bold text-slate-900 dark:text-slate-100">Descargar como App</h3>
-              <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                Instala MargenVivo como aplicación independiente (PWA) en Android, iPhone, Windows o macOS sin ocupar
-                espacio adicional.
-              </p>
-              <ul className="mt-4 space-y-2 text-xs text-slate-600 dark:text-slate-300">
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#0284C7]" aria-hidden="true" />
-                  Ícono directo en pantalla de inicio o escritorio
-                </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#0284C7]" aria-hidden="true" />
-                  Actualizaciones automáticas al abrir la aplicación
-                </li>
-              </ul>
-            </div>
-
-            <div className="mt-6">
-              {appInstalada ? (
-                <span className="inline-flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-sm font-semibold text-[#059669] dark:text-[#10B981]">
-                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                  App instalada en este dispositivo
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleInstalarApp}
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#0F172A] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-slate-800 dark:bg-slate-100 dark:text-[#0F172A] dark:hover:bg-white"
-                >
-                  <MonitorSmartphone className="h-4 w-4" aria-hidden="true" />
-                  {deferredPrompt ? 'Instalar como App ahora' : 'Instalar como App'}
-                </button>
-              )}
+              <div className="mt-7 flex flex-wrap items-center gap-3">
+                {appInstalada ? (
+                  <span className="inline-flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-5 py-3 text-sm font-semibold text-[#059669] dark:text-[#10B981]">
+                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                    PWA instalada en este dispositivo
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleInstalarApp}
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#059669] px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#10B981]"
+                  >
+                    <MonitorSmartphone className="h-5 w-5" aria-hidden="true" />
+                    {deferredPrompt ? 'Instalar PWA ahora' : 'Descargar como PWA'}
+                  </button>
+                )}
+              </div>
 
               {mostrarGuiaApp && !appInstalada && (
-                <p className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs leading-relaxed text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                  En <strong>Chrome o Edge</strong>, toca el menú o el ícono de instalar en la barra de direcciones y
-                  elige <strong>Instalar MargenVivo</strong>. En <strong>iPhone/iPad (Safari)</strong>, pulsa{' '}
-                  <strong>Compartir</strong> y selecciona <strong>Agregar a pantalla de inicio</strong>.
+                <p className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs leading-relaxed text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                  En <strong>Chrome o Edge</strong> (PC o Android), toca el ícono de instalar en la barra de
+                  direcciones o el menú y elige <strong>Instalar MargenVivo</strong>. En{' '}
+                  <strong>iPhone/iPad (Safari)</strong>, pulsa <strong>Compartir</strong> y selecciona{' '}
+                  <strong>Agregar a pantalla de inicio</strong>.
                 </p>
               )}
             </div>
-          </article>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              {[
+                ['Android y Chrome', 'Toca "Instalar aplicación" para agregarla como WebAPK nativa.'],
+                ['Windows y macOS', 'Ábrela desde tu escritorio o dock como app independiente.'],
+                ['iPhone y iPad', 'Desde Safari: Compartir → Agregar a pantalla de inicio.'],
+                ['Siempre al día', 'Cada mejora publicada en la web llega automáticamente.'],
+              ].map(([titulo, detalle]) => (
+                <div
+                  key={titulo}
+                  className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800/70"
+                >
+                  <p className="text-sm font-bold text-slate-900 dark:text-slate-100">{titulo}</p>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">{detalle}</p>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </section>
 

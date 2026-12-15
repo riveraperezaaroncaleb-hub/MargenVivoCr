@@ -17,19 +17,19 @@ export default function PublicNavbar() {
 
   return (
     <header className="sticky top-0 z-30 border-b border-slate-800/90 bg-[#090E1A]/95 backdrop-blur-md">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-3.5 sm:px-8">
-        <Link to="/" aria-label="MargenVivo Inicio">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
+        <Link to="/" aria-label="MargenVivo Inicio" className="shrink-0">
           <MargenVivoLogo size={36} showWordmark />
         </Link>
 
-        <nav aria-label="Navegación principal" className="hidden items-center gap-6 lg:flex">
+        <nav aria-label="Navegación principal" className="hidden items-center gap-4 xl:gap-6 lg:flex">
           {NAV_LINKS.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
               end={item.to === '/'}
               className={({ isActive }) =>
-                `text-sm font-medium transition-colors ${
+                `whitespace-nowrap text-sm font-medium transition-colors ${
                   isActive ? 'text-[#10B981] font-semibold' : 'text-[#94A3B8] hover:text-[#F8FAFC]'
                 }`
               }
@@ -39,24 +39,25 @@ export default function PublicNavbar() {
           ))}
         </nav>
 
-        <div className="hidden lg:flex items-center gap-2.5">
-          <ThemeToggle className="border-slate-700 bg-[#1E293B] text-[#F8FAFC] hover:bg-slate-700" />
+        <div className="hidden shrink-0 items-center gap-2.5 lg:flex">
           <Link
             to="/register"
-            className="rounded-lg border border-slate-700 bg-[#1E293B] px-3.5 py-2 text-sm font-semibold text-[#F8FAFC] hover:bg-slate-700 transition-colors"
+            className="whitespace-nowrap rounded-lg border border-slate-700 bg-[#1E293B] px-3.5 py-2 text-sm font-semibold text-[#F8FAFC] transition-colors hover:bg-slate-700"
           >
             Solicitar acceso
           </Link>
           <Link
             to="/login"
-            className="inline-flex items-center gap-2 rounded-lg bg-[#10B981] px-4 py-2 text-sm font-semibold text-[#090E1A] transition-colors hover:bg-emerald-400"
+            className="inline-flex whitespace-nowrap items-center gap-2 rounded-lg bg-[#10B981] px-4 py-2 text-sm font-semibold text-[#090E1A] transition-colors hover:bg-emerald-400"
           >
             Ingresar
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
+          <ThemeToggle className="ml-1" />
         </div>
 
-        <div className="flex items-center gap-2 lg:hidden">
+        <div className="flex shrink-0 items-center gap-2 lg:hidden">
+          <ThemeToggle />
           <button
             type="button"
             onClick={() => setMenuOpen((o) => !o)}
