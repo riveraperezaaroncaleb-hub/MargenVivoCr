@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import AsistenteLanding, { SILENCIO_TIMEOUT_MS } from './AsistenteLanding';
+import { PAUSA_FINALIZACION_MS, limpiarTextoParaVoz, seleccionarVozNatural } from './vozAsistente';
 import axiosClient from '../../api/axiosClient';
 
 vi.mock('../../api/axiosClient', () => ({
@@ -91,6 +92,65 @@ describe('AsistenteLanding (Mascota Zorro de voz)', () => {
     });
     expect(getUserMediaSpy).toHaveBeenCalledTimes(1);
     expect(recognitionInstances[0].lang).toBe('es-CR');
+  });
+
+  it('escucha de forma continua con resultados interinos, filtros de audio y vista previa', async () => {
+    axiosClient.post.mockResolvedValue({
+      data: { respuesta: 'El margen real es la ganancia después de costos.', presupuestoAgotado: false },
+    });
+
+    renderAsistente();
+    fireEvent.click(screen.getByRole('button', { name: /hablar con el asistente/i }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /iniciar conversación por voz/i }));
+    });
+
+    expect(getUserMediaSpy).toHaveBeenCalledWith({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+    });
+    const rec = recognitionInstances[0];
+    expect(rec.continuous).toBe(true);
+    expect(rec.interimResults).toBe(true);
+    expect(rec.maxAlternatives).toBe(3);
+
+    const interino = Object.assign([{ transcript: 'cómo funciona' }], { isFinal: false });
+    await act(async () => {
+      rec.onresult?.({ results: [interino] });
+    });
+    const coincidencias = screen.getAllByText(/cómo funciona/);
+    expect(coincidencias.some((el) => el.className.includes('italic'))).toBe(true);
+    expect(axiosClient.post).not.toHaveBeenCalled();
+
+    const final = Object.assign([{ transcript: 'cómo funciona el margen real' }], { isFinal: true });
+    await act(async () => {
+      rec.onresult?.({ results: [final] });
+    });
+
+    await waitFor(
+      () => expect(axiosClient.post).toHaveBeenCalledTimes(1),
+      { timeout: PAUSA_FINALIZACION_MS + 1000 }
+    );
+    expect(axiosClient.post.mock.calls[0][1].pregunta).toBe('cómo funciona el margen real');
+  });
+
+  it('prepara el texto para una voz más natural y elige la mejor voz en español', () => {
+    const texto = limpiarTextoParaVoz(
+      '**Margen real** del CPP según [el BCCR](https://bccr.fi.cr) en AG-02: 18% en CRC 🦊'
+    );
+    expect(texto).toContain('costo promedio ponderado');
+    expect(texto).toContain('Banco Central de Costa Rica');
+    expect(texto).toContain('Agente 2');
+    expect(texto).toContain('18 por ciento');
+    expect(texto).toContain('colones');
+    expect(texto).not.toContain('http');
+    expect(texto).not.toContain('🦊');
+
+    const voz = seleccionarVozNatural([
+      { name: 'Google español', lang: 'es-ES', localService: false },
+      { name: 'Microsoft Dalia Online (Natural)', lang: 'es-CR', localService: false },
+      { name: 'Voz robot', lang: 'es-MX', localService: true },
+    ]);
+    expect(voz.name).toBe('Microsoft Dalia Online (Natural)');
   });
 
   it('pasa a estado apagado tras 20 s de silencio y libera el micrófono', async () => {

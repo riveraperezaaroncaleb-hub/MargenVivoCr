@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom';
 import { Check, Laptop, Lightbulb, Mic, MicOff, ShieldCheck, Volume2, VolumeX, X } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
+import { PAUSA_FINALIZACION_MS, PAUSA_INTERINA_MS, dividirEnFrases, pausaTrasFrase, seleccionarVozNatural } from './vozAsistente';
 
 export const SILENCIO_TIMEOUT_MS = 20_000;
 export const SALUDO_INTERVALO_MS = 10_000;
@@ -22,45 +23,6 @@ const POSES = {
 function obtenerSpeechRecognition() {
   if (typeof window === 'undefined') return null;
   return window.SpeechRecognition || window.webkitSpeechRecognition || null;
-}
-
-function seleccionarVozNatural(voces) {
-  if (!Array.isArray(voces) || voces.length === 0) return null;
-  const esVoces = voces.filter((v) => v.lang?.toLowerCase().startsWith('es'));
-  if (esVoces.length === 0) return null;
-
-  const puntuar = (voz) => {
-    const nombre = (voz.name || '').toLowerCase();
-    const lang = (voz.lang || '').toLowerCase();
-    let score = 0;
-    if (/natural|online|neural|wavenet|studio/.test(nombre)) score += 60;
-    if (/google/.test(nombre)) score += 45;
-    if (/dalia|sabina|paulina|monica|helena|paloma|elena|camila|luisa|maria/.test(nombre)) score += 20;
-    if (lang === 'es-cr') score += 25;
-    else if (lang === 'es-419' || lang === 'es-mx') score += 15;
-    else if (lang === 'es-es' || lang === 'es-us') score += 10;
-    if (voz.localService === false) score += 15;
-    if (/espeak|robot/.test(nombre)) score -= 50;
-    return score;
-  };
-
-  return [...esVoces].sort((a, b) => puntuar(b) - puntuar(a))[0];
-}
-
-function limpiarTextoParaVoz(texto) {
-  return String(texto || '')
-    .replace(/[*_`#>-]+/g, ' ')
-    .replace(/\[\d+\]/g, '')
-    .replace(/https?:\/\/\S+/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-function dividirEnFrases(texto) {
-  const limpio = limpiarTextoParaVoz(texto);
-  if (!limpio) return [];
-  const partes = limpio.match(/[^.!?]+[.!?]*/g) || [limpio];
-  return partes.map((p) => p.trim()).filter(Boolean);
 }
 
 function MascotaZorro({ estado, saludandoEnReposo, size = 'section' }) {
@@ -143,11 +105,14 @@ export default function AsistenteLanding() {
   const [marcasPresupuesto, setMarcasPresupuesto] = useState([]);
   const [preguntasRestantes, setPreguntasRestantes] = useState(PRESUPUESTO_MAX_PREGUNTAS);
   const [errorVoz, setErrorVoz] = useState('');
+  const [transcripcionParcial, setTranscripcionParcial] = useState('');
 
   const sesionId = useId();
   const recognitionRef = useRef(null);
   const mediaStreamRef = useRef(null);
   const silencioTimerRef = useRef(null);
+  const finalizarEscuchaTimerRef = useRef(null);
+  const hablaTokenRef = useRef(0);
   const celebraTimerRef = useRef(null);
   const listaRef = useRef(null);
   const vozPreferidaRef = useRef(null);
@@ -174,7 +139,15 @@ export default function AsistenteLanding() {
     }
   }, []);
 
+  const limpiarFinalizarEscuchaTimer = useCallback(() => {
+    if (finalizarEscuchaTimerRef.current) {
+      clearTimeout(finalizarEscuchaTimerRef.current);
+      finalizarEscuchaTimerRef.current = null;
+    }
+  }, []);
+
   const liberarMicrofono = useCallback(() => {
+    limpiarFinalizarEscuchaTimer();
     if (recognitionRef.current) {
       try {
         recognitionRef.current.onresult = null;
@@ -194,37 +167,59 @@ export default function AsistenteLanding() {
       }
       mediaStreamRef.current = null;
     }
-  }, []);
+  }, [limpiarFinalizarEscuchaTimer]);
 
   const hablar = useCallback(
     (texto, onFin) => {
+      const token = ++hablaTokenRef.current;
       if (vozSilenciada || typeof window === 'undefined' || !window.speechSynthesis || !texto) {
         onFin?.();
         return;
       }
       try {
-        window.speechSynthesis.cancel();
+        const synth = window.speechSynthesis;
+        synth.cancel();
         const frases = dividirEnFrases(texto);
         if (frases.length === 0) {
           onFin?.();
           return;
         }
-        const voces = window.speechSynthesis.getVoices?.() || [];
+        const voces = synth.getVoices?.() || [];
         const vozEs = vozPreferidaRef.current || seleccionarVozNatural(voces);
 
-        frases.forEach((frase, idx) => {
+        const hablarFrase = (idx) => {
+          if (token !== hablaTokenRef.current) return;
+          if (idx >= frases.length) {
+            onFin?.();
+            return;
+          }
+          const frase = frases[idx];
           const utterance = new SpeechSynthesisUtterance(frase);
           utterance.lang = vozEs?.lang || 'es-CR';
           if (vozEs) utterance.voice = vozEs;
-          utterance.rate = 1.2;
-          utterance.pitch = 1.04;
-          utterance.volume = 1;
-          if (idx === frases.length - 1) {
-            utterance.onend = () => onFin?.();
-            utterance.onerror = () => onFin?.();
-          }
-          window.speechSynthesis.speak(utterance);
-        });
+          // Cadencia cercana a una conversación: velocidad pausada y pequeñas variaciones de tono.
+          const variacion = (idx % 3) - 1;
+          utterance.rate = 0.98 + variacion * 0.015;
+          utterance.pitch = 1.02 + (idx % 2) * 0.02;
+          utterance.volume = 0.96;
+
+          let avanzado = false;
+          const avanzar = () => {
+            if (avanzado) return;
+            avanzado = true;
+            if (token !== hablaTokenRef.current) return;
+            if (idx === frases.length - 1) {
+              onFin?.();
+              return;
+            }
+            setTimeout(() => hablarFrase(idx + 1), pausaTrasFrase(frase));
+          };
+          utterance.onend = avanzar;
+          utterance.onerror = avanzar;
+          synth.speak(utterance);
+        };
+
+        hablarFrase(0);
       } catch {
         onFin?.();
       }
@@ -235,6 +230,7 @@ export default function AsistenteLanding() {
   const pasarAApagadoPorSilencio = useCallback(() => {
     limpiarSilencioTimer();
     liberarMicrofono();
+    setTranscripcionParcial('');
     const mensajeSilencio = 'Me quedo en silencio';
     setSubtitulos((prev) => [...prev, { rol: 'asistente', texto: mensajeSilencio }]);
     setEstado('apagado');
@@ -270,6 +266,7 @@ export default function AsistenteLanding() {
     return () => {
       limpiarSilencioTimer();
       if (celebraTimerRef.current) clearTimeout(celebraTimerRef.current);
+      hablaTokenRef.current += 1;
       liberarMicrofono();
       if (typeof window !== 'undefined' && window.speechSynthesis) {
         window.speechSynthesis.cancel();
@@ -340,20 +337,29 @@ export default function AsistenteLanding() {
     if (estado === 'escuchando') {
       limpiarSilencioTimer();
       liberarMicrofono();
+      setTranscripcionParcial('');
       setEstado('reposo');
       return;
     }
 
     setErrorVoz('');
     setAvisoAceptado(true);
+    hablaTokenRef.current += 1;
     if (typeof window !== 'undefined' && window.speechSynthesis) {
       window.speechSynthesis.cancel();
     }
 
-    // Solicitar permiso de micrófono SOLO cuando el usuario toca el botón
+    // Solicitar permiso de micrófono SOLO cuando el usuario toca el botón.
+    // Filtros de audio para reducir eco, ruido de fondo y nivelar la voz.
     if (typeof navigator !== 'undefined' && navigator.mediaDevices?.getUserMedia) {
       try {
-        mediaStreamRef.current = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaStreamRef.current = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+          },
+        });
       } catch {
         setErrorVoz('Necesito permiso del micrófono para escucharte. Habilítalo e intenta de nuevo.');
         setEstado('reposo');
@@ -363,42 +369,98 @@ export default function AsistenteLanding() {
 
     const rec = new SpeechRec();
     rec.lang = 'es-CR';
-    rec.interimResults = false;
-    rec.maxAlternatives = 1;
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.maxAlternatives = 3;
     recognitionRef.current = rec;
 
-    let huboVoz = false;
+    setTranscripcionParcial('');
     setEstado('escuchando');
     reiniciarSilencioTimer();
 
+    let finalizado = false;
+    let ultimoTexto = '';
+
+    const finalizarEscucha = (texto) => {
+      if (finalizado) return;
+      const limpio = String(texto || '').trim();
+      if (!limpio) return;
+      finalizado = true;
+      limpiarFinalizarEscuchaTimer();
+      limpiarSilencioTimer();
+      setTranscripcionParcial('');
+      liberarMicrofono();
+      consultarAsistente(limpio);
+    };
+
+    const programarFinalizacion = (retraso) => {
+      limpiarFinalizarEscuchaTimer();
+      finalizarEscuchaTimerRef.current = setTimeout(() => {
+        finalizarEscucha(ultimoTexto);
+      }, retraso);
+    };
+
     rec.onresult = (event) => {
-      const transcripcion = Array.from(event.results || [])
-        .map((r) => r[0]?.transcript || '')
-        .join(' ')
-        .trim();
-      if (transcripcion) {
-        huboVoz = true;
-        limpiarSilencioTimer();
-        liberarMicrofono();
-        consultarAsistente(transcripcion);
+      let textoFinal = '';
+      let textoInterino = '';
+      let esResultadoSimple = false;
+
+      for (const resultado of Array.from(event.results || [])) {
+        const alternativas = Array.from(resultado || []);
+        if (alternativas.length === 0) continue;
+        const mejor = [...alternativas].sort((a, b) => (b.confidence || 0) - (a.confidence || 0))[0];
+        const fragmento = String(mejor?.transcript || '').trim();
+        if (!fragmento) continue;
+
+        if (resultado.isFinal === false) {
+          textoInterino = `${textoInterino} ${fragmento}`.trim();
+        } else {
+          textoFinal = `${textoFinal} ${fragmento}`.trim();
+          if (resultado.isFinal === undefined) esResultadoSimple = true;
+        }
+      }
+
+      ultimoTexto = `${textoFinal} ${textoInterino}`.trim();
+      if (!ultimoTexto) return;
+
+      reiniciarSilencioTimer();
+      setTranscripcionParcial(ultimoTexto);
+
+      if (esResultadoSimple) {
+        finalizarEscucha(ultimoTexto);
+      } else if (textoFinal) {
+        programarFinalizacion(PAUSA_FINALIZACION_MS);
+      } else {
+        programarFinalizacion(PAUSA_INTERINA_MS);
       }
     };
 
     rec.onerror = (event) => {
-      if (event?.error === 'no-speech') return;
+      const tipo = event?.error;
+      if (tipo === 'no-speech' || tipo === 'aborted') return;
       limpiarSilencioTimer();
       liberarMicrofono();
-      setErrorVoz('No pude capturar tu voz. Toca el micrófono para intentar de nuevo.');
+      setTranscripcionParcial('');
+      let mensaje = 'No pude capturar tu voz. Toca el micrófono para intentar de nuevo.';
+      if (tipo === 'not-allowed' || tipo === 'service-not-allowed') {
+        mensaje = 'No tengo permiso para usar el micrófono. Habilítalo en el navegador e intenta de nuevo.';
+      } else if (tipo === 'audio-capture') {
+        mensaje = 'No encontré un micrófono disponible. Conecta uno e intenta de nuevo.';
+      } else if (tipo === 'network') {
+        mensaje = 'El reconocimiento de voz necesita conexión a internet. Revisa tu red e intenta de nuevo.';
+      }
+      setErrorVoz(mensaje);
       setEstado('reposo');
     };
 
     rec.onend = () => {
-      if (!huboVoz && recognitionRef.current === rec) {
-        // Si terminó sin transcripción antes de los 20 s, mantenemos escucha o pasamos a reposo limpio
-        limpiarSilencioTimer();
-        liberarMicrofono();
-        setEstado((prev) => (prev === 'escuchando' ? 'reposo' : prev));
-      }
+      if (finalizado || recognitionRef.current !== rec) return;
+      // Si ya hay texto final pendiente de cerrar, dejamos que el temporizador lo procese.
+      if (finalizarEscuchaTimerRef.current) return;
+      limpiarSilencioTimer();
+      liberarMicrofono();
+      setTranscripcionParcial('');
+      setEstado((prev) => (prev === 'escuchando' ? 'reposo' : prev));
     };
 
     try {
@@ -406,6 +468,7 @@ export default function AsistenteLanding() {
     } catch {
       limpiarSilencioTimer();
       liberarMicrofono();
+      setTranscripcionParcial('');
       setErrorVoz('No se pudo iniciar el reconocimiento de voz.');
       setEstado('reposo');
     }
@@ -420,7 +483,9 @@ export default function AsistenteLanding() {
 
   const cerrarVentana = () => {
     limpiarSilencioTimer();
+    hablaTokenRef.current += 1;
     liberarMicrofono();
+    setTranscripcionParcial('');
     if (typeof window !== 'undefined' && window.speechSynthesis) {
       window.speechSynthesis.cancel();
     }
@@ -432,6 +497,7 @@ export default function AsistenteLanding() {
     const siguiente = !vozSilenciada;
     setVozSilenciada(siguiente);
     if (siguiente && typeof window !== 'undefined' && window.speechSynthesis) {
+      hablaTokenRef.current += 1;
       window.speechSynthesis.cancel();
     }
   };
@@ -605,6 +671,17 @@ export default function AsistenteLanding() {
                 </div>
               ))}
             </div>
+
+            {transcripcionParcial && estado === 'escuchando' && (
+              <div className="px-4 pb-3 sm:px-6">
+                <p className="ml-auto max-w-[85%] rounded-2xl border border-dashed border-emerald-500/60 bg-emerald-50 px-4 py-2 text-sm italic text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">
+                  {transcripcionParcial}
+                  <span className="ml-1 animate-pulse" aria-hidden="true">
+                    …
+                  </span>
+                </p>
+              </div>
+            )}
 
             {errorVoz && (
               <p
