@@ -80,7 +80,7 @@ export default function App() {
 
           <Route element={<ProtectedRoute><MainLayout /></ProtectedRoute>}>
             {/* Panel interno */}
-            <Route path="/dashboard" element={<RoleRoute roles={['Administrador', 'Colaborador']}><DashboardPage /></RoleRoute>} />
+            <Route path="/dashboard" element={<RoleRoute roles={['Administrador', 'Colaborador', 'Auditor']}><DashboardPage /></RoleRoute>} />
             <Route path="/kpis" element={<RoleRoute roles={['Administrador']}><ModuloFuncionalPage modulo="kpis" /></RoleRoute>} />
             <Route path="/flujo-caja" element={<RoleRoute roles={['Administrador']}><ModuloFuncionalPage modulo="flujo" /></RoleRoute>} />
             <Route path="/simulador-cambiario" element={<RoleRoute roles={['Administrador']}><ModuloFuncionalPage modulo="simulador" /></RoleRoute>} />

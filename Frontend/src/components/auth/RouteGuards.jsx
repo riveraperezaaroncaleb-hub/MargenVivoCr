@@ -4,6 +4,7 @@ import { useAuth } from '../../context/useAuth';
 const RUTA_INICIO_POR_ROL = {
   Administrador: '/dashboard',
   Colaborador: '/dashboard',
+  Auditor: '/dashboard',
   Cliente: '/cliente',
 };
 

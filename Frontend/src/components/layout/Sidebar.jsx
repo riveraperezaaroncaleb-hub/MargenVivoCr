@@ -134,6 +134,9 @@ const LINKS_POR_ROL = [
   { to: '/extractor-facturas?agente=6', label: 'Soporte Cliente', seccion: 'Alertas e IA', icon: HelpCircle, roles: ['Colaborador'] },
   { to: '/herramientas-colaborador', label: 'Centro de Opciones', seccion: 'Alertas e IA', icon: Sparkles, roles: ['Colaborador'] },
 
+  // === AUDITOR ===
+  { to: '/dashboard', label: 'Panel', seccion: 'Auditoría', icon: LayoutDashboard, roles: ['Auditor'] },
+
   // === CLIENTE (solo su portal) ===
   { to: '/catalogo', label: 'Catálogo', seccion: 'Mi Portal', icon: Store, roles: ['Cliente'] },
   { to: '/cliente-ofertas', label: 'Ofertas y Disponibles', seccion: 'Mi Portal', icon: Tag, roles: ['Cliente'] },
