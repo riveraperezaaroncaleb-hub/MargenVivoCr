@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useRef } from 'react';
 import {
   ArrowRight,
   BarChart3,
@@ -7,14 +7,15 @@ import {
   Building2,
   CheckCircle2,
   Download,
+  ExternalLink,
   FileCheck2,
   Landmark,
   LockKeyhole,
-  MonitorSmartphone,
   Package,
   Receipt,
   ShieldCheck,
   ShoppingCart,
+  Smartphone,
   TrendingUp,
   Zap,
 } from 'lucide-react';
@@ -89,42 +90,7 @@ export default function LandingPage() {
   const { isDark } = useTheme();
   const { lang } = useLanguage();
   const mainRef = useRef(null);
-  const [deferredPrompt, setDeferredPrompt] = useState(null);
-  const [appInstalada, setAppInstalada] = useState(false);
-  const [mostrarGuiaApp, setMostrarGuiaApp] = useState(false);
   usePageTranslation(mainRef, lang);
-
-  useEffect(() => {
-    const onBeforeInstallPrompt = (event) => {
-      event.preventDefault();
-      setDeferredPrompt(event);
-    };
-    const onAppInstalled = () => {
-      setDeferredPrompt(null);
-      setAppInstalada(true);
-      setMostrarGuiaApp(false);
-    };
-
-    window.addEventListener('beforeinstallprompt', onBeforeInstallPrompt);
-    window.addEventListener('appinstalled', onAppInstalled);
-    return () => {
-      window.removeEventListener('beforeinstallprompt', onBeforeInstallPrompt);
-      window.removeEventListener('appinstalled', onAppInstalled);
-    };
-  }, []);
-
-  const handleInstalarApp = async () => {
-    if (deferredPrompt) {
-      await deferredPrompt.prompt();
-      const { outcome } = await deferredPrompt.userChoice;
-      if (outcome === 'accepted') {
-        setAppInstalada(true);
-      }
-      setDeferredPrompt(null);
-      return;
-    }
-    setMostrarGuiaApp((prev) => !prev);
-  };
 
   return (
     <main
@@ -186,7 +152,7 @@ export default function LandingPage() {
                 className="inline-flex items-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-6 py-3 text-sm font-semibold text-[#10B981] transition-colors hover:bg-emerald-500/20"
               >
                 <Download className="h-4 w-4" aria-hidden="true" />
-                Descargar App (PWA)
+                Descargar APK
               </a>
             </div>
             <dl className="mt-10 grid max-w-lg grid-cols-3 gap-4 border-t border-slate-800 pt-6">
@@ -311,65 +277,59 @@ export default function LandingPage() {
         <div className="rounded-2xl border border-slate-200 bg-white p-7 shadow-sm sm:p-10 dark:border-slate-700 dark:bg-slate-900">
           <div className="grid items-center gap-8 lg:grid-cols-2">
             <div>
-              <p className="text-xs font-bold uppercase tracking-widest text-[#059669] dark:text-[#10B981]">
-                Aplicación Web Progresiva (PWA)
+              <span className="inline-flex rounded-xl bg-emerald-50 p-3 text-[#059669] dark:bg-emerald-950/60 dark:text-[#10B981]">
+                <Smartphone className="h-6 w-6" aria-hidden="true" />
+              </span>
+              <p className="mt-4 text-xs font-bold uppercase tracking-widest text-[#059669] dark:text-[#10B981]">
+                Aplicación Android
               </p>
-              <h2 className="mt-3 text-3xl font-bold text-slate-900 sm:text-4xl dark:text-slate-100">
-                Descarga MargenVivo como App (PWA)
+              <h2 className="mt-2 text-3xl font-bold text-slate-900 sm:text-4xl dark:text-slate-100">
+                Descarga MargenVivo como APK
               </h2>
               <p className="mt-4 text-slate-600 dark:text-slate-300">
-                Instala la aplicación web directamente en tu teléfono Android, iPhone o computadora Windows/macOS como
-                una app independiente, con ícono propio y actualizaciones automáticas.
+                Instala la aplicación oficial de Android directamente en tu teléfono y conéctate en tiempo real a tu
+                operación en producción.
               </p>
               <ul className="mt-5 space-y-2.5 text-sm text-slate-600 dark:text-slate-300">
                 <li className="flex items-center gap-2.5">
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-[#059669]" aria-hidden="true" />
-                  Ventana propia sin barra de navegador e ícono oficial en tu pantalla
+                  Compatible con Android y acceso por cámara para login facial
                 </li>
                 <li className="flex items-center gap-2.5">
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-[#059669]" aria-hidden="true" />
-                  Instalación ligera al instante desde Chrome, Edge o Safari
-                </li>
-                <li className="flex items-center gap-2.5">
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#059669]" aria-hidden="true" />
-                  Siempre actualizada sin descargar instaladores manuales
+                  Descarga directa del paquete oficial desde GitHub Releases
                 </li>
               </ul>
 
-              <div className="mt-7 flex flex-wrap items-center gap-3">
-                {appInstalada ? (
-                  <span className="inline-flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-5 py-3 text-sm font-semibold text-[#059669] dark:text-[#10B981]">
-                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                    PWA instalada en este dispositivo
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={handleInstalarApp}
-                    className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#059669] px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#10B981]"
-                  >
-                    <MonitorSmartphone className="h-5 w-5" aria-hidden="true" />
-                    {deferredPrompt ? 'Instalar PWA ahora' : 'Descargar como PWA'}
-                  </button>
-                )}
+              <div className="mt-7 flex flex-wrap items-center gap-4">
+                <a
+                  href={APK_DOWNLOAD_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  download="MargenVivo.apk"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#059669] px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#10B981]"
+                >
+                  <Download className="h-5 w-5" aria-hidden="true" />
+                  Descargar APK (.apk)
+                </a>
+                <a
+                  href={RELEASES_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-slate-600 underline-offset-4 hover:underline dark:text-slate-300"
+                >
+                  Ver versiones en GitHub
+                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                </a>
               </div>
-
-              {mostrarGuiaApp && !appInstalada && (
-                <p className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs leading-relaxed text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                  En <strong>Chrome o Edge</strong> (PC o Android), toca el ícono de instalar en la barra de
-                  direcciones o el menú y elige <strong>Instalar MargenVivo</strong>. En{' '}
-                  <strong>iPhone/iPad (Safari)</strong>, pulsa <strong>Compartir</strong> y selecciona{' '}
-                  <strong>Agregar a pantalla de inicio</strong>.
-                </p>
-              )}
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
               {[
-                ['Android y Chrome', 'Toca "Instalar aplicación" para agregarla como WebAPK nativa.'],
-                ['Windows y macOS', 'Ábrela desde tu escritorio o dock como app independiente.'],
-                ['iPhone y iPad', 'Desde Safari: Compartir → Agregar a pantalla de inicio.'],
-                ['Siempre al día', 'Cada mejora publicada en la web llega automáticamente.'],
+                ['Instalación directa', 'Descarga MargenVivo.apk y ábrelo en tu teléfono Android.'],
+                ['Conexión HTTPS', 'Conectado directo al servidor seguro de producción.'],
+                ['Acceso biométrico', 'Permiso de cámara listo para inicio de sesión facial.'],
+                ['Siempre actualizado', 'Cada publicación genera la última versión en Releases.'],
               ].map(([titulo, detalle]) => (
                 <div
                   key={titulo}

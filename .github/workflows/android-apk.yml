@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/apk-android
+      - feature/asistente-voz
     tags:
       - 'v*-android'
   workflow_dispatch:
