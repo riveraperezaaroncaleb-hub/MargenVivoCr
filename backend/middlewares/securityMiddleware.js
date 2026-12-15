@@ -37,7 +37,7 @@ const helmetMiddleware = helmet({
         'https://api.mymemory.translated.net',
         ...allowedOrigins,
       ],
-      fontSrc: ["'self'"],
+      fontSrc: ["'self'", 'data:'],
       objectSrc: ["'none'"],
       frameAncestors: ["'none'"],
       baseUri: ["'self'"],
