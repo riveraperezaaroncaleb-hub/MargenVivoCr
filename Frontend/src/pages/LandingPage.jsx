@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   BarChart3,
@@ -80,6 +80,8 @@ const PASOS = [
     text: 'Consulta indicadores, atiende alertas y exporta el contexto que tu equipo necesita.',
   },
 ];
+
+const AsistenteLanding = lazy(() => import('../components/shared/AsistenteLanding'));
 
 const APK_DOWNLOAD_URL =
   'https://github.com/riveraperezaaroncaleb-hub/MargenVivoCr/releases/latest/download/MargenVivo.apk';
@@ -434,6 +436,9 @@ export default function LandingPage() {
       </section>
 
       <Footer />
+      <Suspense fallback={null}>
+        <AsistenteLanding />
+      </Suspense>
     </main>
   );
 }

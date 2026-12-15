@@ -1,10 +1,9 @@
 'use strict';
 
 const express = require('express');
-const ctrl = require('../controllers/publicoChatController');
-
 const router = express.Router();
+const { responderChatPublico } = require('../controllers/publicoChatController');
 
-router.post('/chat', ctrl.chat);
+router.post('/chat', responderChatPublico);
 
 module.exports = router;

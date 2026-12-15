@@ -1,82 +1,98 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import AsistenteLanding from './AsistenteLanding';
+import axiosClient from '../../api/axiosClient';
 
-describe('AsistenteLanding', () => {
+vi.mock('../../api/axiosClient', () => ({
+  default: {
+    post: vi.fn(),
+  },
+}));
+
+describe('AsistenteLanding (Sofía)', () => {
   beforeEach(() => {
-    vi.restoreAllMocks();
+    vi.clearAllMocks();
   });
 
   afterEach(() => {
     cleanup();
   });
 
-  it('el botón abre y cierra el panel con el mensaje inicial', () => {
+  it('abre y cierra el panel con el saludo inicial de Sofía', () => {
     render(<AsistenteLanding />);
+    const toggle = screen.getByRole('button', { name: /hablar con sofía/i });
 
-    const boton = screen.getByRole('button', { name: /abrir asistente de margenvivo/i });
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /chat con sofía/i })).toBeNull();
+    fireEvent.click(toggle);
+    expect(screen.getByRole('region', { name: /chat con sofía/i })).toBeTruthy();
+    expect(screen.getByText(/Hola, soy Sofía/i)).toBeTruthy();
 
-    fireEvent.click(boton);
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
-    expect(
-      screen.getByText('Hola, soy el asistente de MargenVivo. ¿Qué quieres saber?')
-    ).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: /cerrar asistente$/i }));
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /cerrar chat con sofía/i }));
+    expect(screen.queryByRole('region', { name: /chat con sofía/i })).toBeNull();
   });
 
-  it('el envío vacío no llama a la API', () => {
-    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+  it('no llama a la API si la pregunta está vacía', () => {
     render(<AsistenteLanding />);
+    fireEvent.click(screen.getByRole('button', { name: /hablar con sofía/i }));
 
-    fireEvent.click(screen.getByRole('button', { name: /abrir asistente de margenvivo/i }));
-    const form = screen.getByRole('textbox').closest('form');
+    const form = screen.getByRole('textbox', { name: /escribe tu pregunta/i }).closest('form');
     fireEvent.submit(form);
-
-    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(axiosClient.post).not.toHaveBeenCalled();
   });
 
-  it('un 429 muestra el mensaje correcto', async () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue({
-      ok: false,
-      status: 429,
-      json: async () => ({ error: 'Rate limit' }),
+  it('envía la pregunta y muestra la respuesta de Sofía', async () => {
+    axiosClient.post.mockResolvedValue({
+      data: {
+        agente: 'Sofía',
+        respuesta: 'MargenVivo calcula el CPP automáticamente.',
+        citas: ['Base de conocimiento oficial de MargenVivo CR'],
+      },
     });
 
     render(<AsistenteLanding />);
-    fireEvent.click(screen.getByRole('button', { name: /abrir asistente de margenvivo/i }));
+    fireEvent.click(screen.getByRole('button', { name: /hablar con sofía/i }));
 
-    fireEvent.change(screen.getByRole('textbox'), { target: { value: '¿Qué es MargenVivo?' } });
-    fireEvent.submit(screen.getByRole('textbox').closest('form'));
+    const input = screen.getByRole('textbox', { name: /escribe tu pregunta/i });
+    fireEvent.change(input, { target: { value: '¿Qué es CPP?' } });
+    fireEvent.submit(input.closest('form'));
 
     await waitFor(() => {
-      expect(screen.getByText('Hiciste muchas preguntas, espera un minuto')).toBeInTheDocument();
+      expect(screen.getByText('MargenVivo calcula el CPP automáticamente.')).toBeTruthy();
+    });
+    expect(axiosClient.post).toHaveBeenCalledWith('/publico/chat', expect.objectContaining({ pregunta: '¿Qué es CPP?' }));
+  });
+
+  it('muestra mensaje amigable ante error 429', async () => {
+    axiosClient.post.mockRejectedValue({ response: { status: 429 } });
+
+    render(<AsistenteLanding />);
+    fireEvent.click(screen.getByRole('button', { name: /hablar con sofía/i }));
+
+    const input = screen.getByRole('textbox', { name: /escribe tu pregunta/i });
+    fireEvent.change(input, { target: { value: 'Hola' } });
+    fireEvent.submit(input.closest('form'));
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert').textContent).toContain('Hiciste muchas preguntas, espera un minuto.');
     });
   });
 
-  it('el historial desaparece al desmontar el componente', async () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue({
-      ok: true,
-      status: 200,
-      json: async () => ({ respuesta: 'Respuesta de prueba [1].', citas: [{ indice: 1, titulo: 'Doc' }] }),
+  it('pierde el historial al desmontar el componente', async () => {
+    axiosClient.post.mockResolvedValue({
+      data: { respuesta: 'Respuesta temporal', citas: [] },
     });
 
     const { unmount } = render(<AsistenteLanding />);
-    fireEvent.click(screen.getByRole('button', { name: /abrir asistente de margenvivo/i }));
-    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Pregunta temporal' } });
-    fireEvent.submit(screen.getByRole('textbox').closest('form'));
+    fireEvent.click(screen.getByRole('button', { name: /hablar con sofía/i }));
+    const input = screen.getByRole('textbox', { name: /escribe tu pregunta/i });
+    fireEvent.change(input, { target: { value: 'Pregunta efímera' } });
+    fireEvent.submit(input.closest('form'));
 
-    await waitFor(() => {
-      expect(screen.getByText('Respuesta de prueba [1].')).toBeInTheDocument();
-    });
-
+    await waitFor(() => expect(screen.getByText('Respuesta temporal')).toBeTruthy());
     unmount();
 
     render(<AsistenteLanding />);
-    fireEvent.click(screen.getByRole('button', { name: /abrir asistente de margenvivo/i }));
-    expect(screen.queryByText('Pregunta temporal')).not.toBeInTheDocument();
-    expect(screen.queryByText('Respuesta de prueba [1].')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /hablar con sofía/i }));
+    expect(screen.queryByText('Respuesta temporal')).toBeNull();
   });
 });
