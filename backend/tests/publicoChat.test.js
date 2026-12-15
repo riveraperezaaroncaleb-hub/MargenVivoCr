@@ -16,15 +16,15 @@ async function crearAgenteConCsrf() {
   return { agent, csrfToken: csrfRes.body.csrfToken };
 }
 
-describe('POST /api/publico/chat (Sofía landing)', () => {
+describe('POST /api/publico/chat (Zorro MargenVivo)', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     limpiarVentanasRateLimit();
   });
 
-  test('responde con el mensaje del modelo y nombre de agente Sofía', async () => {
+  test('responde con tope de 300 tokens y nombre de agente Zorro MargenVivo', async () => {
     consultarModelo.mockResolvedValue({
-      texto: 'Hola, soy Sofía. MargenVivo controla tu margen por CABYS y tipo de cambio BCCR.',
+      texto: 'MargenVivo controla tu margen por CABYS y tipo de cambio BCCR.',
       proveedor: 'deepseek:deepseek-chat',
     });
     const { agent, csrfToken } = await crearAgenteConCsrf();
@@ -33,15 +33,16 @@ describe('POST /api/publico/chat (Sofía landing)', () => {
       .post('/api/publico/chat')
       .set('X-CSRF-Token', csrfToken)
       .send({
+        sesionId: 'ses-1',
         pregunta: '¿Qué hace MargenVivo?',
-        historial: [{ rol: 'usuario', texto: 'Hola Sofía' }],
+        historial: [{ rol: 'usuario', texto: 'Hola' }],
       });
 
     expect(res.status).toBe(200);
-    expect(res.body.agente).toBe('Sofía');
-    expect(res.body.respuesta).toContain('Sofía');
-    expect(Array.isArray(res.body.citas)).toBe(true);
-    expect(consultarModelo).toHaveBeenCalledTimes(1);
+    expect(res.body.agente).toBe('Zorro MargenVivo');
+    expect(res.body.preguntasRestantes).toBe(2);
+    expect(res.body.presupuestoAgotado).toBe(false);
+    expect(consultarModelo).toHaveBeenCalledWith(expect.objectContaining({ maxTokens: 300 }));
   });
 
   test('devuelve 400 si la pregunta está vacía sin llamar al modelo', async () => {
@@ -68,24 +69,27 @@ describe('POST /api/publico/chat (Sofía landing)', () => {
     expect(consultarModelo).not.toHaveBeenCalled();
   });
 
-  test('devuelve 429 al superar el límite de 15 preguntas por minuto', async () => {
+  test('aplica presupuesto de 3 preguntas cada 10 minutos sin llamar al modelo en la 4ta', async () => {
     consultarModelo.mockResolvedValue({ texto: 'Respuesta breve', proveedor: 'openai:gpt-4o-mini' });
     const { agent, csrfToken } = await crearAgenteConCsrf();
 
-    for (let i = 0; i < 15; i += 1) {
+    for (let i = 0; i < 3; i += 1) {
       const ok = await agent
         .post('/api/publico/chat')
         .set('X-CSRF-Token', csrfToken)
-        .send({ pregunta: `Pregunta ${i}` });
+        .send({ sesionId: 'ses-presupuesto', pregunta: `Pregunta ${i}` });
       expect(ok.status).toBe(200);
+      expect(ok.body.presupuestoAgotado).toBe(false);
     }
 
-    const bloqueado = await agent
+    const cuarta = await agent
       .post('/api/publico/chat')
       .set('X-CSRF-Token', csrfToken)
-      .send({ pregunta: 'Pregunta 16' });
-    expect(bloqueado.status).toBe(429);
-    expect(bloqueado.body.codigo).toBe('RATE_LIMIT_CHAT_PUBLICO');
+      .send({ sesionId: 'ses-presupuesto', pregunta: 'Pregunta 4' });
+    expect(cuarta.status).toBe(200);
+    expect(cuarta.body.presupuestoAgotado).toBe(true);
+    expect(cuarta.body.preguntasRestantes).toBe(0);
+    expect(consultarModelo).toHaveBeenCalledTimes(3);
   });
 
   test('devuelve 503 controlado si falta la API key de IA', async () => {
@@ -98,7 +102,7 @@ describe('POST /api/publico/chat (Sofía landing)', () => {
     const res = await agent
       .post('/api/publico/chat')
       .set('X-CSRF-Token', csrfToken)
-      .send({ pregunta: '¿Tienen app?' });
+      .send({ sesionId: 'ses-503', pregunta: '¿Tienen app?' });
     expect(res.status).toBe(503);
     expect(res.body.codigo).toBe('IA_API_KEY_FALTANTE');
   });

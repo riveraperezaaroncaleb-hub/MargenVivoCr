@@ -157,12 +157,103 @@ html.a11y-readable body {
   }
 }
 
+@keyframes mv-zorro-respirar {
+  0%, 100% {
+    transform: translateY(0) scaleY(1);
+  }
+  50% {
+    transform: translateY(-3px) scaleY(1.02);
+  }
+}
+
+@keyframes mv-zorro-saludo {
+  0%, 100% {
+    transform: rotate(0deg) translateY(0);
+  }
+  25% {
+    transform: rotate(-3deg) translateY(-4px);
+  }
+  55% {
+    transform: rotate(3deg) translateY(-4px);
+  }
+}
+
+@keyframes mv-zorro-panuelo {
+  0%, 100% {
+    filter: drop-shadow(0 0 8px rgba(2, 132, 199, 0.55));
+  }
+  50% {
+    filter: drop-shadow(0 0 18px rgba(56, 189, 248, 0.95));
+  }
+}
+
+@keyframes mv-zorro-bombilla {
+  0%, 100% {
+    transform: scale(1) translateY(0);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.14) translateY(-3px);
+    opacity: 1;
+  }
+}
+
+@keyframes mv-zorro-check {
+  0% {
+    transform: scale(0.7);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.15);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.mv-zorro-reposo {
+  animation: mv-zorro-respirar 3.6s ease-in-out infinite;
+}
+
+.mv-zorro-saludando {
+  animation: mv-zorro-saludo 1.2s ease-in-out 2;
+}
+
+.mv-zorro-escuchando {
+  animation: mv-zorro-panuelo 1.4s ease-in-out infinite;
+}
+
+.mv-zorro-bombilla-fx {
+  animation: mv-zorro-bombilla 1.3s ease-in-out infinite;
+}
+
+.mv-zorro-check-fx {
+  animation: mv-zorro-check 0.45s ease-out forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mv-dollar-rain {
     display: none;
+  }
+  .mv-zorro-reposo,
+  .mv-zorro-saludando,
+  .mv-zorro-escuchando,
+  .mv-zorro-bombilla-fx,
+  .mv-zorro-check-fx {
+    animation: none !important;
   }
 }
 
 html.a11y-reduce-motion .mv-dollar-rain {
   display: none;
+}
+
+html.a11y-reduce-motion .mv-zorro-reposo,
+html.a11y-reduce-motion .mv-zorro-saludando,
+html.a11y-reduce-motion .mv-zorro-escuchando,
+html.a11y-reduce-motion .mv-zorro-bombilla-fx,
+html.a11y-reduce-motion .mv-zorro-check-fx {
+  animation: none !important;
 }
