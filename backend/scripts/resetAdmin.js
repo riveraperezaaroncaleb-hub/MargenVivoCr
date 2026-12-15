@@ -8,23 +8,64 @@ const { indiceCiego } = require('../utils/fieldCrypto');
 
 const SALT_ROUNDS = 10;
 
+function leerArgs(argv) {
+  const args = {};
+  for (const item of argv.slice(2)) {
+    if (!item.startsWith('--')) continue;
+    const eq = item.indexOf('=');
+    if (eq === -1) {
+      args[item.slice(2)] = 'true';
+    } else {
+      args[item.slice(2, eq)] = item.slice(eq + 1);
+    }
+  }
+  return args;
+}
+
 function preguntar(rl, texto) {
   return new Promise((resolve) => rl.question(texto, (respuesta) => resolve(respuesta.trim())));
 }
 
-async function main() {
+async function obtenerEntradas(args) {
+  const emailArg = (args.email || process.env.ADMIN_EMAIL || '').trim();
+  const nombreArg = (args.nombre || process.env.ADMIN_NAME || '').trim();
+  const passwordArg = args.password || process.env.SEED_PASSWORD_PLANO || '';
+
+  if (emailArg && passwordArg) {
+    return {
+      correo: emailArg.toLowerCase(),
+      nombre: nombreArg || 'Administrador Principal',
+      password: passwordArg,
+    };
+  }
+
+  if (!process.stdin.isTTY) {
+    throw new Error('Modo no interactivo requiere --email=... y --password=... (o ADMIN_EMAIL y SEED_PASSWORD_PLANO).');
+  }
+
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    const correo = (emailArg || (await preguntar(rl, 'Correo del nuevo Administrador: '))).toLowerCase();
+    const nombre = nombreArg || (await preguntar(rl, 'Nombre completo (ej. Admin Principal): ')) || 'Administrador Principal';
+    const password = passwordArg || (await preguntar(rl, 'Contraseña nueva (mínimo 12 caracteres): '));
+    return { correo, nombre, password };
+  } finally {
+    rl.close();
+  }
+}
+
+async function main() {
+  const args = leerArgs(process.argv);
 
   try {
-    const correo = (await preguntar(rl, 'Correo del nuevo Administrador: ')).toLowerCase();
+    const { correo, nombre, password } = await obtenerEntradas(args);
+
     if (!correo || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) {
       console.error('Correo inválido.');
       process.exitCode = 1;
       return;
     }
 
-    const nombre = (await preguntar(rl, 'Nombre completo (ej. Admin Principal): ')) || 'Administrador Principal';
-    const password = await preguntar(rl, 'Contraseña nueva (mínimo 12 caracteres): ');
     if (!password || password.length < 12) {
       console.error('La contraseña debe tener al menos 12 caracteres.');
       process.exitCode = 1;
@@ -132,7 +173,6 @@ async function main() {
 
     console.log(`Administrador anterior eliminado/desactivado y nuevo Administrador creado: ${correo}`);
   } finally {
-    rl.close();
     await sequelize.close();
   }
 }
