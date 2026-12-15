@@ -111,6 +111,7 @@ const LINKS_POR_ROL = [
   { to: '/herramientas-admin', label: 'Centro de Opciones', seccion: 'Operación Global', icon: Sparkles, roles: ['Administrador'] },
 
   // === COLABORADOR (sin configuración ni usuarios) ===
+  { to: '/dashboard', label: 'Panel', seccion: 'Inicio', icon: LayoutDashboard, roles: ['Colaborador'] },
   { to: '/ventas', label: 'Ventas', seccion: 'Ventas y Compras', icon: TrendingUp, roles: ['Colaborador'] },
   { to: '/compras', label: 'Compras', seccion: 'Ventas y Compras', icon: ShoppingCart, roles: ['Colaborador'] },
   { to: '/colaborador-hacienda', label: 'Consulta Hacienda', seccion: 'Ventas y Compras', icon: FolderSearch, roles: ['Colaborador'] },
