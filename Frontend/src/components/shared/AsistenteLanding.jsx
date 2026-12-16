@@ -58,7 +58,7 @@ function MascotaZorro({ estado, saludandoEnReposo, size = 'section' }) {
 
       <img
         src={imagen}
-        alt={`Mascota zorro de MargenVivo en estado ${estado.replace('_', ' ')}`}
+        alt={`Mascota Foxi de MargenVivo en estado ${estado.replace('_', ' ')}`}
         className={`h-full w-full object-contain transition-opacity duration-300 ${claseAnimacion}`}
       />
 
@@ -100,7 +100,7 @@ export default function AsistenteLanding() {
   const [subtitulos, setSubtitulos] = useState([
     {
       rol: 'asistente',
-      texto: 'Hola, soy el Zorro de MargenVivo. Tócame para conversar por voz sobre el sistema.',
+      texto: 'Hola, soy Foxi de MargenVivo. Tócame para conversar por voz sobre el sistema.',
     },
   ]);
   const [vozSilenciada, setVozSilenciada] = useState(false);
@@ -239,9 +239,9 @@ export default function AsistenteLanding() {
           const utterance = new SpeechSynthesisUtterance(frase);
           utterance.lang = vozEs?.lang || 'es-CR';
           if (vozEs) utterance.voice = vozEs;
-          // Cadencia cercana a una conversación: velocidad pausada y pequeñas variaciones de tono.
+          // Cadencia ágil y natural: velocidad un poco más rápida que la conversación estándar.
           const variacion = (idx % 3) - 1;
-          utterance.rate = 0.98 + variacion * 0.015;
+          utterance.rate = 1.25 + variacion * 0.02;
           utterance.pitch = 1.02 + (idx % 2) * 0.02;
           utterance.volume = 0.96;
 
@@ -811,10 +811,10 @@ export default function AsistenteLanding() {
             id="asistente-titulo"
             className="mt-2 text-2xl font-bold text-[#0F172A] sm:text-4xl dark:text-[#F8FAFC]"
           >
-            Conversa por voz sobre MargenVivo
+            Conversa con Foxi sobre MargenVivo
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-[#475569] sm:text-base dark:text-slate-300">
-            Toca a nuestra mascota para preguntarle con tu voz cómo funciona el control de márgenes, inventario CPP,
+            Toca a Foxi para preguntarle con tu voz cómo funciona el control de márgenes, inventario CPP,
             BCCR, Hacienda y seguridad en Costa Rica.
           </p>
 
@@ -883,7 +883,7 @@ export default function AsistenteLanding() {
           >
             <header className="flex items-center justify-between gap-3 bg-[#0F172A] px-4 py-3 text-[#F8FAFC] sm:px-6">
               <div>
-                <h3 className="text-base font-bold">Asistente MargenVivo</h3>
+                <h3 className="text-base font-bold">Foxi, tu asistente MargenVivo</h3>
                 <p className="text-xs text-slate-300">
                   Consultas disponibles en esta sesión: {preguntasRestantes} de {PRESUPUESTO_MAX_PREGUNTAS}
                 </p>

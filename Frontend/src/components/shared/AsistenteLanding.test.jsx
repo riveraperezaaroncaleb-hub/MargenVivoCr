@@ -19,7 +19,7 @@ function renderAsistente() {
   );
 }
 
-describe('AsistenteLanding (Mascota Zorro de voz)', () => {
+describe('AsistenteLanding (Mascota Foxi de voz)', () => {
   let trackStopSpy;
   let getUserMediaSpy;
   let recognitionInstances;
@@ -147,6 +147,37 @@ describe('AsistenteLanding (Mascota Zorro de voz)', () => {
     });
     expect(getUserMediaSpy).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('button', { name: /detener conversación por voz/i })).toBeTruthy();
+  });
+
+  it('se presenta como Foxi y habla con una velocidad más ágil', async () => {
+    const utterances = [];
+    window.speechSynthesis.speak = vi.fn((utt) => {
+      utterances.push(utt);
+      utt.onend?.();
+    });
+    axiosClient.post.mockResolvedValue({
+      data: { respuesta: 'Hola, soy Foxi y te ayudo con MargenVivo.', presupuestoAgotado: false },
+    });
+
+    renderAsistente();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /hablar con el asistente/i }));
+    });
+    expect(screen.getByText(/Hola, soy Foxi de MargenVivo/)).toBeTruthy();
+    const rec = recognitionInstances[0];
+    await act(async () => {
+      rec.onresult?.({ results: [[{ transcript: 'Hola Foxi' }]] });
+    });
+
+    await waitFor(() => expect(utterances.length).toBeGreaterThan(0), {
+      timeout: PAUSA_FINALIZACION_MS + 1500,
+    });
+    for (const utterance of utterances) {
+      expect(utterance.rate).toBeGreaterThanOrEqual(1.2);
+      expect(utterance.rate).toBeLessThanOrEqual(1.3);
+    }
+    expect(utterances.map((u) => u.text).join(' ')).toContain('Foxi');
   });
 
   it('reanuda el micrófono automáticamente si el navegador corta el reconocimiento', async () => {

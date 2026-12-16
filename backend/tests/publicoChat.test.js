@@ -16,13 +16,13 @@ async function crearAgenteConCsrf() {
   return { agent, csrfToken: csrfRes.body.csrfToken };
 }
 
-describe('POST /api/publico/chat (Zorro MargenVivo)', () => {
+describe('POST /api/publico/chat (Foxi MargenVivo)', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     limpiarVentanasRateLimit();
   });
 
-  test('responde con tope de 300 tokens y nombre de agente Zorro MargenVivo', async () => {
+  test('responde con tope de 300 tokens y nombre de agente Foxi MargenVivo', async () => {
     consultarModelo.mockResolvedValue({
       texto: 'MargenVivo controla tu margen por CABYS y tipo de cambio BCCR.',
       proveedor: 'deepseek:deepseek-chat',
@@ -39,7 +39,7 @@ describe('POST /api/publico/chat (Zorro MargenVivo)', () => {
       });
 
     expect(res.status).toBe(200);
-    expect(res.body.agente).toBe('Zorro MargenVivo');
+    expect(res.body.agente).toBe('Foxi MargenVivo');
     expect(res.body.preguntasRestantes).toBe(2);
     expect(res.body.presupuestoAgotado).toBe(false);
     expect(consultarModelo).toHaveBeenCalledWith(expect.objectContaining({ maxTokens: 300 }));
@@ -104,7 +104,7 @@ describe('POST /api/publico/chat (Zorro MargenVivo)', () => {
       .set('X-CSRF-Token', csrfToken)
       .send({ sesionId: 'ses-503', pregunta: '¿Tienen app?' });
     expect(res.status).toBe(200);
-    expect(res.body.agente).toBe('Zorro MargenVivo');
+    expect(res.body.agente).toBe('Foxi MargenVivo');
     expect(res.body.respuesta).toMatch(/APK|PWA|aplicación/i);
     expect(res.body.proveedor).toBe('local:conocimiento-margenvivo');
     expect(res.body.presupuestoAgotado).toBe(false);
@@ -146,5 +146,28 @@ describe('POST /api/publico/chat (Zorro MargenVivo)', () => {
       .send({ sesionId: 'ses-ajeno', pregunta: 'Receta de gallo pinto' });
     expect(ajeno.status).toBe(200);
     expect(ajeno.body.respuesta).toMatch(/Solo puedo ayudarte con dudas sobre el sistema MargenVivo/i);
+  });
+
+  test('se presenta como Foxi y reconoce su nombre en el saludo', async () => {
+    const err = new Error('Falta API key');
+    err.status = 503;
+    err.code = 'IA_API_KEY_FALTANTE';
+    consultarModelo.mockRejectedValue(err);
+    const { agent, csrfToken } = await crearAgenteConCsrf();
+
+    const saludo = await agent
+      .post('/api/publico/chat')
+      .set('X-CSRF-Token', csrfToken)
+      .send({ sesionId: 'ses-foxi', pregunta: 'Hola Foxi' });
+    expect(saludo.status).toBe(200);
+    expect(saludo.body.agente).toBe('Foxi MargenVivo');
+    expect(saludo.body.respuesta).toMatch(/Soy Foxi, el zorro de MargenVivo/);
+
+    const identidad = await agent
+      .post('/api/publico/chat')
+      .set('X-CSRF-Token', csrfToken)
+      .send({ sesionId: 'ses-foxi', pregunta: '¿Cómo te llamas?' });
+    expect(identidad.status).toBe(200);
+    expect(identidad.body.respuesta).toMatch(/Soy Foxi/);
   });
 });

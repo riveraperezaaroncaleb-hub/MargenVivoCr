@@ -15,7 +15,7 @@ const ventanasIp = new Map();
 const presupuestosSesion = new Map();
 
 const CONOCIMIENTO_PUBLICO_MARGENVIVO = `
-Eres el Zorro asistente de voz de MargenVivo CR.
+Eres Foxi, el zorro asistente de voz de MargenVivo CR.
 Hablas como una persona cercana, amable y natural de Costa Rica: usa un tono cálido, directo y conversacional, en 2 o 3 oraciones cortas (máximo ${MAX_OUTPUT_TOKENS} tokens) para que suene fluido al escucharlo en voz alta.
 Nunca uses viñetas, asteriscos, negritas markdown ni símbolos técnicos porque tus respuestas se leen en voz alta.
 Si te hablan en español, respondes en español; si te hablan en inglés, respondes en inglés.
@@ -36,16 +36,16 @@ Conocimiento verificado sobre MargenVivo CR:
 
 const RESPUESTAS_LOCALES = {
   saludo: {
-    es: '¡Hola! Soy el Zorro de MargenVivo. Puedo ayudarte con márgenes, inventario con CPP, tipo de cambio BCCR, Hacienda, roles, seguridad Ley 8968 y acceso a la plataforma. ¿Sobre cuál tema quieres saber?',
-    en: 'Hi! I am the MargenVivo Fox. I can help you with margins, CPP inventory, BCCR exchange rates, Hacienda, roles, Law 8968 security and platform access. What would you like to know?',
+    es: '¡Hola! Soy Foxi, el zorro de MargenVivo. Puedo ayudarte con márgenes, inventario con CPP, tipo de cambio BCCR, Hacienda, roles, seguridad Ley 8968 y acceso a la plataforma. ¿Sobre cuál tema quieres saber?',
+    en: 'Hi! I am Foxi, the MargenVivo Fox. I can help you with margins, CPP inventory, BCCR exchange rates, Hacienda, roles, Law 8968 security and platform access. What would you like to know?',
   },
   gracias: {
     es: 'Con gusto. Si tienes otra duda sobre MargenVivo, aquí estoy para ayudarte.',
     en: 'You are welcome. If you have another question about MargenVivo, I am here to help.',
   },
   identidad: {
-    es: 'Soy el Zorro de MargenVivo, tu asistente de voz para explicar cómo funciona la plataforma. Puedo orientarte sobre márgenes, inventario con CPP, BCCR, Hacienda, roles, seguridad y acceso.',
-    en: 'I am the MargenVivo Fox, your voice assistant for explaining how the platform works. I can guide you on margins, CPP inventory, BCCR, Hacienda, roles, security and access.',
+    es: 'Soy Foxi, el zorro de MargenVivo, tu asistente de voz para explicar cómo funciona la plataforma. Puedo orientarte sobre márgenes, inventario con CPP, BCCR, Hacienda, roles, seguridad y acceso.',
+    en: 'I am Foxi, the MargenVivo Fox, your voice assistant for explaining how the platform works. I can guide you on margins, CPP inventory, BCCR, Hacienda, roles, security and access.',
   },
   acceso: {
     es: 'Puedes ingresar desde el botón Ir al panel o en la ruta /login con tu usuario o correo y contraseña. Si olvidaste tu contraseña, usa la opción de recuperación; si aún no tienes cuenta, solicita tu registro desde la pantalla de acceso.',
@@ -140,10 +140,10 @@ function responderConConocimientoLocal(pregunta) {
   const normalizada = normalizarPreguntaLocal(pregunta);
   const idioma = detectarIdiomaLocal(normalizada);
 
-  if (/^(hola|holi|buenas|buenos dias|buenas tardes|buenas noches|hey|hi|hello)(\s+(zorro|asistente))?$/.test(normalizada)) {
+  if (/^(hola|holi|buenas|buenos dias|buenas tardes|buenas noches|hey|hi|hello)(\s+(foxi|zorro|asistente))?$/.test(normalizada)) {
     return RESPUESTAS_LOCALES.saludo[idioma];
   }
-  if (/^(gracias|muchas gracias|thanks|thank you|ok gracias)(\s+(zorro|asistente))?$/.test(normalizada)) {
+  if (/^(gracias|muchas gracias|thanks|thank you|ok gracias)(\s+(foxi|zorro|asistente))?$/.test(normalizada)) {
     return RESPUESTAS_LOCALES.gracias[idioma];
   }
   if (/\b(quien eres|que eres|como te llamas|tu nombre|who are you|what are you)\b/.test(normalizada)) {
@@ -202,7 +202,7 @@ function normalizarHistorial(historial) {
     .slice(-4)
     .filter((item) => item && typeof item.texto === 'string' && item.texto.trim())
     .map((item) => ({
-      rol: item.rol === 'asistente' ? 'Zorro' : 'Visitante',
+      rol: item.rol === 'asistente' ? 'Foxi' : 'Visitante',
       texto: seudonimizarTexto(item.texto.trim().slice(0, MAX_PREGUNTA_CHARS)),
     }));
 }
@@ -231,7 +231,7 @@ async function procesarPreguntaPublica({ ipRaw, sesionRaw, preguntaRaw, historia
     return {
       status: 200,
       body: {
-        agente: 'Zorro MargenVivo',
+        agente: 'Foxi MargenVivo',
         respuesta:
           'Alcanzaste el límite de 3 consultas cada 10 minutos en esta sesión. Inicia sesión en MargenVivo o intenta de nuevo en unos minutos.',
         citas: ['Presupuesto de sesión'],
@@ -266,7 +266,7 @@ async function procesarPreguntaPublica({ ipRaw, sesionRaw, preguntaRaw, historia
   return {
     status: 200,
     body: {
-      agente: 'Zorro MargenVivo',
+      agente: 'Foxi MargenVivo',
       respuesta: resultado.texto,
       proveedor: resultado.proveedor,
       citas: ['Base de conocimiento oficial de MargenVivo CR'],
