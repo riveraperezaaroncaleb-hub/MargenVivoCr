@@ -92,7 +92,7 @@ describe('POST /api/publico/chat (Zorro MargenVivo)', () => {
     expect(consultarModelo).toHaveBeenCalledTimes(3);
   });
 
-  test('devuelve 503 controlado si falta la API key de IA', async () => {
+  test('responde con conocimiento local si falta la API key de IA', async () => {
     const err = new Error('Falta API key');
     err.status = 503;
     err.code = 'IA_API_KEY_FALTANTE';
@@ -103,7 +103,48 @@ describe('POST /api/publico/chat (Zorro MargenVivo)', () => {
       .post('/api/publico/chat')
       .set('X-CSRF-Token', csrfToken)
       .send({ sesionId: 'ses-503', pregunta: '¿Tienen app?' });
-    expect(res.status).toBe(503);
-    expect(res.body.codigo).toBe('IA_API_KEY_FALTANTE');
+    expect(res.status).toBe(200);
+    expect(res.body.agente).toBe('Zorro MargenVivo');
+    expect(res.body.respuesta).toMatch(/APK|PWA|aplicación/i);
+    expect(res.body.proveedor).toBe('local:conocimiento-margenvivo');
+    expect(res.body.presupuestoAgotado).toBe(false);
+  });
+
+  test('usa el respaldo local ante un error del proveedor de IA', async () => {
+    const err = new Error('Proveedor caído');
+    err.status = 502;
+    err.code = 'IA_PROVEEDOR_ERROR';
+    consultarModelo.mockRejectedValue(err);
+    const { agent, csrfToken } = await crearAgenteConCsrf();
+
+    const res = await agent
+      .post('/api/publico/chat')
+      .set('X-CSRF-Token', csrfToken)
+      .send({ sesionId: 'ses-respaldo', pregunta: '¿Cómo funciona el inventario CPP?' });
+    expect(res.status).toBe(200);
+    expect(res.body.respuesta).toMatch(/Costo Promedio Ponderado|CPP/i);
+    expect(res.body.proveedor).toBe('local:conocimiento-margenvivo');
+  });
+
+  test('el respaldo local responde en inglés y limita temas ajenos a MargenVivo', async () => {
+    const err = new Error('Falta API key');
+    err.status = 503;
+    err.code = 'IA_API_KEY_FALTANTE';
+    consultarModelo.mockRejectedValue(err);
+    const { agent, csrfToken } = await crearAgenteConCsrf();
+
+    const ingles = await agent
+      .post('/api/publico/chat')
+      .set('X-CSRF-Token', csrfToken)
+      .send({ sesionId: 'ses-en', pregunta: 'What is MargenVivo?' });
+    expect(ingles.status).toBe(200);
+    expect(ingles.body.respuesta).toMatch(/small and medium businesses/i);
+
+    const ajeno = await agent
+      .post('/api/publico/chat')
+      .set('X-CSRF-Token', csrfToken)
+      .send({ sesionId: 'ses-ajeno', pregunta: 'Receta de gallo pinto' });
+    expect(ajeno.status).toBe(200);
+    expect(ajeno.body.respuesta).toMatch(/Solo puedo ayudarte con dudas sobre el sistema MargenVivo/i);
   });
 });
