@@ -62,6 +62,21 @@ describe('LoginPage', () => {
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/dashboard'));
   });
 
+  it('acepta el usuario corto de cada rol como login general', async () => {
+    const login = vi.fn().mockResolvedValue({ rol: 'Colaborador' });
+    renderLogin(login);
+
+    completarFormulario('colaborador', 'clave-de-prueba');
+
+    await waitFor(() =>
+      expect(login).toHaveBeenCalledWith({
+        email: 'colaborador@margenvivo.cr',
+        password: 'clave-de-prueba',
+      })
+    );
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/dashboard'));
+  });
+
   it('muestra error cuando el backend no responde', async () => {
     const login = vi.fn().mockRejectedValue(new Error('Network Error'));
     renderLogin(login);

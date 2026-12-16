@@ -7,11 +7,17 @@ import AnimatedOrbsBackground from '../components/shared/AnimatedOrbsBackground'
 import MargenVivoLogo from '../components/shared/MargenVivoLogo';
 import ThemeToggle from '../components/shared/ThemeToggle';
 
-const CORREO_ADMIN = 'admin@margenvivo.cr';
+const ALIAS_USUARIOS = {
+  admin: 'admin@margenvivo.cr',
+  administrador: 'admin@margenvivo.cr',
+  colaborador: 'colaborador@margenvivo.cr',
+  auditor: 'auditor@margenvivo.cr',
+  cliente: 'cliente@margenvivo.cr',
+};
 
 function resolverCorreo(usuario) {
   const valor = usuario.trim().toLowerCase();
-  if (valor === 'admin' || valor === CORREO_ADMIN) return CORREO_ADMIN;
+  if (ALIAS_USUARIOS[valor]) return ALIAS_USUARIOS[valor];
   return valor;
 }
 
@@ -32,7 +38,7 @@ export default function LoginPage() {
       return;
     }
 
-    if (entrada !== 'admin' && !entrada.includes('@')) {
+    if (!resolverCorreo(entrada).includes('@')) {
       toast.error('Usuario o contraseña incorrectos');
       return;
     }
@@ -79,7 +85,7 @@ export default function LoginPage() {
         <form onSubmit={enviarCredenciales} className="p-8 space-y-5">
           <div>
             <label htmlFor="usuario" className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
-              Usuario
+              Usuario o correo
             </label>
             <div className="relative">
               <User
@@ -91,6 +97,9 @@ export default function LoginPage() {
                 type="text"
                 required
                 autoComplete="username"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 value={usuario}
                 onChange={(event) => setUsuario(event.target.value)}
                 placeholder="admin"
