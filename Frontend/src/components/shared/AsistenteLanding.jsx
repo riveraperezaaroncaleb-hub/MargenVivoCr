@@ -8,6 +8,8 @@ export const SILENCIO_TIMEOUT_MS = 20_000;
 export const SALUDO_INTERVALO_MS = 10_000;
 export const PRESUPUESTO_MAX_PREGUNTAS = 3;
 export const PRESUPUESTO_VENTANA_MS = 10 * 60 * 1000;
+const MAX_INTENTOS_RECONEXION = 4;
+const WATCHDOG_INICIO_MS = 3000;
 
 const POSES = {
   reposo: '/mascota/zorro-base.png',
@@ -110,10 +112,11 @@ export default function AsistenteLanding() {
 
   const sesionId = useId();
   const recognitionRef = useRef(null);
-  const mediaStreamRef = useRef(null);
   const silencioTimerRef = useRef(null);
   const finalizarEscuchaTimerRef = useRef(null);
   const reinicioTimerRef = useRef(null);
+  const watchdogInicioTimerRef = useRef(null);
+  const hablaFraseTimerRef = useRef(null);
   const hablaTokenRef = useRef(0);
   const celebraTimerRef = useRef(null);
   const listaRef = useRef(null);
@@ -122,6 +125,8 @@ export default function AsistenteLanding() {
   const procesandoRef = useRef(false);
   const iniciarEscuchaRef = useRef(null);
   const finHablaRef = useRef(null);
+  const intentosReinicioRef = useRef(0);
+  const permisoVerificadoRef = useRef(false);
 
   const soporteReconocimiento = useMemo(() => Boolean(obtenerSpeechRecognition()), []);
 
@@ -159,12 +164,30 @@ export default function AsistenteLanding() {
     }
   }, []);
 
+  const limpiarWatchdogInicio = useCallback(() => {
+    if (watchdogInicioTimerRef.current) {
+      clearTimeout(watchdogInicioTimerRef.current);
+      watchdogInicioTimerRef.current = null;
+    }
+  }, []);
+
+  const limpiarHablaFraseTimer = useCallback(() => {
+    if (hablaFraseTimerRef.current) {
+      clearTimeout(hablaFraseTimerRef.current);
+      hablaFraseTimerRef.current = null;
+    }
+  }, []);
+
   const liberarReconocimiento = useCallback(() => {
     limpiarFinalizarEscuchaTimer();
+    limpiarWatchdogInicio();
     const rec = recognitionRef.current;
     recognitionRef.current = null;
     if (rec) {
       try {
+        rec.onstart = null;
+        rec.onaudiostart = null;
+        rec.onspeechstart = null;
         rec.onresult = null;
         rec.onerror = null;
         rec.onend = null;
@@ -173,25 +196,19 @@ export default function AsistenteLanding() {
         // noop
       }
     }
-  }, [limpiarFinalizarEscuchaTimer]);
+  }, [limpiarFinalizarEscuchaTimer, limpiarWatchdogInicio]);
 
   const liberarMicrofono = useCallback(() => {
     liberarReconocimiento();
-    if (mediaStreamRef.current) {
-      try {
-        mediaStreamRef.current.getTracks().forEach((track) => track.stop());
-      } catch {
-        // noop
-      }
-      mediaStreamRef.current = null;
-    }
   }, [liberarReconocimiento]);
 
   const hablar = useCallback(
     (texto, onFin) => {
       const token = ++hablaTokenRef.current;
+      limpiarHablaFraseTimer();
       const terminar = () => {
         if (token !== hablaTokenRef.current) return;
+        limpiarHablaFraseTimer();
         if (finHablaRef.current === terminar) finHablaRef.current = null;
         onFin?.();
       };
@@ -203,6 +220,7 @@ export default function AsistenteLanding() {
       try {
         const synth = window.speechSynthesis;
         synth.cancel();
+        if (synth.paused) synth.resume?.();
         const frases = dividirEnFrases(texto);
         if (frases.length === 0) {
           terminar();
@@ -228,9 +246,16 @@ export default function AsistenteLanding() {
           utterance.volume = 0.96;
 
           let avanzado = false;
+          const limpiarWatchdogFrase = () => {
+            if (hablaFraseTimerRef.current) {
+              clearTimeout(hablaFraseTimerRef.current);
+              hablaFraseTimerRef.current = null;
+            }
+          };
           const avanzar = () => {
             if (avanzado) return;
             avanzado = true;
+            limpiarWatchdogFrase();
             if (token !== hablaTokenRef.current) return;
             if (idx === frases.length - 1) {
               terminar();
@@ -240,6 +265,30 @@ export default function AsistenteLanding() {
           };
           utterance.onend = avanzar;
           utterance.onerror = avanzar;
+
+          // Algunos navegadores no disparan onend (o lo pierden tras cancel()).
+          // Este vigilante evita que el asistente se quede "Respondiendo..." y deje de escuchar.
+          const duracionEstimada = Math.max(4000, frase.length * 130 + 1500);
+          const vigilarFinFrase = (extensiones = 0) => {
+            hablaFraseTimerRef.current = setTimeout(() => {
+              hablaFraseTimerRef.current = null;
+              if (avanzado || token !== hablaTokenRef.current) return;
+              const estadoSynth = window.speechSynthesis;
+              if (estadoSynth?.speaking && !estadoSynth?.paused && extensiones < 2) {
+                vigilarFinFrase(extensiones + 1);
+                return;
+              }
+              if (estadoSynth?.speaking) {
+                try {
+                  estadoSynth.cancel();
+                } catch {
+                  // noop
+                }
+              }
+              avanzar();
+            }, duracionEstimada);
+          };
+          vigilarFinFrase();
           synth.speak(utterance);
         };
 
@@ -248,7 +297,7 @@ export default function AsistenteLanding() {
         terminar();
       }
     },
-    [vozSilenciada]
+    [limpiarHablaFraseTimer, vozSilenciada]
   );
 
   const detenerConversacion = useCallback(
@@ -265,6 +314,7 @@ export default function AsistenteLanding() {
       }
       if (cancelarVoz) {
         hablaTokenRef.current += 1;
+        limpiarHablaFraseTimer();
         finHablaRef.current = null;
         if (typeof window !== 'undefined' && window.speechSynthesis) {
           window.speechSynthesis.cancel();
@@ -274,7 +324,13 @@ export default function AsistenteLanding() {
       setTranscripcionParcial('');
       setEstado(estadoFinal);
     },
-    [liberarMicrofono, limpiarFinalizarEscuchaTimer, limpiarReinicioTimer, limpiarSilencioTimer]
+    [
+      liberarMicrofono,
+      limpiarFinalizarEscuchaTimer,
+      limpiarHablaFraseTimer,
+      limpiarReinicioTimer,
+      limpiarSilencioTimer,
+    ]
   );
 
   const pasarAApagadoPorSilencio = useCallback(() => {
@@ -294,11 +350,18 @@ export default function AsistenteLanding() {
   const programarReinicioEscucha = useCallback(
     (retraso = 500) => {
       limpiarReinicioTimer();
-      reinicioTimerRef.current = setTimeout(() => {
+      const intentar = (esperasVoz = 0) => {
         reinicioTimerRef.current = null;
         if (!conversacionActivaRef.current || procesandoRef.current) return;
+        const synth = typeof window !== 'undefined' ? window.speechSynthesis : null;
+        if (synth?.speaking && esperasVoz < 6) {
+          // Esperar a que termine la voz del asistente para no escuchar su propio audio.
+          reinicioTimerRef.current = setTimeout(() => intentar(esperasVoz + 1), 300);
+          return;
+        }
         iniciarEscuchaRef.current?.();
-      }, retraso);
+      };
+      reinicioTimerRef.current = setTimeout(() => intentar(0), retraso);
     },
     [limpiarReinicioTimer]
   );
@@ -326,6 +389,7 @@ export default function AsistenteLanding() {
       conversacionActivaRef.current = false;
       limpiarSilencioTimer();
       limpiarReinicioTimer();
+      limpiarHablaFraseTimer();
       if (celebraTimerRef.current) clearTimeout(celebraTimerRef.current);
       hablaTokenRef.current += 1;
       finHablaRef.current = null;
@@ -334,7 +398,7 @@ export default function AsistenteLanding() {
         window.speechSynthesis.cancel();
       }
     };
-  }, [liberarMicrofono, limpiarReinicioTimer, limpiarSilencioTimer]);
+  }, [liberarMicrofono, limpiarHablaFraseTimer, limpiarReinicioTimer, limpiarSilencioTimer]);
 
   const consultarAsistente = useCallback(
     async (textoTranscrito) => {
@@ -427,40 +491,36 @@ export default function AsistenteLanding() {
     if (!SpeechRec) return;
     if (recognitionRef.current) return;
 
-    setErrorVoz('');
-
-    // Mantener un solo permiso y un solo flujo de micrófono durante toda la conversación continua.
+    // Verificar permiso y disponibilidad del micrófono una vez por conversación.
+    // Cerramos este stream para que SpeechRecognition use el micrófono en exclusiva
+    // y evitar conflictos de audio en Chrome, Android e iOS.
     if (
+      !permisoVerificadoRef.current &&
       typeof navigator !== 'undefined' &&
-      navigator.mediaDevices?.getUserMedia &&
-      !mediaStreamRef.current
+      navigator.mediaDevices?.getUserMedia
     ) {
-      let stream;
       try {
-        stream = await navigator.mediaDevices.getUserMedia({
+        const stream = await navigator.mediaDevices.getUserMedia({
           audio: {
             echoCancellation: true,
             noiseSuppression: true,
             autoGainControl: true,
           },
         });
+        try {
+          stream?.getTracks().forEach((track) => track.stop());
+        } catch {
+          // noop
+        }
+        permisoVerificadoRef.current = true;
       } catch {
+        if (!conversacionActivaRef.current) return;
         conversacionActivaRef.current = false;
         setConversacionActiva(false);
         setEstado('reposo');
         setErrorVoz('Necesito permiso del micrófono para escucharte. Habilítalo e intenta de nuevo.');
         return;
       }
-
-      if (!conversacionActivaRef.current) {
-        try {
-          stream?.getTracks().forEach((track) => track.stop());
-        } catch {
-          // noop
-        }
-        return;
-      }
-      mediaStreamRef.current = stream;
     }
 
     if (!conversacionActivaRef.current || procesandoRef.current || recognitionRef.current) return;
@@ -472,12 +532,41 @@ export default function AsistenteLanding() {
     rec.maxAlternatives = 3;
     recognitionRef.current = rec;
 
+    setErrorVoz('');
     setTranscripcionParcial('');
     setEstado('escuchando');
-    reiniciarSilencioTimer();
+    // Conservar el temporizador de silencio entre reconexiones para que el descanso
+    // automático a los 20 s sí se cumpla aunque el navegador corte el reconocimiento.
+    if (!silencioTimerRef.current) {
+      reiniciarSilencioTimer();
+    }
 
     let finalizado = false;
     let ultimoTexto = '';
+    let inicioConfirmado = false;
+
+    const confirmarInicio = () => {
+      inicioConfirmado = true;
+      intentosReinicioRef.current = 0;
+      limpiarWatchdogInicio();
+    };
+
+    // Si el navegador no arranca el reconocimiento (servicio ocupado, permiso colgado),
+    // lo recreamos automáticamente en vez de quedarnos en "Escuchando..." sin oír nada.
+    limpiarWatchdogInicio();
+    watchdogInicioTimerRef.current = setTimeout(() => {
+      watchdogInicioTimerRef.current = null;
+      if (recognitionRef.current !== rec || !conversacionActivaRef.current) return;
+      if (procesandoRef.current) return;
+      intentosReinicioRef.current += 1;
+      if (intentosReinicioRef.current > MAX_INTENTOS_RECONEXION) {
+        detenerConversacion('reposo');
+        setErrorVoz('El micrófono dejó de responder. Pulsa Tocar para hablar e intenta de nuevo.');
+        return;
+      }
+      liberarReconocimiento();
+      programarReinicioEscucha(300);
+    }, WATCHDOG_INICIO_MS);
 
     const finalizarEscucha = (texto) => {
       if (finalizado) return;
@@ -486,8 +575,8 @@ export default function AsistenteLanding() {
       finalizado = true;
       limpiarFinalizarEscuchaTimer();
       limpiarSilencioTimer();
+      limpiarWatchdogInicio();
       setTranscripcionParcial('');
-      // Cerramos solo el reconocimiento; el micrófono sigue activo para el siguiente turno.
       liberarReconocimiento();
       consultarAsistente(limpio);
     };
@@ -499,8 +588,16 @@ export default function AsistenteLanding() {
       }, retraso);
     };
 
+    rec.onstart = confirmarInicio;
+    rec.onaudiostart = confirmarInicio;
+    rec.onspeechstart = () => {
+      confirmarInicio();
+      reiniciarSilencioTimer();
+    };
+
     rec.onresult = (event) => {
       if (!conversacionActivaRef.current || procesandoRef.current) return;
+      confirmarInicio();
       let textoFinal = '';
       let textoInterino = '';
       let esResultadoSimple = false;
@@ -537,17 +634,33 @@ export default function AsistenteLanding() {
 
     rec.onerror = (event) => {
       const tipo = event?.error;
-      if (tipo === 'no-speech' || tipo === 'aborted') {
-        // El navegador corta por silencio: onend se encarga de reanudar si la conversación sigue activa.
+      if (tipo === 'aborted') return;
+      if (tipo === 'no-speech') {
+        if (recognitionRef.current !== rec) return;
+        // Algunos navegadores dejan el reconocimiento colgado tras no-speech.
+        liberarReconocimiento();
+        programarReinicioEscucha(250);
+        return;
+      }
+      if (tipo === 'not-allowed' || tipo === 'service-not-allowed') {
+        detenerConversacion('reposo');
+        setErrorVoz('No tengo permiso para usar el micrófono. Habilítalo en el navegador e intenta de nuevo.');
         return;
       }
       let mensaje = 'No pude capturar tu voz. Toca el micrófono para intentar de nuevo.';
-      if (tipo === 'not-allowed' || tipo === 'service-not-allowed') {
-        mensaje = 'No tengo permiso para usar el micrófono. Habilítalo en el navegador e intenta de nuevo.';
-      } else if (tipo === 'audio-capture') {
+      if (tipo === 'audio-capture') {
         mensaje = 'No encontré un micrófono disponible. Conecta uno e intenta de nuevo.';
       } else if (tipo === 'network') {
         mensaje = 'El reconocimiento de voz necesita conexión a internet. Revisa tu red e intenta de nuevo.';
+      }
+      intentosReinicioRef.current += 1;
+      if (intentosReinicioRef.current <= MAX_INTENTOS_RECONEXION) {
+        // Errores transitorios: reconectar automáticamente sin cortar la conversación.
+        if (recognitionRef.current === rec) {
+          liberarReconocimiento();
+        }
+        programarReinicioEscucha(tipo === 'network' ? 900 : 500);
+        return;
       }
       detenerConversacion('reposo');
       setErrorVoz(mensaje);
@@ -556,23 +669,48 @@ export default function AsistenteLanding() {
     rec.onend = () => {
       if (recognitionRef.current !== rec) return;
       recognitionRef.current = null;
+      limpiarWatchdogInicio();
       // Si ya hay texto final pendiente de cerrar, dejamos que el temporizador lo procese.
       if (finalizarEscuchaTimerRef.current) return;
-      if (conversacionActivaRef.current && !procesandoRef.current) {
-        // Algunos navegadores cierran el reconocimiento tras unos segundos de silencio.
-        // Lo reanudamos automáticamente para que la conversación siga siendo continua.
-        programarReinicioEscucha(350);
+      if (!conversacionActivaRef.current || procesandoRef.current) return;
+      if (!inicioConfirmado) {
+        intentosReinicioRef.current += 1;
+        if (intentosReinicioRef.current > MAX_INTENTOS_RECONEXION) {
+          detenerConversacion('reposo');
+          setErrorVoz(
+            'No se pudo iniciar el reconocimiento de voz. Revisa el permiso del micrófono e intenta de nuevo.'
+          );
+          return;
+        }
+        programarReinicioEscucha(600);
+        return;
       }
+      // Algunos navegadores cierran el reconocimiento tras unos segundos de silencio.
+      // Lo reanudamos automáticamente para que la conversación siga siendo continua.
+      programarReinicioEscucha(250);
     };
 
     try {
       rec.start();
-    } catch {
-      recognitionRef.current = null;
-      limpiarSilencioTimer();
-      setTranscripcionParcial('');
-      detenerConversacion('reposo');
-      setErrorVoz('No se pudo iniciar el reconocimiento de voz. Revisa el permiso del micrófono e intenta de nuevo.');
+    } catch (err) {
+      const nombre = err?.name;
+      if (recognitionRef.current === rec) {
+        liberarReconocimiento();
+      }
+      if (nombre === 'NotAllowedError' || nombre === 'SecurityError') {
+        detenerConversacion('reposo');
+        setErrorVoz('No tengo permiso para usar el micrófono. Habilítalo en el navegador e intenta de nuevo.');
+        return;
+      }
+      intentosReinicioRef.current += 1;
+      if (intentosReinicioRef.current > MAX_INTENTOS_RECONEXION) {
+        detenerConversacion('reposo');
+        setErrorVoz(
+          'No se pudo iniciar el reconocimiento de voz. Revisa el permiso del micrófono e intenta de nuevo.'
+        );
+        return;
+      }
+      programarReinicioEscucha(500);
     }
   }, [
     consultarAsistente,
@@ -580,6 +718,7 @@ export default function AsistenteLanding() {
     liberarReconocimiento,
     limpiarFinalizarEscuchaTimer,
     limpiarSilencioTimer,
+    limpiarWatchdogInicio,
     programarReinicioEscucha,
     reiniciarSilencioTimer,
   ]);
@@ -602,6 +741,10 @@ export default function AsistenteLanding() {
     conversacionActivaRef.current = true;
     setConversacionActiva(true);
     procesandoRef.current = false;
+    intentosReinicioRef.current = 0;
+    permisoVerificadoRef.current = false;
+    limpiarReinicioTimer();
+    limpiarWatchdogInicio();
     hablaTokenRef.current += 1;
     finHablaRef.current = null;
     if (typeof window !== 'undefined' && window.speechSynthesis) {
@@ -639,6 +782,7 @@ export default function AsistenteLanding() {
     if (siguiente && typeof window !== 'undefined' && window.speechSynthesis) {
       const estabaHablando = Boolean(finHablaRef.current);
       hablaTokenRef.current += 1;
+      limpiarHablaFraseTimer();
       finHablaRef.current = null;
       window.speechSynthesis.cancel();
       if (estabaHablando && conversacionActivaRef.current) {

@@ -1,5 +1,5 @@
-export const PAUSA_FINALIZACION_MS = 750;
-export const PAUSA_INTERINA_MS = 1400;
+export const PAUSA_FINALIZACION_MS = 1050;
+export const PAUSA_INTERINA_MS = 2200;
 
 export function seleccionarVozNatural(voces) {
   if (!Array.isArray(voces) || voces.length === 0) return null;

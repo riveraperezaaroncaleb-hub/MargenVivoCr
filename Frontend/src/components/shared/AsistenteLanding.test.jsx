@@ -23,10 +23,12 @@ describe('AsistenteLanding (Mascota Zorro de voz)', () => {
   let trackStopSpy;
   let getUserMediaSpy;
   let recognitionInstances;
+  let fallosInicioRestantes;
 
   beforeEach(() => {
     vi.clearAllMocks();
     recognitionInstances = [];
+    fallosInicioRestantes = 0;
     trackStopSpy = vi.fn();
     getUserMediaSpy = vi.fn().mockResolvedValue({
       getTracks: () => [{ stop: trackStopSpy }],
@@ -42,7 +44,14 @@ describe('AsistenteLanding (Mascota Zorro de voz)', () => {
         this.lang = '';
         this.interimResults = false;
         this.maxAlternatives = 1;
-        this.start = vi.fn();
+        this.start = vi.fn(() => {
+          if (fallosInicioRestantes > 0) {
+            fallosInicioRestantes -= 1;
+            throw new Error('InvalidStateError');
+          }
+          this.onstart?.();
+          this.onaudiostart?.();
+        });
         this.stop = vi.fn();
         recognitionInstances.push(this);
       }
@@ -152,6 +161,61 @@ describe('AsistenteLanding (Mascota Zorro de voz)', () => {
     });
 
     await waitFor(() => expect(recognitionInstances.length).toBe(2), { timeout: 1500 });
+    expect(screen.getByRole('button', { name: /detener conversación por voz/i })).toBeTruthy();
+  });
+
+  it('reintenta el arranque del micrófono si falla la primera vez sin cortar la conversación', async () => {
+    fallosInicioRestantes = 1;
+    renderAsistente();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /hablar con el asistente/i }));
+    });
+    expect(recognitionInstances).toHaveLength(1);
+
+    await waitFor(() => expect(recognitionInstances.length).toBeGreaterThanOrEqual(2), {
+      timeout: 2000,
+    });
+    expect(screen.getByRole('button', { name: /detener conversación por voz/i })).toBeTruthy();
+  });
+
+  it('reconecta automáticamente ante un error transitorio de red', async () => {
+    renderAsistente();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /hablar con el asistente/i }));
+    });
+
+    await act(async () => {
+      recognitionInstances[0].onerror?.({ error: 'network' });
+    });
+
+    await waitFor(() => expect(recognitionInstances.length).toBeGreaterThanOrEqual(2), {
+      timeout: 2500,
+    });
+    expect(screen.getByRole('button', { name: /detener conversación por voz/i })).toBeTruthy();
+  });
+
+  it('vuelve a escuchar aunque speechSynthesis no dispare onend', async () => {
+    vi.useFakeTimers();
+    axiosClient.post.mockResolvedValue({
+      data: { respuesta: 'Hola.', presupuestoAgotado: false },
+    });
+    window.speechSynthesis.speak = vi.fn();
+
+    renderAsistente();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /hablar con el asistente/i }));
+    });
+    const rec = recognitionInstances[0];
+    await act(async () => {
+      rec.onresult?.({ results: [[{ transcript: 'Hola' }]] });
+    });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(PAUSA_FINALIZACION_MS + 4500 + 800);
+    });
+
+    expect(axiosClient.post).toHaveBeenCalledTimes(1);
+    expect(recognitionInstances.length).toBeGreaterThanOrEqual(2);
     expect(screen.getByRole('button', { name: /detener conversación por voz/i })).toBeTruthy();
   });
 
