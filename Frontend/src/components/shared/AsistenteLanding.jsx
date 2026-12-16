@@ -93,6 +93,7 @@ function MascotaZorro({ estado, saludandoEnReposo, size = 'section' }) {
 export default function AsistenteLanding() {
   const [abierto, setAbierto] = useState(false);
   const [estado, setEstado] = useState('reposo');
+  const [conversacionActiva, setConversacionActiva] = useState(false);
   const [saludandoEnReposo, setSaludandoEnReposo] = useState(false);
   const [subtitulos, setSubtitulos] = useState([
     {
@@ -112,10 +113,15 @@ export default function AsistenteLanding() {
   const mediaStreamRef = useRef(null);
   const silencioTimerRef = useRef(null);
   const finalizarEscuchaTimerRef = useRef(null);
+  const reinicioTimerRef = useRef(null);
   const hablaTokenRef = useRef(0);
   const celebraTimerRef = useRef(null);
   const listaRef = useRef(null);
   const vozPreferidaRef = useRef(null);
+  const conversacionActivaRef = useRef(false);
+  const procesandoRef = useRef(false);
+  const iniciarEscuchaRef = useRef(null);
+  const finHablaRef = useRef(null);
 
   const soporteReconocimiento = useMemo(() => Boolean(obtenerSpeechRecognition()), []);
 
@@ -146,19 +152,31 @@ export default function AsistenteLanding() {
     }
   }, []);
 
-  const liberarMicrofono = useCallback(() => {
+  const limpiarReinicioTimer = useCallback(() => {
+    if (reinicioTimerRef.current) {
+      clearTimeout(reinicioTimerRef.current);
+      reinicioTimerRef.current = null;
+    }
+  }, []);
+
+  const liberarReconocimiento = useCallback(() => {
     limpiarFinalizarEscuchaTimer();
-    if (recognitionRef.current) {
+    const rec = recognitionRef.current;
+    recognitionRef.current = null;
+    if (rec) {
       try {
-        recognitionRef.current.onresult = null;
-        recognitionRef.current.onerror = null;
-        recognitionRef.current.onend = null;
-        recognitionRef.current.stop();
+        rec.onresult = null;
+        rec.onerror = null;
+        rec.onend = null;
+        rec.stop();
       } catch {
         // noop
       }
-      recognitionRef.current = null;
     }
+  }, [limpiarFinalizarEscuchaTimer]);
+
+  const liberarMicrofono = useCallback(() => {
+    liberarReconocimiento();
     if (mediaStreamRef.current) {
       try {
         mediaStreamRef.current.getTracks().forEach((track) => track.stop());
@@ -167,13 +185,19 @@ export default function AsistenteLanding() {
       }
       mediaStreamRef.current = null;
     }
-  }, [limpiarFinalizarEscuchaTimer]);
+  }, [liberarReconocimiento]);
 
   const hablar = useCallback(
     (texto, onFin) => {
       const token = ++hablaTokenRef.current;
-      if (vozSilenciada || typeof window === 'undefined' || !window.speechSynthesis || !texto) {
+      const terminar = () => {
+        if (token !== hablaTokenRef.current) return;
+        if (finHablaRef.current === terminar) finHablaRef.current = null;
         onFin?.();
+      };
+      finHablaRef.current = terminar;
+      if (vozSilenciada || typeof window === 'undefined' || !window.speechSynthesis || !texto) {
+        terminar();
         return;
       }
       try {
@@ -181,7 +205,7 @@ export default function AsistenteLanding() {
         synth.cancel();
         const frases = dividirEnFrases(texto);
         if (frases.length === 0) {
-          onFin?.();
+          terminar();
           return;
         }
         const voces = synth.getVoices?.() || [];
@@ -190,7 +214,7 @@ export default function AsistenteLanding() {
         const hablarFrase = (idx) => {
           if (token !== hablaTokenRef.current) return;
           if (idx >= frases.length) {
-            onFin?.();
+            terminar();
             return;
           }
           const frase = frases[idx];
@@ -209,7 +233,7 @@ export default function AsistenteLanding() {
             avanzado = true;
             if (token !== hablaTokenRef.current) return;
             if (idx === frases.length - 1) {
-              onFin?.();
+              terminar();
               return;
             }
             setTimeout(() => hablarFrase(idx + 1), pausaTrasFrase(frase));
@@ -221,21 +245,44 @@ export default function AsistenteLanding() {
 
         hablarFrase(0);
       } catch {
-        onFin?.();
+        terminar();
       }
     },
     [vozSilenciada]
   );
 
+  const detenerConversacion = useCallback(
+    (estadoFinal = 'reposo', { cancelarVoz = true } = {}) => {
+      conversacionActivaRef.current = false;
+      setConversacionActiva(false);
+      procesandoRef.current = false;
+      limpiarSilencioTimer();
+      limpiarFinalizarEscuchaTimer();
+      limpiarReinicioTimer();
+      if (celebraTimerRef.current) {
+        clearTimeout(celebraTimerRef.current);
+        celebraTimerRef.current = null;
+      }
+      if (cancelarVoz) {
+        hablaTokenRef.current += 1;
+        finHablaRef.current = null;
+        if (typeof window !== 'undefined' && window.speechSynthesis) {
+          window.speechSynthesis.cancel();
+        }
+      }
+      liberarMicrofono();
+      setTranscripcionParcial('');
+      setEstado(estadoFinal);
+    },
+    [liberarMicrofono, limpiarFinalizarEscuchaTimer, limpiarReinicioTimer, limpiarSilencioTimer]
+  );
+
   const pasarAApagadoPorSilencio = useCallback(() => {
-    limpiarSilencioTimer();
-    liberarMicrofono();
-    setTranscripcionParcial('');
+    detenerConversacion('apagado');
     const mensajeSilencio = 'Me quedo en silencio';
     setSubtitulos((prev) => [...prev, { rol: 'asistente', texto: mensajeSilencio }]);
-    setEstado('apagado');
     hablar(mensajeSilencio);
-  }, [hablar, liberarMicrofono, limpiarSilencioTimer]);
+  }, [detenerConversacion, hablar]);
 
   const reiniciarSilencioTimer = useCallback(() => {
     limpiarSilencioTimer();
@@ -243,6 +290,18 @@ export default function AsistenteLanding() {
       pasarAApagadoPorSilencio();
     }, SILENCIO_TIMEOUT_MS);
   }, [limpiarSilencioTimer, pasarAApagadoPorSilencio]);
+
+  const programarReinicioEscucha = useCallback(
+    (retraso = 500) => {
+      limpiarReinicioTimer();
+      reinicioTimerRef.current = setTimeout(() => {
+        reinicioTimerRef.current = null;
+        if (!conversacionActivaRef.current || procesandoRef.current) return;
+        iniciarEscuchaRef.current?.();
+      }, retraso);
+    },
+    [limpiarReinicioTimer]
+  );
 
   // Saludo periódico cada 10 s mientras está en reposo
   useEffect(() => {
@@ -264,21 +323,30 @@ export default function AsistenteLanding() {
 
   useEffect(() => {
     return () => {
+      conversacionActivaRef.current = false;
       limpiarSilencioTimer();
+      limpiarReinicioTimer();
       if (celebraTimerRef.current) clearTimeout(celebraTimerRef.current);
       hablaTokenRef.current += 1;
+      finHablaRef.current = null;
       liberarMicrofono();
       if (typeof window !== 'undefined' && window.speechSynthesis) {
         window.speechSynthesis.cancel();
       }
     };
-  }, [liberarMicrofono, limpiarSilencioTimer]);
+  }, [liberarMicrofono, limpiarReinicioTimer, limpiarSilencioTimer]);
 
   const consultarAsistente = useCallback(
     async (textoTranscrito) => {
       const pregunta = textoTranscrito.trim();
-      if (!pregunta) return;
+      if (!pregunta) {
+        procesandoRef.current = false;
+        return;
+      }
 
+      procesandoRef.current = true;
+      limpiarSilencioTimer();
+      limpiarReinicioTimer();
       const ahora = Date.now();
       const vigentes = marcasPresupuesto.filter((ts) => ahora - ts < PRESUPUESTO_VENTANA_MS);
       setSubtitulos((prev) => [...prev, { rol: 'usuario', texto: pregunta }]);
@@ -289,7 +357,12 @@ export default function AsistenteLanding() {
           'Alcanzaste el límite de 3 consultas cada 10 minutos en esta sesión. Inicia sesión en MargenVivo o intenta de nuevo en unos minutos.';
         setEstado('mostrando_info');
         setSubtitulos((prev) => [...prev, { rol: 'asistente', texto: avisoTope }]);
-        hablar(avisoTope);
+        hablar(avisoTope, () => {
+          procesandoRef.current = false;
+          if (conversacionActivaRef.current) {
+            detenerConversacion('mostrando_info', { cancelarVoz: false });
+          }
+        });
         return;
       }
 
@@ -311,11 +384,16 @@ export default function AsistenteLanding() {
         setEstado(data?.presupuestoAgotado ? 'mostrando_info' : 'respondiendo');
 
         hablar(respuesta, () => {
+          procesandoRef.current = false;
           setEstado('respuesta_completa');
           if (celebraTimerRef.current) clearTimeout(celebraTimerRef.current);
           celebraTimerRef.current = setTimeout(() => {
             setEstado((actual) => (actual === 'respuesta_completa' ? 'reposo' : actual));
           }, 2600);
+          // Conversación continua: al terminar de hablar, volvemos a escuchar sin pulsar de nuevo.
+          if (conversacionActivaRef.current) {
+            programarReinicioEscucha(500);
+          }
         });
       } catch (err) {
         const status = err?.response?.status;
@@ -325,35 +403,41 @@ export default function AsistenteLanding() {
             : 'No pude conectar con el asistente en este momento. Intenta de nuevo en unos segundos.';
         setErrorVoz(msg);
         setEstado('reposo');
+        procesandoRef.current = false;
+        if (conversacionActivaRef.current) {
+          programarReinicioEscucha(1200);
+        }
       }
     },
-    [hablar, marcasPresupuesto, sesionId, subtitulos]
+    [
+      detenerConversacion,
+      hablar,
+      limpiarReinicioTimer,
+      limpiarSilencioTimer,
+      marcasPresupuesto,
+      programarReinicioEscucha,
+      sesionId,
+      subtitulos,
+    ]
   );
 
-  const iniciarODetenerVoz = async () => {
+  const iniciarEscucha = useCallback(async () => {
+    if (!conversacionActivaRef.current || procesandoRef.current) return;
     const SpeechRec = obtenerSpeechRecognition();
     if (!SpeechRec) return;
-
-    if (estado === 'escuchando') {
-      limpiarSilencioTimer();
-      liberarMicrofono();
-      setTranscripcionParcial('');
-      setEstado('reposo');
-      return;
-    }
+    if (recognitionRef.current) return;
 
     setErrorVoz('');
-    setAvisoAceptado(true);
-    hablaTokenRef.current += 1;
-    if (typeof window !== 'undefined' && window.speechSynthesis) {
-      window.speechSynthesis.cancel();
-    }
 
-    // Solicitar permiso de micrófono SOLO cuando el usuario toca el botón.
-    // Filtros de audio para reducir eco, ruido de fondo y nivelar la voz.
-    if (typeof navigator !== 'undefined' && navigator.mediaDevices?.getUserMedia) {
+    // Mantener un solo permiso y un solo flujo de micrófono durante toda la conversación continua.
+    if (
+      typeof navigator !== 'undefined' &&
+      navigator.mediaDevices?.getUserMedia &&
+      !mediaStreamRef.current
+    ) {
+      let stream;
       try {
-        mediaStreamRef.current = await navigator.mediaDevices.getUserMedia({
+        stream = await navigator.mediaDevices.getUserMedia({
           audio: {
             echoCancellation: true,
             noiseSuppression: true,
@@ -361,11 +445,25 @@ export default function AsistenteLanding() {
           },
         });
       } catch {
-        setErrorVoz('Necesito permiso del micrófono para escucharte. Habilítalo e intenta de nuevo.');
+        conversacionActivaRef.current = false;
+        setConversacionActiva(false);
         setEstado('reposo');
+        setErrorVoz('Necesito permiso del micrófono para escucharte. Habilítalo e intenta de nuevo.');
         return;
       }
+
+      if (!conversacionActivaRef.current) {
+        try {
+          stream?.getTracks().forEach((track) => track.stop());
+        } catch {
+          // noop
+        }
+        return;
+      }
+      mediaStreamRef.current = stream;
     }
+
+    if (!conversacionActivaRef.current || procesandoRef.current || recognitionRef.current) return;
 
     const rec = new SpeechRec();
     rec.lang = 'es-CR';
@@ -389,7 +487,8 @@ export default function AsistenteLanding() {
       limpiarFinalizarEscuchaTimer();
       limpiarSilencioTimer();
       setTranscripcionParcial('');
-      liberarMicrofono();
+      // Cerramos solo el reconocimiento; el micrófono sigue activo para el siguiente turno.
+      liberarReconocimiento();
       consultarAsistente(limpio);
     };
 
@@ -401,6 +500,7 @@ export default function AsistenteLanding() {
     };
 
     rec.onresult = (event) => {
+      if (!conversacionActivaRef.current || procesandoRef.current) return;
       let textoFinal = '';
       let textoInterino = '';
       let esResultadoSimple = false;
@@ -437,10 +537,10 @@ export default function AsistenteLanding() {
 
     rec.onerror = (event) => {
       const tipo = event?.error;
-      if (tipo === 'no-speech' || tipo === 'aborted') return;
-      limpiarSilencioTimer();
-      liberarMicrofono();
-      setTranscripcionParcial('');
+      if (tipo === 'no-speech' || tipo === 'aborted') {
+        // El navegador corta por silencio: onend se encarga de reanudar si la conversación sigue activa.
+        return;
+      }
       let mensaje = 'No pude capturar tu voz. Toca el micrófono para intentar de nuevo.';
       if (tipo === 'not-allowed' || tipo === 'service-not-allowed') {
         mensaje = 'No tengo permiso para usar el micrófono. Habilítalo en el navegador e intenta de nuevo.';
@@ -449,56 +549,103 @@ export default function AsistenteLanding() {
       } else if (tipo === 'network') {
         mensaje = 'El reconocimiento de voz necesita conexión a internet. Revisa tu red e intenta de nuevo.';
       }
+      detenerConversacion('reposo');
       setErrorVoz(mensaje);
-      setEstado('reposo');
     };
 
     rec.onend = () => {
-      if (finalizado || recognitionRef.current !== rec) return;
+      if (recognitionRef.current !== rec) return;
+      recognitionRef.current = null;
       // Si ya hay texto final pendiente de cerrar, dejamos que el temporizador lo procese.
       if (finalizarEscuchaTimerRef.current) return;
-      limpiarSilencioTimer();
-      liberarMicrofono();
-      setTranscripcionParcial('');
-      setEstado((prev) => (prev === 'escuchando' ? 'reposo' : prev));
+      if (conversacionActivaRef.current && !procesandoRef.current) {
+        // Algunos navegadores cierran el reconocimiento tras unos segundos de silencio.
+        // Lo reanudamos automáticamente para que la conversación siga siendo continua.
+        programarReinicioEscucha(350);
+      }
     };
 
     try {
       rec.start();
     } catch {
+      recognitionRef.current = null;
       limpiarSilencioTimer();
-      liberarMicrofono();
       setTranscripcionParcial('');
-      setErrorVoz('No se pudo iniciar el reconocimiento de voz.');
+      detenerConversacion('reposo');
+      setErrorVoz('No se pudo iniciar el reconocimiento de voz. Revisa el permiso del micrófono e intenta de nuevo.');
+    }
+  }, [
+    consultarAsistente,
+    detenerConversacion,
+    liberarReconocimiento,
+    limpiarFinalizarEscuchaTimer,
+    limpiarSilencioTimer,
+    programarReinicioEscucha,
+    reiniciarSilencioTimer,
+  ]);
+
+  useEffect(() => {
+    iniciarEscuchaRef.current = iniciarEscucha;
+  }, [iniciarEscucha]);
+
+  const iniciarODetenerVoz = async () => {
+    const SpeechRec = obtenerSpeechRecognition();
+    if (!SpeechRec) return;
+
+    if (conversacionActivaRef.current) {
+      detenerConversacion('reposo');
+      return;
+    }
+
+    setErrorVoz('');
+    setAvisoAceptado(true);
+    conversacionActivaRef.current = true;
+    setConversacionActiva(true);
+    procesandoRef.current = false;
+    hablaTokenRef.current += 1;
+    finHablaRef.current = null;
+    if (typeof window !== 'undefined' && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
+
+    try {
+      await iniciarEscucha();
+    } catch {
+      conversacionActivaRef.current = false;
+      setConversacionActiva(false);
       setEstado('reposo');
+      setErrorVoz('No se pudo iniciar la conversación por voz. Intenta de nuevo.');
     }
   };
 
-  const abrirVentana = () => {
+  const hablarConAsistente = () => {
     setAbierto(true);
     if (estado === 'apagado') {
       setEstado('reposo');
     }
+    if (!conversacionActivaRef.current) {
+      iniciarODetenerVoz();
+    }
   };
 
   const cerrarVentana = () => {
-    limpiarSilencioTimer();
-    hablaTokenRef.current += 1;
-    liberarMicrofono();
-    setTranscripcionParcial('');
-    if (typeof window !== 'undefined' && window.speechSynthesis) {
-      window.speechSynthesis.cancel();
-    }
+    detenerConversacion('reposo');
     setAbierto(false);
-    setEstado('reposo');
   };
 
   const toggleSilencioVoz = () => {
     const siguiente = !vozSilenciada;
     setVozSilenciada(siguiente);
     if (siguiente && typeof window !== 'undefined' && window.speechSynthesis) {
+      const estabaHablando = Boolean(finHablaRef.current);
       hablaTokenRef.current += 1;
+      finHablaRef.current = null;
       window.speechSynthesis.cancel();
+      if (estabaHablando && conversacionActivaRef.current) {
+        procesandoRef.current = false;
+        setEstado('reposo');
+        programarReinicioEscucha(350);
+      }
     }
   };
 
@@ -540,7 +687,7 @@ export default function AsistenteLanding() {
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <button
               type="button"
-              onClick={abrirVentana}
+              onClick={hablarConAsistente}
               className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#059669] px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#10B981]"
             >
               <Mic className="h-5 w-5" aria-hidden="true" />
@@ -563,7 +710,7 @@ export default function AsistenteLanding() {
         <div className="flex flex-col items-center justify-center">
           <button
             type="button"
-            onClick={abrirVentana}
+            onClick={hablarConAsistente}
             aria-label="Abrir asistente de voz MargenVivo"
             className="group flex min-h-[44px] min-w-[44px] flex-col items-center rounded-2xl p-4 transition-transform hover:scale-[1.02] motion-reduce:hover:scale-100"
           >
@@ -694,20 +841,26 @@ export default function AsistenteLanding() {
 
             <footer className="flex flex-col items-center justify-center gap-2 border-t border-slate-200 bg-white px-4 py-4 dark:border-slate-800 dark:bg-slate-900">
               {soporteReconocimiento ? (
-                <button
-                  type="button"
-                  onClick={iniciarODetenerVoz}
-                  disabled={estado === 'pensando'}
-                  aria-label={estado === 'escuchando' ? 'Detener micrófono' : 'Iniciar conversación por voz'}
-                  className={`inline-flex min-h-[56px] min-w-[220px] items-center justify-center gap-3 rounded-full px-7 py-3.5 text-base font-bold text-white shadow-lg transition-colors disabled:opacity-50 ${
-                    estado === 'escuchando'
-                      ? 'bg-[#DC2626] hover:bg-red-700'
-                      : 'bg-[#059669] hover:bg-[#10B981]'
-                  }`}
-                >
-                  {estado === 'escuchando' ? <MicOff className="h-6 w-6" /> : <Mic className="h-6 w-6" />}
-                  <span>{estado === 'escuchando' ? 'Detener micrófono' : 'Tocar para hablar'}</span>
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={iniciarODetenerVoz}
+                    aria-label={conversacionActiva ? 'Detener conversación por voz' : 'Iniciar conversación por voz'}
+                    className={`inline-flex min-h-[56px] min-w-[220px] items-center justify-center gap-3 rounded-full px-7 py-3.5 text-base font-bold text-white shadow-lg transition-colors ${
+                      conversacionActiva
+                        ? 'bg-[#DC2626] hover:bg-red-700'
+                        : 'bg-[#059669] hover:bg-[#10B981]'
+                    }`}
+                  >
+                    {conversacionActiva ? <MicOff className="h-6 w-6" /> : <Mic className="h-6 w-6" />}
+                    <span>{conversacionActiva ? 'Detener conversación' : 'Tocar para hablar'}</span>
+                  </button>
+                  <p className="text-center text-[11px] text-[#475569] dark:text-slate-400">
+                    {conversacionActiva
+                      ? 'Conversación continua activa: puedes hablar sin volver a pulsar.'
+                      : 'Un toque inicia la conversación con micrófono continuo.'}
+                  </p>
+                </>
               ) : (
                 <p
                   role="status"

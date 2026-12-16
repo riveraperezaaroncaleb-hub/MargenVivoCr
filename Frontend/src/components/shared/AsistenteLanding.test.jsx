@@ -80,18 +80,19 @@ describe('AsistenteLanding (Mascota Zorro de voz)', () => {
     expect(screen.queryByRole('button', { name: /iniciar conversación por voz/i })).toBeNull();
   });
 
-  it('solicita permiso de micrófono solo cuando el usuario toca el botón', async () => {
+  it('activa el micrófono y la conversación continua al pulsar Hablar con el asistente', async () => {
     renderAsistente();
     expect(getUserMediaSpy).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('button', { name: /hablar con el asistente/i }));
-    expect(getUserMediaSpy).not.toHaveBeenCalled();
-
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: /iniciar conversación por voz/i }));
+      fireEvent.click(screen.getByRole('button', { name: /hablar con el asistente/i }));
     });
+
     expect(getUserMediaSpy).toHaveBeenCalledTimes(1);
+    expect(recognitionInstances).toHaveLength(1);
     expect(recognitionInstances[0].lang).toBe('es-CR');
+    expect(recognitionInstances[0].start).toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: /detener conversación por voz/i })).toBeTruthy();
   });
 
   it('escucha de forma continua con resultados interinos, filtros de audio y vista previa', async () => {
@@ -100,9 +101,8 @@ describe('AsistenteLanding (Mascota Zorro de voz)', () => {
     });
 
     renderAsistente();
-    fireEvent.click(screen.getByRole('button', { name: /hablar con el asistente/i }));
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: /iniciar conversación por voz/i }));
+      fireEvent.click(screen.getByRole('button', { name: /hablar con el asistente/i }));
     });
 
     expect(getUserMediaSpy).toHaveBeenCalledWith({
@@ -131,6 +131,28 @@ describe('AsistenteLanding (Mascota Zorro de voz)', () => {
       { timeout: PAUSA_FINALIZACION_MS + 1000 }
     );
     expect(axiosClient.post.mock.calls[0][1].pregunta).toBe('cómo funciona el margen real');
+
+    // Tras la respuesta hablada, el micrófono se reabre solo para seguir conversando.
+    await waitFor(() => expect(recognitionInstances.length).toBeGreaterThanOrEqual(2), {
+      timeout: 2000,
+    });
+    expect(getUserMediaSpy).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: /detener conversación por voz/i })).toBeTruthy();
+  });
+
+  it('reanuda el micrófono automáticamente si el navegador corta el reconocimiento', async () => {
+    renderAsistente();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /hablar con el asistente/i }));
+    });
+    expect(recognitionInstances).toHaveLength(1);
+
+    await act(async () => {
+      recognitionInstances[0].onend?.();
+    });
+
+    await waitFor(() => expect(recognitionInstances.length).toBe(2), { timeout: 1500 });
+    expect(screen.getByRole('button', { name: /detener conversación por voz/i })).toBeTruthy();
   });
 
   it('prepara el texto para una voz más natural y elige la mejor voz en español', () => {
@@ -157,9 +179,8 @@ describe('AsistenteLanding (Mascota Zorro de voz)', () => {
     vi.useFakeTimers();
     renderAsistente();
 
-    fireEvent.click(screen.getByRole('button', { name: /hablar con el asistente/i }));
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: /iniciar conversación por voz/i }));
+      fireEvent.click(screen.getByRole('button', { name: /hablar con el asistente/i }));
     });
 
     expect(recognitionInstances).toHaveLength(1);
@@ -180,18 +201,23 @@ describe('AsistenteLanding (Mascota Zorro de voz)', () => {
     });
 
     renderAsistente();
-    fireEvent.click(screen.getByRole('button', { name: /hablar con el asistente/i }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /hablar con el asistente/i }));
+    });
 
     for (let i = 1; i <= 4; i += 1) {
-      await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: /iniciar conversación por voz/i }));
+      await waitFor(() => expect(recognitionInstances.length).toBeGreaterThanOrEqual(i), {
+        timeout: 2500,
       });
-      const rec = recognitionInstances[recognitionInstances.length - 1];
+      const rec = recognitionInstances[i - 1];
       await act(async () => {
         rec.onresult?.({
           results: [[{ transcript: `Pregunta ${i} sobre MargenVivo` }]],
         });
       });
+      if (i < 4) {
+        await waitFor(() => expect(axiosClient.post).toHaveBeenCalledTimes(i), { timeout: 2500 });
+      }
     }
 
     await waitFor(() => {
