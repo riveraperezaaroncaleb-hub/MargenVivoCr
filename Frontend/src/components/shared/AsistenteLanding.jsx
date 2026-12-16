@@ -461,10 +461,11 @@ export default function AsistenteLanding() {
         });
       } catch (err) {
         const status = err?.response?.status;
+        const msgServidor = err?.response?.data?.error;
         const msg =
           status === 429
-            ? 'Hiciste muchas preguntas, espera un minuto.'
-            : 'No pude conectar con el asistente en este momento. Intenta de nuevo en unos segundos.';
+            ? msgServidor || 'Hiciste muchas preguntas, espera un minuto.'
+            : msgServidor || 'No pude conectar con el asistente en este momento. Intenta de nuevo en unos segundos.';
         setErrorVoz(msg);
         setEstado('reposo');
         procesandoRef.current = false;
