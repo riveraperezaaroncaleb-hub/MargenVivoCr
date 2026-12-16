@@ -32,7 +32,7 @@ describe('LoginPage', () => {
     toastMock.success.mockReset();
     toastMock.error.mockReset();
     navigateMock.mockReset();
-    vi.stubEnv('VITE_DEMO_PASSWORD', 'iNZ8Z%*5nHgieaS8');
+    vi.stubEnv('VITE_DEMO_PASSWORD', 'iNZ8Z%*5nHgieaS8\n');
   });
 
   it('muestra un botón por panel', () => {

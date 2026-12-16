@@ -20,7 +20,7 @@ export default function LoginPage() {
   const [cargando, setCargando] = useState('');
 
   const entrarAlPanel = async (panel) => {
-    const claveDemo = import.meta.env.VITE_DEMO_PASSWORD;
+    const claveDemo = String(import.meta.env.VITE_DEMO_PASSWORD || '').trim();
     if (!claveDemo) {
       toast.error('Falta VITE_DEMO_PASSWORD en Frontend/.env');
       return;

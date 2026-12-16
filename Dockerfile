@@ -20,4 +20,4 @@ COPY backend ./backend
 ENV NODE_ENV=production
 EXPOSE 3000
 
-CMD ["sh", "-c", "npm run migrate --prefix backend && (npm run seed --prefix backend || true) && npm start --prefix backend"]
+CMD ["sh", "-c", "npm run migrate --prefix backend && (npm run seed --prefix backend || true) && (npm run demo:ensure --prefix backend || true) && npm start --prefix backend"]
