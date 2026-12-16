@@ -1,42 +1,56 @@
 ﻿import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Building2, LayoutDashboard, ShoppingCart, ShieldCheck, Store } from 'lucide-react';
+import { Building2, Lock, LogIn, User } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/useAuth';
 import AnimatedOrbsBackground from '../components/shared/AnimatedOrbsBackground';
 import MargenVivoLogo from '../components/shared/MargenVivoLogo';
 import ThemeToggle from '../components/shared/ThemeToggle';
 
-const PANELES = [
-  { rol: 'Administrador', correo: 'admin@margenvivo.cr', destino: '/dashboard', icon: LayoutDashboard, desc: 'Control total, KPIs y configuración' },
-  { rol: 'Colaborador', correo: 'colaborador@margenvivo.cr', destino: '/dashboard', icon: ShoppingCart, desc: 'Ventas, compras, inventario y gastos' },
-  { rol: 'Auditor', correo: 'auditor@margenvivo.cr', destino: '/dashboard', icon: ShieldCheck, desc: 'Bitácoras, reportes y cumplimiento' },
-  { rol: 'Cliente', correo: 'cliente@margenvivo.cr', destino: '/cliente', icon: Store, desc: 'Catálogo, compras y asistente' },
-];
+const CORREO_ADMIN = 'admin@margenvivo.cr';
+
+function resolverCorreo(usuario) {
+  const valor = usuario.trim().toLowerCase();
+  if (valor === 'admin' || valor === CORREO_ADMIN) return CORREO_ADMIN;
+  return valor;
+}
 
 export default function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
-  const [cargando, setCargando] = useState('');
+  const [usuario, setUsuario] = useState('');
+  const [password, setPassword] = useState('');
+  const [cargando, setCargando] = useState(false);
 
-  const entrarAlPanel = async (panel) => {
-    const claveDemo = String(import.meta.env.VITE_DEMO_PASSWORD || '').trim();
-    if (!claveDemo) {
-      toast.error('Falta VITE_DEMO_PASSWORD en Frontend/.env');
+  const enviarCredenciales = async (event) => {
+    event.preventDefault();
+
+    const entrada = usuario.trim().toLowerCase();
+    const clave = password.trim();
+    if (!entrada || !clave) {
+      toast.error('Ingresa tu usuario y contraseña');
       return;
     }
-    setCargando(panel.rol);
+
+    if (entrada !== 'admin' && !entrada.includes('@')) {
+      toast.error('Usuario o contraseña incorrectos');
+      return;
+    }
+
+    setCargando(true);
     try {
-      await login({ email: panel.correo, password: claveDemo });
-      navigate(panel.destino);
+      const sesion = await login({ email: resolverCorreo(entrada), password: clave });
+      navigate(sesion?.rol === 'Cliente' ? '/cliente' : '/dashboard');
     } catch (err) {
       if (!err.response || err.response.status >= 500) {
-        toast.error('Backend no disponible (verifica MySQL y puerto 3000)');
+        toast.error('Backend no disponible. Intenta nuevamente en unos segundos.');
+      } else if (err.response.status === 401) {
+        toast.error('Usuario o contraseña incorrectos');
       } else {
-        toast.error(err.response?.data?.error || 'No se pudo entrar al panel');
+        toast.error(err.response?.data?.error || 'No se pudo iniciar sesión');
       }
     } finally {
-      setCargando('');
+      setCargando(false);
     }
   };
 
@@ -50,7 +64,7 @@ export default function LoginPage() {
       <div className="absolute right-4 top-4 z-20">
         <ThemeToggle />
       </div>
-      <div className="relative z-10 w-full max-w-3xl bg-white rounded-2xl shadow-2xl overflow-hidden border border-slate-200 dark:bg-slate-900 dark:border-slate-700">
+      <div className="relative z-10 w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden border border-slate-200 dark:bg-slate-900 dark:border-slate-700">
         <div className="bg-gradient-to-b from-[#0F172A] to-[#1E293B] text-[#F8FAFC] p-8 text-center">
           <div className="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-lg bg-[var(--mv-emerald-dark)] border border-[var(--mv-border)] mb-5">
             <Building2 className="w-4 h-4 text-[var(--mv-lienzo)]" aria-hidden="true" />
@@ -59,37 +73,63 @@ export default function LoginPage() {
           <div className="flex justify-center mb-4">
             <MargenVivoLogo size={44} showWordmark />
           </div>
-          <p className="text-sm text-[var(--mv-lienzo)]">Elige un panel para entrar</p>
+          <p className="text-sm text-[var(--mv-lienzo)]">Ingresa con tu usuario y contraseña</p>
         </div>
 
-        <div className="p-8">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {PANELES.map((panel) => {
-              const Icon = panel.icon;
-              const activo = cargando === panel.rol;
-              return (
-                <button
-                  key={panel.rol}
-                  type="button"
-                  disabled={Boolean(cargando)}
-                  onClick={() => entrarAlPanel(panel)}
-                  className="flex items-start gap-4 p-5 rounded-xl border border-slate-200 bg-slate-50 text-left hover:border-[#059669] hover:bg-emerald-50 transition-colors cursor-pointer disabled:opacity-60 dark:bg-slate-800 dark:border-slate-700 dark:hover:bg-slate-700"
-                >
-                  <div className="p-2.5 rounded-lg bg-[#059669]/10 text-[#059669] dark:text-[#10B981]">
-                    <Icon className="w-6 h-6" />
-                  </div>
-                  <div>
-                    <p className="text-base font-bold text-slate-900 dark:text-slate-100">{activo ? 'Entrando...' : panel.rol}</p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{panel.desc}</p>
-                  </div>
-                </button>
-              );
-            })}
+        <form onSubmit={enviarCredenciales} className="p-8 space-y-5">
+          <div>
+            <label htmlFor="usuario" className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+              Usuario
+            </label>
+            <div className="relative">
+              <User
+                className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                aria-hidden="true"
+              />
+              <input
+                id="usuario"
+                type="text"
+                required
+                autoComplete="username"
+                value={usuario}
+                onChange={(event) => setUsuario(event.target.value)}
+                placeholder="admin"
+                className="w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#059669] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+              />
+            </div>
           </div>
-          <p className="mt-6 text-[11px] text-center text-slate-400 dark:text-slate-500">
-            Acceso de demostración. Requiere backend y MySQL activos.
-          </p>
-        </div>
+
+          <div>
+            <label htmlFor="contrasena" className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+              Contraseña
+            </label>
+            <div className="relative">
+              <Lock
+                className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                aria-hidden="true"
+              />
+              <input
+                id="contrasena"
+                type="password"
+                required
+                autoComplete="current-password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                placeholder="••••••••••••"
+                className="w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#059669] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+              />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={cargando}
+            className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[#059669] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-700 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+          >
+            <LogIn className="w-4 h-4" aria-hidden="true" />
+            {cargando ? 'Ingresando...' : 'Iniciar sesión'}
+          </button>
+        </form>
       </div>
     </main>
   );

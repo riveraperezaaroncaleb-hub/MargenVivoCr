@@ -11,7 +11,7 @@
     "seed": "npx sequelize-cli db:seed:all",
     "admin:reset": "node scripts/resetAdmin.js",
     "admin:create": "node scripts/createAdmin.js",
-    "demo:ensure": "node scripts/ensureDemoAccess.js",
+    "admin:ensure": "node scripts/ensureAdmin.js",
     "test": "jest",
     "test:coverage": "jest --coverage"
   },
